@@ -1,0 +1,64 @@
+import { BedDouble, MapPin, Pencil } from 'lucide-react';
+import type { Hotel } from '../types';
+
+interface HotelCardProps {
+  hotel: Hotel | null;
+  onOpenDialog: () => void;
+  onPickOnMap: () => void;
+  onShowOnMap?: () => void;
+  compact?: boolean;
+}
+
+export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onShowOnMap, compact = false }: HotelCardProps) {
+  if (!hotel) {
+    return (
+      <div className={`hotel-card hotel-card--empty${compact ? ' hotel-card--compact' : ''}`}>
+        <div className="hotel-card__icon hotel-card__icon--soft" aria-hidden="true">
+          <BedDouble size={22} />
+        </div>
+        <div className="hotel-card__body">
+          <p className="eyebrow">Your base</p>
+          <h3 className="hotel-card__name">Where are you staying?</h3>
+          <p className="hotel-card__text">
+            Add your hotel and every place will show how far it is on foot, plus a door-to-door walking estimate.
+          </p>
+          <div className="hotel-card__actions">
+            <button type="button" className="btn btn--primary btn--sm" onClick={onOpenDialog}>
+              <BedDouble size={15} aria-hidden="true" />
+              Add hotel
+            </button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={onPickOnMap}>
+              <MapPin size={15} aria-hidden="true" />
+              Pick on map
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`hotel-card${compact ? ' hotel-card--compact' : ''}`}>
+      <div className="hotel-card__icon" aria-hidden="true">
+        <BedDouble size={22} />
+      </div>
+      <div className="hotel-card__body">
+        <p className="eyebrow">Your base</p>
+        <h3 className="hotel-card__name">{hotel.name}</h3>
+        <p className="hotel-card__address">{hotel.address}</p>
+        <div className="hotel-card__actions">
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenDialog}>
+            <Pencil size={14} aria-hidden="true" />
+            Change hotel
+          </button>
+          {onShowOnMap ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onShowOnMap}>
+              <MapPin size={14} aria-hidden="true" />
+              View on map
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

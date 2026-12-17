@@ -1,0 +1,163 @@
+# Warsaw Otter
+
+A two-day, offline-ready PWA guide to Warsaw’s Old Town — focused on free and cheap places, unique local experiences, and the practical bits that make a short trip easy.
+
+> **20 handpicked places · 2 flexible days · 10 places that are always free**
+
+## What it does
+
+- **Explore** — a curated shortlist of 20 places across Sights, Museums, Cheap eats, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
+- **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
+- **Two-day plan** — start from a curated 12-stop itinerary, add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
+- **Budget & walking estimates** — the plan totals entry/cheap-eat costs, counts always-free stops and free-day picks, estimates walking distance and flags longer hops for transit.
+- **Hotel location** — search for a hotel or address in Warsaw, use your current location, or drop a pin on the map. The hotel is stored locally, shown on the map, and used to estimate door-to-door walking legs and distances on every card.
+- **Interactive map** — OpenStreetMap tiles, custom category pins, marker clustering for the dense Old Town, a hotel pin with a permanent label, filters, a synced place list and quick add-to-plan/details actions.
+- **Essentials** — getting around (walking, trams, buses, metro, tickets, Veturilo bikes, taxis), Chopin and Modlin airport arrivals, ticket prices, a free-day cheat sheet, closure traps, money, Sundays and holidays, alcohol rules, safety, plug/water info, Polish phrases and linked sources.
+- **Installable PWA** — app manifest, icons, install screenshots, precached app shell/fonts/icons and runtime-cached map tiles. The guide, favourites, hotel and plan all work offline after the first visit.
+
+## Tech stack
+
+- [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite 8](https://vite.dev/)
+- [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox `generateSW`, auto-update, precache + runtime caching)
+- [Leaflet](https://leafletjs.com/) + [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster)
+- [lucide-react](https://lucide.dev/) icons
+- Self-hosted [Fraunces](https://fonts.google.com/specimen/Fraunces) and [DM Sans](https://fonts.google.com/specimen/DM+Sans) via Fontsource (no external font requests)
+- Hand-built CSS design system (no CSS framework), custom SVG hero illustration and otter app icon
+- [Vitest](https://vitest.dev/) for unit tests, [Playwright](https://playwright.dev/) + [axe-core](https://github.com/dequelabs/axe-core) for end-to-end, PWA/offline, responsive and accessibility tests
+
+## Quick start
+
+Requires Node 20.19+ or 22.12+ (built and tested on Node 24).
+
+```bash
+npm install
+npm run dev        # local dev server (service worker is production-only)
+npm run build      # typecheck + production build + service worker
+npm run preview    # serve the production build at http://127.0.0.1:4173
+```
+
+To see the PWA behaviour (install prompt, offline reload), use `npm run preview` rather than `npm run dev`.
+
+### Quality checks
+
+```bash
+npm run typecheck  # tsc --noEmit
+npm test           # 22 unit tests (schedule logic, conflicts, budgets, walking, geocoding)
+npm run test:e2e   # 8 Playwright tests (Chromium)
+```
+
+The Playwright suite covers:
+
+1. Explore filters, diacritic-insensitive search and persisted favourites
+2. Adding, moving, conflict-warning, persisting and undoing/removing a planned stop
+3. Hotel search (including empty/error states), estimates, map picking and persistence
+4. Map clusters, list selection, detail/schedule dialogs and empty filter state
+5. Essentials content and in-page navigation
+6. Automated WCAG A/AA checks with axe on every tab and the three dialogs
+7. Manifest/icon checks, service-worker control and a full offline reload + deep link
+8. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop nav switching
+
+`npm run test:e2e` builds and previews the app automatically. If a preview server is already running on port 4173 it is reused.
+
+### Regenerating assets (optional)
+
+```bash
+npm run icons        # regenerate favicon + PNG icons from the otter SVG source
+npm run preview      # in another terminal
+npm run screenshots  # regenerate the manifest install-prompt screenshots
+```
+
+## PWA notes
+
+- The service worker is registered in production builds only (`src/lib/pwa.ts`, `virtual:pwa-register`).
+- App shell, local fonts, icons and screenshots are precached. OpenStreetMap tiles are cached at runtime (`CacheFirst`, max 400 tiles, 30 days) as you browse.
+- Offline, the guide, favourites, plan, hotel and previously viewed map area remain available. Searching for a new hotel address and loading never-viewed map tiles need a connection; the UI explains this instead of failing silently.
+- User data lives in `localStorage` under `warsaw-otter:v1:*`. Nothing is sent to a server. Clearing site data resets the guide.
+- The manifest uses `display: standalone`, `start_url: "/"` and hash-based tab routing (`#explore`, `#map`, `#plan`, `#essentials`), so deep links and offline reloads work on any static host without rewrite rules.
+- Deploy the contents of `dist/` to any HTTPS static host. The app is built for the domain root (`/`); if hosting under a sub-path, set Vite’s `base` and the manifest `start_url`/`scope`/icon paths accordingly.
+
+## Content & verification
+
+Prices, opening hours and seasonal notes were checked on **17 December 2026** against official sources. The guide is independent and unsponsored. Always reconfirm before building a day around a free window or concert season.
+
+| Place | Free window | Current source |
+| --- | --- | --- |
+| Royal Castle | Wednesdays (special route; last entry 16:00) | [zamek-krolewski.pl](https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow) |
+| Museum of Warsaw | Thursdays (permanent exhibition; temporary 1 zł) | [muzeumwarszawy.pl](https://muzeumwarszawy.pl/en/visit/) |
+| Fotoplastikon Warszawski | Thursdays (otherwise 10/6 zł; closed Tue) | [fotoplastikonwarszawski.pl](https://fotoplastikonwarszawski.pl/) |
+| Łazienki museum buildings | Fridays (gardens always free) | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
+| Chopin concerts in Łazienki | Seasonal, usually Sun 12:00 & 16:00 | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/) |
+| Walkative Historic Centre tour | Pay what you wish; booking required | [walkative.eu](https://walkative.eu/warsaw/warsaw-historic-centre/) |
+| Warsaw Rising Museum | Paid 35/30 zł; closed Tue | [1944.pl](https://www.1944.pl/en/) |
+| Neon Museum | Paid 28/18 zł; in the Palace of Culture | [neonmuzeum.org](https://neonmuzeum.org/en/) |
+
+Transit fares, airport routes, Veturilo prices and practical tourist information come from the official Warsaw tourism site: [Getting around](https://go2warsaw.pl/en/getting-around-warsaw/), [Getting to Warsaw](https://go2warsaw.pl/en/getting-to-warsaw/), [Good to know](https://go2warsaw.pl/en/good-to-know/), [Veturilo](https://go2warsaw.pl/en/warsaw-public-bike-veturilo/) and [Tourist information](https://go2warsaw.pl/en/warsaw-tourist-information/).
+
+Restaurant and snack prices for Zapiecek, Blikle, Bar Mleczny Prasowy and Nocny Market are deliberately marked as estimates (`~`); Hala Mirowska is free to browse with cheap snacks. Admission prices, transit fares and free days are from official pages.
+
+## Project structure
+
+```
+warsaw-otter/
+├─ e2e/app.spec.ts              # Playwright end-to-end, PWA, responsive & axe tests
+├─ public/
+│  ├─ favicon.svg, apple-touch-icon.png
+│  ├─ icons/                    # 192, 512 and maskable 512 PWA icons
+│  └─ screenshots/              # manifest install-prompt screenshots
+├─ scripts/
+│  ├─ generate-icons.mjs        # SVG → PNG icons (sharp)
+│  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
+├─ src/
+│  ├─ data/
+│  │  ├─ places.ts              # 20 places: copy, prices, hours, coords, tags
+│  │  ├─ defaultPlan.ts         # curated two-day starter plan
+│  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
+│  ├─ lib/
+│  │  ├─ schedule.ts            # time parsing, conflicts, suggested slots, sanitising
+│  │  ├─ itinerary.ts           # cost + walking summaries and hotel distances
+│  │  ├─ geo.ts                 # haversine + walking leg logic
+│  │  ├─ geocoding.ts           # Nominatim search/reverse (user-triggered)
+│  │  ├─ storage.ts             # safe localStorage helpers
+│  │  ├─ format.ts              # PLN/duration formatting + Polish-aware search
+│  │  ├─ categories.ts          # category metadata and colours
+│  │  └─ pwa.ts                 # service-worker registration
+│  ├─ hooks/                    # usePersistentState, useOnlineStatus, useTabRoute
+│  ├─ components/               # Header, HeroIllustration, PlaceCard, HotelCard,
+│  │                            # ScheduleDialog, HotelDialog, PlaceDetailDialog,
+│  │                            # MapView (Leaflet + clusters), DayPlanColumn, Modal, Toast
+│  ├─ pages/                    # Explore, Map, Plan, Essentials
+│  ├─ App.tsx                   # state, handlers, dialogs and page switching
+│  ├─ styles.css                # design tokens + responsive UI
+│  └─ main.tsx
+├─ vite.config.ts               # React + VitePWA manifest/Workbox configuration
+├─ vitest.config.ts
+├─ playwright.config.ts
+└─ README.md
+```
+
+### How the estimates work
+
+- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food); the walking tour is `0/50` (suggested baseline tip). The plan shows a range so free-day picks are not silently treated as free on the wrong day.
+- **Walking**: straight-line haversine distance × 1.3 route factor at 4.8 km/h. Legs up to 2 km straight-line count as walking; longer legs are treated as transit hops and excluded from the walking total. If a hotel is pinned, nearby hotel↔first/last-stop legs are included. Park wandering and transit time are not included.
+- **Clashes**: stops are checked for time-window overlap on the same day. A candidate touching the exact end/start of another stop is not a clash. Overlaps are allowed with a warning and are flagged on the plan.
+
+## Data model & editing places
+
+All guide content lives in `src/data/places.ts`. To add or change a place, update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`, `area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`, `freeDay`, `lat`/`lng`, `tags` and optional `website`. The Explore counts, filters, map pins, plan summaries and tests read from that list.
+
+Stored favourites, plan entries and the hotel are sanitised on read (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or hand-edited localStorage cannot crash the app.
+
+## Privacy & third parties
+
+- **OpenStreetMap tiles** (`tile.openstreetmap.org`) render the map. Attribution is always visible in the map corner.
+- **Nominatim** (`nominatim.openstreetmap.org`) is called only when the user submits a hotel search, taps “Use my location” or drops a pin for reverse geocoding — never for autocomplete. Results are requested inside a Warsaw bounding box.
+- Your hotel label, favourites and plan are stored only on your device in this browser.
+- When adding a new place, check that coordinates are accurate: the map is © OpenStreetMap contributors (ODbL).
+
+## Known limits
+
+- Data is local to one browser/device (no account or sync).
+- One schedule entry per place, and days are labelled Day 1/Day 2 rather than calendar dates; free-day guidance is shown as advice, not enforced against weekdays.
+- Map tiles and live geocoding need a connection the first time; offline caching covers previously viewed map tiles.
+- The default preview screenshots in `public/screenshots/` are generated locally and should be refreshed with `npm run screenshots` if the landing design changes.
+- `npm audit --omit=dev` reports 0 vulnerabilities. A small dev-only advisory currently exists in the build-time `vite-plugin-pwa → workbox-build → glob/minimatch` chain and does not ship in `dist/`.

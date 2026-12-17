@@ -1,0 +1,377 @@
+import {
+  ArrowLeft,
+  CalendarCheck,
+  CalendarPlus,
+  Coins,
+  Crosshair,
+  Heart,
+  Info,
+  MapPin,
+  Navigation,
+} from 'lucide-react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { HotelCard } from '../components/HotelCard';
+import { MapView } from '../components/MapView';
+import { PLACES } from '../data/places';
+import { CATEGORY_LIST, CATEGORY_META } from '../lib/categories';
+import { formatDuration, pluralize } from '../lib/format';
+import { distanceFromHotel } from '../lib/itinerary';
+import type { Category, Hotel, Place, ScheduleEntry } from '../types';
+
+interface MapPageProps {
+  favourites: string[];
+  schedule: ScheduleEntry[];
+  hotel: Hotel | null;
+  pickMode: boolean;
+  pinning: boolean;
+  initialPlaceId: string | null;
+  onToggleFavourite: (placeId: string) => void;
+  onSchedule: (placeId: string) => void;
+  onOpenDetails: (placeId: string) => void;
+  onOpenHotelDialog: () => void;
+  onPickOnMap: () => void;
+  onCancelPick: () => void;
+  onPickCoordinate: (lat: number, lng: number) => void;
+}
+
+export function MapPage({
+  favourites,
+  schedule,
+  hotel,
+  pickMode,
+  pinning,
+  initialPlaceId,
+  onToggleFavourite,
+  onSchedule,
+  onOpenDetails,
+  onOpenHotelDialog,
+  onPickOnMap,
+  onCancelPick,
+  onPickCoordinate,
+}: MapPageProps) {
+  const [category, setCategory] = useState<'all' | Category>('all');
+  const [freeOnly, setFreeOnly] = useState(false);
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);
+
+  useEffect(() => {
+    if (initialPlaceId) setSelectedId(initialPlaceId);
+  }, [initialPlaceId]);
+
+  useEffect(() => {
+    if (pickMode) setSelectedId(null);
+  }, [pickMode]);
+
+  const favouriteSet = useMemo(() => new Set(favourites), [favourites]);
+  const scheduleByPlace = useMemo(
+    () => new Map(schedule.map((entry) => [entry.placeId, entry])),
+    [schedule],
+  );
+
+  const visiblePlaces = useMemo(
+    () =>
+      PLACES.filter((place) => {
+        if (category !== 'all' && place.category !== category) return false;
+        if (freeOnly && place.minCost !== 0) return false;
+        if (favouritesOnly && !favouriteSet.has(place.id)) return false;
+        return true;
+      }),
+    [category, freeOnly, favouritesOnly, favouriteSet],
+  );
+
+  useEffect(() => {
+    if (selectedId && !visiblePlaces.some((place) => place.id === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [visiblePlaces, selectedId]);
+
+  const selectedPlace = useMemo(
+    () => visiblePlaces.find((place) => place.id === selectedId) ?? null,
+    [visiblePlaces, selectedId],
+  );
+  const selectedEntry = selectedPlace ? scheduleByPlace.get(selectedPlace.id) : undefined;
+  const selectedMeta = selectedPlace ? CATEGORY_META[selectedPlace.category] : null;
+  const SelectedIcon = selectedMeta?.icon;
+  const selectedFromHotel = selectedPlace ? distanceFromHotel(hotel, selectedPlace) : null;
+
+  const clearMapFilters = () => {
+    setCategory('all');
+    setFreeOnly(false);
+    setFavouritesOnly(false);
+  };
+
+  const selectedStyle = selectedMeta
+    ? ({
+        '--cat-color': selectedMeta.color,
+        '--cat-soft': selectedMeta.soft,
+        '--cat-ink': selectedMeta.ink,
+      } as CSSProperties)
+    : undefined;
+
+  return (
+    <div className="page map-page">
+      <header className="page-head">
+        <p className="eyebrow">
+          <MapPin size={14} aria-hidden="true" />
+          Find your way
+        </p>
+        <h1>The map</h1>
+        <p className="page-head__lede">
+          All {PLACES.length} places on one canvas, colour-coded by mood. Pin your hotel, tap a marker for
+          details and add stops to your plan without leaving the map.
+        </p>
+      </header>
+
+      {pickMode ? (
+        <div className="pick-banner" role="status">
+          <span className="pick-banner__icon" aria-hidden="true">
+            <Crosshair size={19} />
+          </span>
+          <div className="pick-banner__text">
+            <strong>Drop your hotel pin</strong>
+            <span>Click or tap anywhere on the map. We’ll look up the address and save it as your base.</span>
+          </div>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onCancelPick}>
+            Cancel
+          </button>
+        </div>
+      ) : null}
+
+      <div className="filter-bar map-toolbar" role="group" aria-label="Filter map places">
+        <div className="filter-bar__row">
+          <div className="filter-chips" role="group" aria-label="Filter by category">
+            <button
+              type="button"
+              className={`chip chip--category${category === 'all' ? ' is-active' : ''}`}
+              aria-pressed={category === 'all'}
+              onClick={() => setCategory('all')}
+            >
+              All
+              <span className="chip__count">{PLACES.length}</span>
+            </button>
+            {CATEGORY_LIST.map((meta) => {
+              const Icon = meta.icon;
+              const count = PLACES.filter((place) => place.category === meta.id).length;
+              const active = category === meta.id;
+              const style = { '--chip-color': meta.color } as CSSProperties;
+              return (
+                <button
+                  key={meta.id}
+                  type="button"
+                  className={`chip chip--category${active ? ' is-active' : ''}`}
+                  style={style}
+                  aria-pressed={active}
+                  onClick={() => setCategory(meta.id)}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  {meta.label}
+                  <span className="chip__count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="filter-bar__toggles">
+            <button
+              type="button"
+              className={`chip chip--toggle chip--free${freeOnly ? ' is-active' : ''}`}
+              aria-pressed={freeOnly}
+              onClick={() => setFreeOnly((value) => !value)}
+            >
+              <Coins size={15} aria-hidden="true" />
+              Free entry
+            </button>
+            <button
+              type="button"
+              className={`chip chip--toggle chip--fav${favouritesOnly ? ' is-active' : ''}`}
+              aria-pressed={favouritesOnly}
+              onClick={() => setFavouritesOnly((value) => !value)}
+            >
+              <Heart
+                size={15}
+                fill={favouritesOnly ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+              Favourites
+              <span className="chip__count">{favourites.length}</span>
+            </button>
+          </div>
+        </div>
+        <div className="filter-bar__row filter-bar__row--bottom">
+          <p className="filter-count" role="status" aria-live="polite">
+            Showing <strong>{visiblePlaces.length}</strong> of {PLACES.length} places on the map
+          </p>
+          {visiblePlaces.length < PLACES.length ? (
+            <button type="button" className="text-link" onClick={clearMapFilters}>
+              Clear map filters
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="map-layout">
+        <MapView
+          places={visiblePlaces}
+          selectedId={selectedId}
+          favouriteIds={favourites}
+          hotel={hotel}
+          pickMode={pickMode}
+          pinning={pinning}
+          onSelect={setSelectedId}
+          onPickCoordinate={onPickCoordinate}
+        />
+
+        <aside className="map-side" aria-label="Places and hotel">
+          <HotelCard
+            hotel={hotel}
+            onOpenDialog={onOpenHotelDialog}
+            onPickOnMap={onPickOnMap}
+            compact
+          />
+
+          {selectedPlace && selectedMeta ? (
+            <article className="map-selected" style={selectedStyle}>
+              <div className="map-selected__top">
+                <div className="map-selected__badges">
+                  <span className="badge badge--category">
+                    {SelectedIcon ? <SelectedIcon size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
+                    {selectedMeta.label}
+                  </span>
+                  <span className={`cost-badge cost-badge--${selectedPlace.costKind}`}>
+                    {selectedPlace.costLabel}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={`icon-btn heart-btn${favouriteSet.has(selectedPlace.id) ? ' is-active' : ''}`}
+                  aria-pressed={favouriteSet.has(selectedPlace.id)}
+                  aria-label={
+                    favouriteSet.has(selectedPlace.id)
+                      ? `Remove ${selectedPlace.name} from favourites`
+                      : `Save ${selectedPlace.name} to favourites`
+                  }
+                  onClick={() => onToggleFavourite(selectedPlace.id)}
+                >
+                  <Heart
+                    size={18}
+                    fill={favouriteSet.has(selectedPlace.id) ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              <h2 className="map-selected__title">{selectedPlace.name}</h2>
+              <p className="map-selected__meta">
+                {selectedPlace.area} · {formatDuration(selectedPlace.durationMin)} · {selectedPlace.costLabel}
+              </p>
+              <p className="map-selected__summary">{selectedPlace.summary}</p>
+
+              {selectedFromHotel ? (
+                <p className="map-selected__note">
+                  <Navigation size={14} aria-hidden="true" />
+                  {selectedFromHotel.walkable
+                    ? `${selectedFromHotel.minutes} min walk from your hotel (${selectedFromHotel.km.toFixed(1)} km)`
+                    : `${selectedFromHotel.km.toFixed(1)} km from your hotel`}
+                </p>
+              ) : null}
+
+              {selectedEntry ? (
+                <p className="map-selected__planned">
+                  <CalendarCheck size={15} aria-hidden="true" />
+                  Planned for Day {selectedEntry.day} at {selectedEntry.time}
+                </p>
+              ) : null}
+
+              <div className="map-selected__actions">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={() => onSchedule(selectedPlace.id)}
+                >
+                  {selectedEntry ? (
+                    <CalendarCheck size={15} aria-hidden="true" />
+                  ) : (
+                    <CalendarPlus size={15} aria-hidden="true" />
+                  )}
+                  {selectedEntry ? 'Edit plan' : 'Add to plan'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => onOpenDetails(selectedPlace.id)}
+                >
+                  <Info size={15} aria-hidden="true" />
+                  Full details
+                </button>
+              </div>
+
+              <button type="button" className="text-link map-selected__back" onClick={() => setSelectedId(null)}>
+                <ArrowLeft size={14} aria-hidden="true" />
+                Back to all places
+              </button>
+            </article>
+          ) : (
+            <section className="map-list-card" aria-labelledby="map-list-heading">
+              <div className="map-list-card__head">
+                <div>
+                  <p className="eyebrow">On the map</p>
+                  <h2 id="map-list-heading">Places to explore</h2>
+                </div>
+                <span className="map-list-card__count">{pluralize(visiblePlaces.length, 'place', 'places')}</span>
+              </div>
+
+              {visiblePlaces.length > 0 ? (
+                <ul className="map-list">
+                  {visiblePlaces.map((place: Place) => {
+                    const meta = CATEGORY_META[place.category];
+                    const Icon = meta.icon;
+                    const entry = scheduleByPlace.get(place.id);
+                    const favourite = favouriteSet.has(place.id);
+                    return (
+                      <li key={place.id}>
+                        <button
+                          type="button"
+                          className="map-list-item"
+                          onClick={() => setSelectedId(place.id)}
+                        >
+                          <span
+                            className="map-list-item__icon"
+                            style={{ background: meta.soft, color: meta.ink }}
+                            aria-hidden="true"
+                          >
+                            <Icon size={16} />
+                          </span>
+                          <span className="map-list-item__text">
+                            <strong>{place.name}</strong>
+                            <small>
+                              {place.area} · {place.costLabel}
+                              {entry ? ` · Day ${entry.day}, ${entry.time}` : ''}
+                            </small>
+                          </span>
+                          {favourite ? (
+                            <Heart
+                              size={15}
+                              className="map-list-item__heart"
+                              fill="currentColor"
+                              aria-label="Favourite"
+                            />
+                          ) : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="map-list-empty">
+                  <p>No places match these filters.</p>
+                  <button type="button" className="btn btn--secondary btn--sm" onClick={clearMapFilters}>
+                    Clear map filters
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

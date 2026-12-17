@@ -1,0 +1,573 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+const STORAGE = {
+  favourites: 'warsaw-otter:v1:favourites',
+  schedule: 'warsaw-otter:v1:schedule',
+  hotel: 'warsaw-otter:v1:hotel',
+};
+
+async function readStorage<T>(page: Page, key: string): Promise<T> {
+  return page.evaluate((storageKey) => {
+    const raw = window.localStorage.getItem(storageKey);
+    return raw ? (JSON.parse(raw) as unknown) : null;
+  }, key) as Promise<T>;
+}
+
+function card(page: Page, name: string) {
+  return page.locator('.place-card').filter({
+    has: page.getByRole('heading', { name, exact: true }),
+  });
+}
+
+async function fulfillJson(route: Route, payload: unknown, status = 200) {
+  await route.fulfill({
+    status,
+    contentType: 'application/json',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    body: JSON.stringify(payload),
+  });
+}
+
+async function mockNominatim(page: Page) {
+  const state = { reverseCalls: 0, searchQueries: [] as string[] };
+  const searchResults = [
+    {
+      lat: '52.2419',
+      lon: '21.0155',
+      display_name: 'Hotel Bristol, Krakowskie Przedmieście 42/44, Warszawa, Polska',
+      namedetails: { name: 'Hotel Bristol' },
+    },
+    {
+      lat: '52.2426',
+      lon: '21.016',
+      display_name: 'Krakowskie Przedmieście 42, Śródmieście, Warszawa, Polska',
+    },
+  ];
+  const reverseResult = {
+    lat: '52.2436',
+    lon: '21.0141',
+    display_name: 'Hotel Warszawa, Plac Powstańców Warszawy 9, Warszawa, Polska',
+    namedetails: { name: 'Hotel Warszawa' },
+  };
+
+  await page.route('https://nominatim.openstreetmap.org/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes('/search')) {
+      const query = url.searchParams.get('q') ?? '';
+      state.searchQueries.push(query);
+      if (query.includes('Nowhere')) return fulfillJson(route, []);
+      if (query.includes('Broken')) return fulfillJson(route, { error: 'down' }, 503);
+      return fulfillJson(route, searchResults);
+    }
+    if (url.pathname.includes('/reverse')) {
+      state.reverseCalls += 1;
+      return fulfillJson(route, reverseResult);
+    }
+    return route.continue();
+  });
+
+  return state;
+}
+
+test('explore: filters, Polish-friendly search and persistent favourites', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
+  await expect(page.locator('.place-card')).toHaveCount(20);
+
+  // Free-entry filter: 14 of the 20 places have a 0 zł minimum.
+  await page.getByRole('button', { name: 'Free entry' }).click();
+  await expect(page.getByRole('button', { name: 'Free entry' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.place-card')).toHaveCount(14);
+  await expect(page.locator('.filter-count')).toContainText('Showing 14 of 20 places');
+  await page.getByRole('button', { name: 'Free entry' }).click();
+  await expect(page.locator('.place-card')).toHaveCount(20);
+
+  // Category filter.
+  await page.locator('.filter-chips').getByRole('button', { name: /^Sights/ }).click();
+  await expect(page.locator('.place-card')).toHaveCount(5);
+  await page.locator('.filter-chips').getByRole('button', { name: /^All/ }).click();
+  await expect(page.locator('.place-card')).toHaveCount(20);
+
+  // Diacritic-insensitive search: "paczki" should find "Blikle pączki".
+  await page.getByLabel('Search places').fill('paczki');
+  await expect(page.locator('.place-card')).toHaveCount(1);
+  await expect(card(page, 'Blikle pączki')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.locator('.place-card')).toHaveCount(20);
+
+  // Favourite the Royal Castle, then jump to the favourites view from the toast.
+  const royalCastle = card(page, 'Royal Castle');
+  await royalCastle.getByRole('button', { name: 'Save Royal Castle to favourites' }).click();
+  await expect(
+    royalCastle.getByRole('button', { name: 'Remove Royal Castle from favourites' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.toast').getByRole('button', { name: 'View favourites' }).click();
+
+  await expect(
+    page.getByRole('button', { name: /^Favourites/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.place-card')).toHaveCount(1);
+  await expect(card(page, 'Royal Castle')).toBeVisible();
+
+  // Persisted in localStorage and still marked after a reload.
+  expect(await readStorage<string[]>(page, STORAGE.favourites)).toEqual(['royal-castle']);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Favourites 1/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Favourites 1/ }).click();
+  await expect(page.locator('.place-card')).toHaveCount(1);
+  await expect(
+    card(page, 'Royal Castle').getByRole('button', { name: 'Remove Royal Castle from favourites' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  // Empty favourites state has a helpful message and a reset.
+  await card(page, 'Royal Castle').getByRole('button', { name: 'Remove Royal Castle from favourites' }).click();
+  await expect(page.locator('.empty-state')).toContainText('No favourites saved yet');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.locator('.place-card')).toHaveCount(20);
+});
+
+test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
+  await page.goto('/#plan');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+  await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
+  await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
+
+  // Add Barbican from Explore.
+  await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+  await card(page, 'Barbican & City Walls')
+    .getByRole('button', { name: 'Add Barbican & City Walls to your plan' })
+    .click();
+
+  const addDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+  await expect(addDialog).toBeVisible();
+  await expect(addDialog.getByRole('radio', { name: /Day 1/ })).toBeChecked();
+  await expect(addDialog.getByLabel('Start time')).toHaveValue('18:30');
+
+  // 14:00 clashes with the Royal Castle (13:30–15:00).
+  await addDialog.getByLabel('Start time').fill('14:00');
+  await expect(addDialog.locator('.conflict-box')).toContainText('This overlaps with another stop.');
+  await expect(addDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
+
+  // Switching day proposes the next slot on Day 2 (17:45).
+  await addDialog.locator('label.segmented__option').filter({ hasText: 'Day 2' }).click();
+  await expect(addDialog.getByRole('radio', { name: /Day 2/ })).toBeChecked();
+  await expect(addDialog.getByLabel('Start time')).toHaveValue('17:45');
+
+  await addDialog.getByLabel('Start time').fill('18:00');
+  await expect(addDialog.locator('.conflict-box')).toHaveCount(0);
+  await addDialog.getByRole('button', { name: 'Add to plan' }).click();
+  await expect(addDialog).toBeHidden();
+  // Closing a conditionally rendered modal must release the page scroll lock.
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
+
+  await expect(page.locator('.toast')).toContainText('Barbican & City Walls added to Day 2 at 18:00');
+  await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+  await expect(page.locator('.plan-overview .stat-card').first()).toContainText('13');
+  await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 8');
+  await expect(page.locator('.day-plan--2 .timeline__title-btn').last()).toHaveText('Barbican & City Walls');
+
+  // Move it to Day 1 at 11:45 → overlaps Zapiecek (12:00–13:00), saved as a warning.
+  const day2Barbican = page
+    .locator('.day-plan--2 .timeline__card')
+    .filter({ hasText: 'Barbican & City Walls' });
+  await day2Barbican
+    .getByRole('button', { name: 'Edit day and time for Barbican & City Walls' })
+    .click();
+
+  const editDialog = page.getByRole('dialog', { name: 'Move this stop' });
+  await expect(editDialog).toBeVisible();
+  await expect(editDialog.getByRole('radio', { name: /Day 2/ })).toBeChecked();
+  await expect(editDialog.getByLabel('Start time')).toHaveValue('18:00');
+  await editDialog.locator('label.segmented__option').filter({ hasText: 'Day 1' }).click();
+  await editDialog.getByLabel('Start time').fill('11:45');
+  await expect(editDialog.locator('.conflict-box')).toContainText('Zapiecek (Old Town pierogi): 12:00–13:00');
+  await editDialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(editDialog).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('Barbican & City Walls moved to Day 1 at 11:45');
+  await expect(page.locator('.timeline__card.has-overlap')).toHaveCount(2);
+
+  // Tidy it up to 11:30 (ends 12:00) — the overlap warning disappears.
+  const day1Barbican = page
+    .locator('.day-plan--1 .timeline__card')
+    .filter({ hasText: 'Barbican & City Walls' });
+  await day1Barbican
+    .getByRole('button', { name: 'Edit day and time for Barbican & City Walls' })
+    .click();
+  const tidyDialog = page.getByRole('dialog', { name: 'Move this stop' });
+  await tidyDialog.getByLabel('Start time').fill('11:30');
+  await expect(tidyDialog.locator('.conflict-box')).toHaveCount(0);
+  await tidyDialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(tidyDialog).toBeHidden();
+  await expect(page.locator('.timeline__card.has-overlap')).toHaveCount(0);
+
+  // Reload: the edited schedule is persisted.
+  await page.reload();
+  await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 6 · Day 2: 7');
+  await expect(
+    page.locator('.day-plan--1 .timeline__title-btn').filter({ hasText: 'Barbican & City Walls' }),
+  ).toBeVisible();
+  const savedSchedule = await readStorage<Array<{ placeId: string; day: number; time: string }>>(
+    page,
+    STORAGE.schedule,
+  );
+  expect(savedSchedule).toContainEqual(
+    expect.objectContaining({ placeId: 'barbican', day: 1, time: '11:30' }),
+  );
+
+  // Remove → Undo restores it.
+  await page
+    .locator('.day-plan--1 .timeline__card')
+    .filter({ hasText: 'Barbican & City Walls' })
+    .getByRole('button', { name: 'Remove Barbican & City Walls from your plan' })
+    .click();
+  await expect(page.locator('.toast')).toContainText('Removed Barbican & City Walls from your plan');
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(
+    page.locator('.day-plan--1 .timeline__title-btn').filter({ hasText: 'Barbican & City Walls' }),
+  ).toBeVisible();
+
+  // Remove for real → back to the curated 12-stop plan.
+  await page
+    .locator('.day-plan--1 .timeline__card')
+    .filter({ hasText: 'Barbican & City Walls' })
+    .getByRole('button', { name: 'Remove Barbican & City Walls from your plan' })
+    .click();
+  await expect(
+    page.locator('.day-plan--1 .timeline__title-btn').filter({ hasText: 'Barbican & City Walls' }),
+  ).toHaveCount(0);
+  await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
+  await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
+});
+
+test('hotel: search, save, door-to-door estimates, pick on map and persistence', async ({ page }) => {
+  const nominatim = await mockNominatim(page);
+
+  await page.goto('/#plan');
+  await page.locator('.plan-base').getByRole('button', { name: 'Add hotel' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+  await expect(dialog).toBeVisible();
+
+  // Empty result state.
+  await dialog.getByLabel('Hotel name or address').fill('Nowhere Hotel');
+  await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(dialog.locator('.hotel-empty')).toContainText('No matches inside Warsaw');
+
+  // Network error state.
+  await dialog.getByLabel('Hotel name or address').fill('Broken Hotel');
+  await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(dialog.locator('.form-error')).toContainText('Couldn’t reach the address lookup');
+
+  // Successful search and selection.
+  await dialog.getByLabel('Hotel name or address').fill('Hotel Bristol');
+  await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(dialog.locator('.hotel-result')).toHaveCount(2);
+  await dialog.locator('.hotel-result').first().click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('Hotel pinned: Hotel Bristol');
+  await expect(page.locator('.plan-base .hotel-card__name')).toHaveText('Hotel Bristol');
+  expect(await readStorage<{ name: string }>(page, STORAGE.hotel)).toMatchObject({ name: 'Hotel Bristol' });
+
+  // Door-to-door walking connectors and "+ hotel" walking estimate.
+  await expect(page.locator('.day-plan--1 .timeline__connector').first()).toContainText('From your hotel');
+  await expect(page.locator('.day-plan--1 .timeline__connector').last()).toContainText('Back to your hotel');
+  await expect(page.locator('.day-plan--2 .timeline__connector').first()).toContainText('From your hotel');
+  await expect(page.locator('.plan-overview .stat-card').nth(2)).toContainText('+ hotel');
+
+  // Persisted after reload.
+  await page.reload();
+  await expect(page.locator('.plan-base .hotel-card__name')).toHaveText('Hotel Bristol');
+
+  // Explore cards show the distance from the hotel.
+  await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+  await expect(card(page, 'Royal Castle').locator('.meta-item--hotel')).toContainText('min walk from hotel');
+  await expect(
+    card(page, 'Łazienki Royal Park & Chopin Monument').locator('.meta-item--hotel'),
+  ).toContainText('km from hotel');
+
+  // Map shows the hotel pin and tooltip.
+  await page.locator('.primary-nav').getByRole('link', { name: 'Map', exact: true }).click();
+  await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+  await expect(page.locator('.map-pin--hotel')).toHaveCount(1);
+  await expect(page.locator('.hotel-tooltip')).toHaveCount(1);
+  await expect(page.locator('.hotel-tooltip')).toHaveText('Your hotel');
+
+  // Pick a new hotel on the map.
+  await page.locator('.map-side .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+  const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+  await hotelDialog.getByRole('button', { name: 'Pick on map' }).click();
+  await expect(hotelDialog).toBeHidden();
+  await expect(page.locator('.pick-banner')).toContainText('Drop your hotel pin');
+
+  const mapBox = await page.locator('.map-canvas').boundingBox();
+  expect(mapBox).not.toBeNull();
+  if (mapBox) {
+    await page.mouse.click(mapBox.x + mapBox.width * 0.62, mapBox.y + mapBox.height * 0.42);
+  }
+
+  await expect(page.locator('.toast')).toContainText('Hotel pinned: Hotel Warszawa');
+  await expect(page.locator('.pick-banner')).toHaveCount(0);
+  await expect(page.locator('.map-side .hotel-card__name')).toHaveText('Hotel Warszawa');
+  // The old tooltip fades out briefly; wait until only the new hotel label remains.
+  await expect(page.locator('.hotel-tooltip')).toHaveCount(1);
+  await expect(page.locator('.hotel-tooltip')).toHaveText('Your hotel');
+  expect(nominatim.reverseCalls).toBe(1);
+  expect(await readStorage<{ name: string }>(page, STORAGE.hotel)).toMatchObject({ name: 'Hotel Warszawa' });
+
+  // Cancelling pick mode leaves the hotel untouched.
+  await page.locator('.map-side .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+  await page.getByRole('dialog', { name: 'Pin your hotel' }).getByRole('button', { name: 'Pick on map' }).click();
+  await expect(page.locator('.pick-banner')).toBeVisible();
+  await page.locator('.pick-banner').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.pick-banner')).toHaveCount(0);
+  expect(nominatim.reverseCalls).toBe(1);
+  await expect(page.locator('.map-side .hotel-card__name')).toHaveText('Hotel Warszawa');
+});
+
+test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
+  await page.goto('/#map');
+  await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+  await expect(page.locator('.map-list-item')).toHaveCount(20);
+  await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
+
+  // Selecting from the list zooms in and reveals the individual selected pin.
+  await page.locator('.map-list-item').filter({ hasText: 'Royal Castle' }).click();
+  await expect(page.locator('.map-selected__title')).toHaveText('Royal Castle');
+  await expect(page.locator('.map-pin.is-selected')).toHaveCount(1);
+
+  // Details modal opens, then hands off directly to the schedule dialog.
+  await page.locator('.map-selected').getByRole('button', { name: 'Full details' }).click();
+  const detailDialog = page.getByRole('dialog', { name: 'Royal Castle' });
+  await expect(detailDialog).toBeVisible();
+  await expect(detailDialog).toContainText('Wednesdays are free');
+  await detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 13:30/ }).click();
+  await expect(detailDialog).toBeHidden();
+
+  const scheduleDialog = page.getByRole('dialog', { name: 'Move this stop' });
+  await expect(scheduleDialog).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(true);
+  // Escape closes the native dialog and releases the scroll lock.
+  await page.keyboard.press('Escape');
+  await expect(scheduleDialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
+
+  // Filtering to an empty combination shows a recoverable empty state.
+  const toolbar = page.locator('.map-toolbar');
+  await toolbar.getByRole('button', { name: /^Outdoors/ }).click();
+  await expect(page.locator('.map-list-item')).toHaveCount(4);
+  await expect(page.locator('.map-selected')).toHaveCount(0);
+  await toolbar.getByRole('button', { name: /^Favourites/ }).click();
+  await expect(page.locator('.map-list-empty')).toContainText('No places match these filters.');
+  await page.locator('.map-list-empty').getByRole('button', { name: 'Clear map filters' }).click();
+  await expect(page.locator('.map-list-item')).toHaveCount(20);
+
+  // "Fit all places" and "Back to all places" smoke checks.
+  await page.getByRole('button', { name: 'Fit all visible places on the map' }).click();
+  await page.locator('.map-list-item').filter({ hasText: 'Fotoplastikon Warszawski' }).click();
+  await expect(page.locator('.map-selected__title')).toHaveText('Fotoplastikon Warszawski');
+  await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
+  await expect(page.locator('.map-list-item')).toHaveCount(20);
+});
+
+test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
+  await page.goto('/#essentials');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Warsaw, decoded');
+
+  const tickets = page.locator('.ticket-table');
+  await expect(tickets).toContainText('75-minute ticket');
+  await expect(tickets).toContainText('4.40 zł');
+  await expect(tickets).toContainText('15.00 zł');
+  await expect(tickets).toContainText('36.00 zł');
+  await expect(page.locator('.essentials-page')).toContainText('266 zł fine');
+
+  const cheatsheet = page.locator('.cheat-list');
+  await expect(cheatsheet).toContainText('Royal Castle');
+  await expect(cheatsheet).toContainText('Museum of Warsaw + Fotoplastikon');
+  await expect(cheatsheet).toContainText('Chopin concerts in Łazienki');
+  await expect(page.locator('.essentials-page')).toContainText('112 — all emergencies');
+  await expect(page.locator('.essentials-page')).toContainText('19115');
+
+  await expect(page.locator('.phrase-card')).toHaveCount(8);
+  await expect(page.locator('.phrase-grid')).toContainText('Dzień dobry');
+  await expect(page.locator('.sources-list a')).toHaveCount(12);
+  await expect(page.locator('.sources-note')).toContainText('17 December 2026');
+
+  // In-page jump button moves focus to the target heading.
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click();
+  await expect(page.locator('#tickets-heading')).toBeFocused();
+});
+
+test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', async ({ page }) => {
+  test.setTimeout(90_000);
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+  const audit = async (label: string) => {
+    const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+    const summary = results.violations.map(
+      (violation) => `${violation.id} (${violation.nodes.length}): ${violation.nodes[0]?.target.join(' ')}`,
+    );
+    expect(summary, label).toEqual([]);
+  };
+
+  await page.goto('/');
+  await page.waitForTimeout(700);
+  await audit('Explore');
+
+  await page.goto('/#plan');
+  await page.waitForTimeout(500);
+  await audit('Plan');
+
+  await page.goto('/#essentials');
+  await page.waitForTimeout(500);
+  await audit('Essentials');
+
+  await page.goto('/#map');
+  await page.waitForSelector('.leaflet-container');
+  await page.waitForTimeout(1600);
+  await page.locator('.map-layout').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await audit('Map');
+
+  // Hotel dialog.
+  await page.goto('/#plan');
+  await page.locator('.plan-base').getByRole('button', { name: 'Add hotel' }).click();
+  await page.waitForTimeout(350);
+  await audit('Hotel dialog');
+  await page.getByRole('dialog', { name: 'Pin your hotel' }).getByRole('button', { name: 'Close hotel dialog' }).click();
+
+  // Schedule dialog.
+  await page.goto('/#explore');
+  await card(page, 'Barbican & City Walls')
+    .getByRole('button', { name: 'Add Barbican & City Walls to your plan' })
+    .click();
+  await page.waitForTimeout(350);
+  await audit('Schedule dialog');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close schedule dialog' }).click();
+
+  // Place detail dialog.
+  await card(page, 'Royal Castle').locator('.place-card__title-btn').click();
+  await page.waitForTimeout(350);
+  await audit('Place detail dialog');
+});
+
+test.describe('PWA', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('installable manifest, icons, service worker and offline reload', async ({
+    page,
+    context,
+    request,
+  }) => {
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    if (!(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+    }
+    await expect
+      .poll(async () => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+        timeout: 10_000,
+      })
+      .toBe(true);
+
+    // Manifest and its assets are reachable and well-formed.
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+    const manifestResponse = await request.get('/manifest.webmanifest');
+    expect(manifestResponse.ok()).toBe(true);
+    const manifest = (await manifestResponse.json()) as {
+      name: string;
+      display: string;
+      start_url: string;
+      icons: Array<{ src: string; sizes: string }>;
+      screenshots?: Array<{ src: string; form_factor?: string }>;
+    };
+    expect(manifest.name).toContain('Warsaw Otter');
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.start_url).toBe('/');
+    expect(manifest.icons.map((icon) => icon.sizes)).toEqual(
+      expect.arrayContaining(['192x192', '512x512']),
+    );
+    for (const asset of [...manifest.icons, ...(manifest.screenshots ?? [])]) {
+      const assetResponse = await request.get(`/${asset.src}`);
+      expect(assetResponse.status(), asset.src).toBe(200);
+    }
+    expect(manifest.screenshots?.map((shot) => shot.form_factor)).toEqual(['wide', 'narrow']);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#a33f28');
+
+    // Save a favourite, go offline, reload: the shell, content and state must survive.
+    await page.getByRole('button', { name: 'Save Royal Castle to favourites' }).click();
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
+    await expect(page.locator('.status-chip--offline')).toContainText('Offline');
+    await expect(page.locator('.place-card')).toHaveCount(20);
+    await expect(
+      page.getByRole('button', { name: 'Remove Royal Castle from favourites' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // Client-side navigation to the plan works offline, including a deep-link reload.
+    await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+    await expect(page.locator('.timeline__item')).toHaveCount(12);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+    await expect(page.locator('.plan-overview .stat-card').first()).toContainText('12');
+
+    const cacheNames = await page.evaluate(() => caches.keys());
+    expect(cacheNames.some((name) => name.includes('workbox-precache'))).toBe(true);
+
+    await context.setOffline(false);
+  });
+});
+
+test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async ({ browser }) => {
+  test.setTimeout(90_000);
+
+  for (const width of [320, 768, 1024, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+
+    for (const hash of ['', '#plan', '#essentials', '#map']) {
+      await page.goto(`/${hash}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('main')).toBeVisible();
+      if (hash === '#map') {
+        await page.waitForSelector('.leaflet-container');
+        await page.waitForTimeout(500);
+      }
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(
+        overflow.scrollWidth,
+        `${hash || '#explore'} overflows by ${overflow.scrollWidth - overflow.innerWidth}px at ${width}px`,
+      ).toBeLessThanOrEqual(overflow.innerWidth + 1);
+    }
+
+    await page.goto('/');
+    if (width < 900) {
+      await expect(page.locator('.mobile-nav')).toBeVisible();
+      await expect(page.locator('.primary-nav')).toBeHidden();
+      await expect(page.locator('.brand__name')).toBeVisible();
+
+      if (width === 320) {
+        // The compact offline chip must still fit beside the brand at 320 px.
+        await context.setOffline(true);
+        await expect(page.locator('.status-chip--offline')).toBeVisible();
+        const offlineOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        expect(offlineOverflow, 'offline header overflows at 320px').toBeLessThanOrEqual(1);
+        await context.setOffline(false);
+      }
+    } else {
+      await expect(page.locator('.primary-nav')).toBeVisible();
+      await expect(page.locator('.mobile-nav')).toBeHidden();
+    }
+    await context.close();
+  }
+});
