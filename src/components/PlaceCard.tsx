@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   CalendarCheck,
+  CalendarDays,
   CalendarPlus,
   Clock,
   Heart,
@@ -75,15 +76,35 @@ export function PlaceCard({
 
       <p className="place-card__summary">{place.summary}</p>
 
+      {place.eventSchedule ? (
+        <ul className="event-slots" aria-label={`${place.name} schedule`}>
+          {place.eventSchedule.map((slot) => (
+            <li key={slot.time}>
+              <Clock size={13} aria-hidden="true" />
+              <span>
+                <strong>{slot.time}</strong> {slot.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <div className="place-card__meta">
         <span className="meta-item">
           <MapPin size={14} aria-hidden="true" />
           {place.area}
         </span>
-        <span className="meta-item">
-          <Clock size={14} aria-hidden="true" />
-          {formatDuration(place.durationMin)}
-        </span>
+        {place.eventDate ? (
+          <span className="meta-item meta-item--event">
+            <CalendarDays size={14} aria-hidden="true" />
+            {place.eventDate}
+          </span>
+        ) : (
+          <span className="meta-item">
+            <Clock size={14} aria-hidden="true" />
+            {formatDuration(place.durationMin)}
+          </span>
+        )}
         {fromHotel ? (
           <span className="meta-item meta-item--hotel">
             <Navigation size={13} aria-hidden="true" />

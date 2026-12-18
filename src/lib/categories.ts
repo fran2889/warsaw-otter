@@ -1,5 +1,6 @@
 import {
   Building2,
+  CalendarHeart,
   Landmark,
   Sparkles,
   Trees,
@@ -40,6 +41,15 @@ export const CATEGORY_META: Record<Category, CategoryMeta> = {
     color: '#35616f',
     soft: '#dce9ed',
     ink: '#203f49',
+  },
+  events: {
+    id: 'events',
+    label: CATEGORY_LABELS.events,
+    pluralLabel: 'Events',
+    icon: CalendarHeart,
+    color: '#9a3b52',
+    soft: '#f3dfe4',
+    ink: '#632233',
   },
   food: {
     id: 'food',

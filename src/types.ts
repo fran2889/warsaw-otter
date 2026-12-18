@@ -1,4 +1,4 @@
-export type Category = 'sights' | 'museums' | 'food' | 'outdoors' | 'offbeat';
+export type Category = 'sights' | 'museums' | 'events' | 'food' | 'outdoors' | 'offbeat';
 
 export type CostKind = 'free' | 'free-day' | 'paid' | 'tip';
 
@@ -27,6 +27,15 @@ export interface Place {
   address: string;
   hours: string;
   freeDay?: string;
+  /** Fixed calendar date for one-off events, e.g. "Wed 6 Jan 2027". */
+  eventDate?: string;
+  /** Timed programme for an event, shown on cards and in the detail dialog. */
+  eventSchedule?: Array<{
+    time: string;
+    label: string;
+  }>;
+  /** Preferred start time when adding to the plan (defaults to the next free slot). */
+  suggestedTime?: string;
   lat: number;
   lng: number;
   tags: string[];

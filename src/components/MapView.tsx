@@ -24,6 +24,8 @@ interface MapViewProps {
 const CATEGORY_PIN_PATHS: Record<Category, string> = {
   sights: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h6"/>',
   museums: '<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"/>',
+  events:
+    '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18M12 18.2c-1.8-1.5-3-2.7-3-4a1.6 1.6 0 0 1 3-.5 1.6 1.6 0 0 1 3 .5c0 1.3-1.2 2.5-3 4Z"/>',
   food: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 3c-1.3 2-2 4-2 7h4V3M17 10v11"/>',
   outdoors: '<path d="M12 3 6 11h4l-3 5h10l-3-5h4L12 3ZM12 16v5"/>',
   offbeat:

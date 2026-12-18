@@ -1,10 +1,18 @@
 import type { Category, DayMeta, Place } from '../types';
 
-export const CATEGORY_ORDER: Category[] = ['sights', 'museums', 'food', 'outdoors', 'offbeat'];
+export const CATEGORY_ORDER: Category[] = [
+  'sights',
+  'museums',
+  'events',
+  'food',
+  'outdoors',
+  'offbeat',
+];
 
 export const CATEGORY_LABELS: Record<Category, string> = {
   sights: 'Sights',
   museums: 'Museums',
+  events: 'Events',
   food: 'Food & drink',
   outdoors: 'Outdoors',
   offbeat: 'Offbeat',
@@ -252,6 +260,49 @@ export const PLACES: Place[] = [
     lng: 20.98138,
     tags: ['museum', 'history', 'wwii', 'uprising', 'immersive', 'rainy day'],
     website: { label: '1944.pl', url: 'https://www.1944.pl/en/' },
+  },
+  {
+    id: 'gurudev-masterclass',
+    name: 'Gurudev’s Masterclass: The Power of Inner Peace',
+    category: 'events',
+    area: 'Powiśle',
+    costKind: 'paid',
+    costLabel: 'Ticketed · from €300',
+    priceNote:
+      'Paid, ticketed event. Early-bird tickets (until 25 Dec 2026, 23:59 Warsaw time): Silver €300, Gold €430, Platinum €566 per person. Regular prices after that: €350 / €520 / €657. One ticket covers the full-day masterclass, both sessions with Gurudev and the evening Satsang, with live Polish translation. Book via the official page. Plan estimates use roughly 1,300–2,830 zł per person.',
+    minCost: 1300,
+    maxCost: 2830,
+    durationMin: 600,
+    eventDate: 'Wed 6 Jan 2027',
+    suggestedTime: '11:00',
+    eventSchedule: [
+      { time: '11:00–13:00', label: 'Session 1 with Gurudev' },
+      { time: '16:00–18:00', label: 'Session 2 with Gurudev' },
+      { time: '19:00–21:00', label: 'Satsang with Gurudev' },
+    ],
+    summary:
+      'A full-day masterclass with Gurudev Sri Sri Ravi Shankar at the Sheraton Grand Warsaw: guided meditations, practical wisdom and a live Q&A, plus an evening Satsang.',
+    why: 'The day brings guided meditations, wisdom talks and a live Q&A, with a long break between the two sessions. Your ticket also includes the evening Satsang — music and meditation with Gurudev at the same venue. Everything is in English with live Polish translation, and no meditation experience is needed.',
+    tip: 'Book online in advance: early-bird pricing runs until 25 December 2026 (23:59 Warsaw time). The Sheraton Grand Warsaw is at Bolesława Prusa 2 — a short Bolt/Uber or tram ride south of the Old Town, and about a 20-minute walk from Fotoplastikon. Keep the day free: sessions run 11:00–13:00 and 16:00–18:00, with the Satsang at 19:00–21:00.',
+    address: 'Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa',
+    hours:
+      'Wed 6 Jan 2027 · Session 1 11:00–13:00 · Session 2 16:00–18:00 · Satsang 19:00–21:00',
+    lat: 52.228077,
+    lng: 21.02489,
+    tags: [
+      'gurudev',
+      'sri sri ravi shankar',
+      'art of living',
+      'masterclass',
+      'meditation',
+      'event',
+      'jan 6',
+      'january 6',
+      'sheraton',
+      'wellbeing',
+      'satsang',
+    ],
+    website: { label: 'masterclass.artofliving.pl', url: 'https://masterclass.artofliving.pl/en' },
   },
   {
     id: 'zapiecek',

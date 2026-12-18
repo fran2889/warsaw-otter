@@ -855,6 +855,11 @@ ol {
   color: var(--muted);
 }
 
+.form-hint--event {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
 .form-error {
   display: flex;
   align-items: flex-start;
@@ -1483,6 +1488,35 @@ ol {
   color: var(--ink-soft);
 }
 
+.event-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  background: var(--cat-soft, var(--surface-2));
+  color: var(--cat-ink, var(--ink-soft));
+}
+
+.event-slots li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.event-slots li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.event-slots strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .place-card__meta {
   display: flex;
   flex-wrap: wrap;
@@ -1506,6 +1540,11 @@ ol {
 .meta-item--hotel {
   color: var(--terracotta-dark);
   font-weight: 650;
+}
+
+.meta-item--event {
+  color: var(--cat-ink, var(--ink-soft));
+  font-weight: 700;
 }
 
 .place-card__footer {
@@ -2523,6 +2562,22 @@ ol {
   gap: 4px;
 }
 
+.timeline__event {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 0.45rem;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.timeline__event svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
 .timeline__warning {
   display: flex;
   align-items: flex-start;
@@ -3528,6 +3583,40 @@ ol {
   font-size: 0.92rem;
   line-height: 1.62;
   color: var(--ink-soft);
+}
+
+.event-schedule {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.event-schedule li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.event-schedule__time {
+  flex-shrink: 0;
+  min-width: 7.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--terracotta-dark);
+}
+
+.detail-section .event-detail__note {
+  margin-top: 0.5rem;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .tip-box {

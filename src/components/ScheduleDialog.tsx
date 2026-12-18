@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarCheck, Clock, MapPin, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CalendarDays, Clock, MapPin, Trash2, X } from 'lucide-react';
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { DAY_META, PLACES_BY_ID } from '../data/places';
 import { CATEGORY_META } from '../lib/categories';
@@ -38,7 +38,11 @@ export function ScheduleDialog({
   const [day, setDay] = useState<DayId>(() => existingEntry?.day ?? pickInitialDay(allEntries));
   const [time, setTime] = useState<string>(() => {
     const initialDay = existingEntry?.day ?? pickInitialDay(allEntries);
-    return existingEntry?.time ?? getSuggestedTime(allEntries, initialDay, PLACES_BY_ID, existingEntry?.id);
+    return (
+      existingEntry?.time ??
+      place.suggestedTime ??
+      getSuggestedTime(allEntries, initialDay, PLACES_BY_ID, existingEntry?.id)
+    );
   });
 
   const meta = CATEGORY_META[place.category];
@@ -74,7 +78,9 @@ export function ScheduleDialog({
 
   const handleDayChange = (nextDay: DayId) => {
     setDay(nextDay);
-    setTime(getSuggestedTime(allEntries, nextDay, PLACES_BY_ID, existingEntry?.id));
+    setTime(
+      place.suggestedTime ?? getSuggestedTime(allEntries, nextDay, PLACES_BY_ID, existingEntry?.id),
+    );
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -108,10 +114,17 @@ export function ScheduleDialog({
             <MapPin size={14} aria-hidden="true" />
             {place.area}
           </span>
-          <span>
-            <Clock size={14} aria-hidden="true" />
-            {formatDuration(place.durationMin)}
-          </span>
+          {place.eventDate ? (
+            <span>
+              <CalendarDays size={14} aria-hidden="true" />
+              {place.eventDate}
+            </span>
+          ) : (
+            <span>
+              <Clock size={14} aria-hidden="true" />
+              {formatDuration(place.durationMin)}
+            </span>
+          )}
           <span>{place.costLabel}</span>
         </p>
       </div>
@@ -159,6 +172,12 @@ export function ScheduleDialog({
               ? `Runs about ${formatDuration(place.durationMin)}: ${range}.`
               : 'Enter a start time in 24-hour format to continue.'}
           </p>
+          {place.eventDate ? (
+            <p className="form-hint form-hint--event">
+              Fixed date: {place.eventDate} · timetable{' '}
+              {place.eventSchedule?.map((slot) => slot.time).join(', ')}
+            </p>
+          ) : null}
         </div>
 
         {conflicts.length > 0 ? (
