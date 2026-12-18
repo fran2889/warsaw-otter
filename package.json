@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "screenshots": "node scripts/capture-screenshots.mjs",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "airports": "node scripts/generate-airports.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

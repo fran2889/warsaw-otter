@@ -1,5 +1,6 @@
 import { PlaneLanding, PlaneTakeoff, Trash2, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import type { AirportOption } from '../lib/airportSearch';
 import {
   AIRPORTS,
   AIRPORT_CODES,
@@ -14,6 +15,7 @@ import { Modal } from './Modal';
 
 type FieldKey = 'flightNumber' | 'city' | 'date' | 'departureTime' | 'arrivalTime';
 type FormErrors = Partial<Record<FieldKey, string>>;
+type AirportSearchModule = typeof import('../lib/airportSearch');
 
 const FIELD_IDS: Record<FieldKey, string> = {
   flightNumber: 'flight-number',
@@ -48,9 +50,31 @@ export function FlightDialog({
   const [notes, setNotes] = useState(flight?.notes ?? '');
   const [errors, setErrors] = useState<FormErrors>({});
 
+  // The European airport index is lazy-loaded so it does not add to the initial page bundle.
+  const [airportSearch, setAirportSearch] = useState<AirportSearchModule | null>(null);
+  const [citySuggestions, setCitySuggestions] = useState<AirportOption[]>([]);
+  const [cityListOpen, setCityListOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+
+  useEffect(() => {
+    let cancelled = false;
+    import('../lib/airportSearch')
+      .then((module) => {
+        if (!cancelled) setAirportSearch(module);
+      })
+      .catch(() => {
+        // Autocomplete is an enhancement; manual typing still works if the chunk cannot load.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const label = DIRECTION_LABELS[direction];
   const isIncoming = direction === 'incoming';
   const DirectionIcon = isIncoming ? PlaneLanding : PlaneTakeoff;
+  const showSuggestions = cityListOpen && citySuggestions.length > 0;
+  const activeAirport = showSuggestions ? citySuggestions[activeSuggestion] : undefined;
 
   const clearError = (key: FieldKey) => {
     setErrors((previous) => {
@@ -59,6 +83,71 @@ export function FlightDialog({
       delete next[key];
       return next;
     });
+  };
+
+  const handleCityFocus = () => {
+    if (!airportSearch) return;
+    const results = airportSearch.searchAirports(city);
+    setCitySuggestions(results);
+    setActiveSuggestion(results.length > 0 ? 0 : -1);
+    setCityListOpen(results.length > 0);
+  };
+
+  const handleCityChange = (value: string) => {
+    setCity(value);
+    clearError('city');
+    if (!airportSearch) return;
+    const results = airportSearch.searchAirports(value);
+    setCitySuggestions(results);
+    setActiveSuggestion(results.length > 0 ? 0 : -1);
+    setCityListOpen(true);
+  };
+
+  const selectAirport = (airport: AirportOption) => {
+    setCity(airport.label);
+    clearError('city');
+    setCityListOpen(false);
+    setCitySuggestions([]);
+    setActiveSuggestion(-1);
+  };
+
+  const handleCityKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      if (cityListOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        setCityListOpen(false);
+      }
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!airportSearch) return;
+      if (!cityListOpen || citySuggestions.length === 0) {
+        const results = airportSearch.searchAirports(city);
+        if (results.length > 0) {
+          event.preventDefault();
+          setCitySuggestions(results);
+          setCityListOpen(true);
+          setActiveSuggestion(event.key === 'ArrowDown' ? 0 : results.length - 1);
+        }
+        return;
+      }
+      event.preventDefault();
+      setActiveSuggestion((previous) => {
+        const current = previous < 0 ? 0 : previous;
+        return event.key === 'ArrowDown'
+          ? (current + 1) % citySuggestions.length
+          : (current - 1 + citySuggestions.length) % citySuggestions.length;
+      });
+    } else if (event.key === 'Enter') {
+      if (showSuggestions && activeAirport) {
+        event.preventDefault();
+        selectAirport(activeAirport);
+      }
+    } else if (event.key === 'Tab') {
+      setCityListOpen(false);
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -201,21 +290,68 @@ export function FlightDialog({
           <label className="field-label" htmlFor="flight-city">
             {isIncoming ? 'From — city or airport' : 'To — city or airport'}
           </label>
-          <input
-            id="flight-city"
-            className="text-input"
-            type="text"
-            value={city}
-            onChange={(event) => {
-              setCity(event.target.value);
-              clearError('city');
-            }}
-            placeholder={isIncoming ? 'e.g. London Heathrow (LHR)' : 'e.g. Gdańsk (GDN)'}
-            autoComplete="off"
-            maxLength={80}
-            aria-invalid={Boolean(errors.city)}
-            aria-describedby={errors.city ? 'flight-city-error' : undefined}
-          />
+          <div className="airport-combobox">
+            <input
+              id="flight-city"
+              className="text-input"
+              type="text"
+              role="combobox"
+              value={city}
+              onChange={(event) => handleCityChange(event.target.value)}
+              onFocus={handleCityFocus}
+              onBlur={() => setCityListOpen(false)}
+              onKeyDown={handleCityKeyDown}
+              placeholder={isIncoming ? 'City, airport or code — e.g. LHR' : 'City, airport or code — e.g. GDN'}
+              autoComplete="off"
+              maxLength={80}
+              aria-expanded={showSuggestions}
+              aria-controls={showSuggestions ? 'flight-city-listbox' : undefined}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                activeAirport ? `flight-city-option-${activeAirport.iata}` : undefined
+              }
+              aria-invalid={Boolean(errors.city)}
+              aria-describedby={errors.city ? 'flight-city-error flight-city-hint' : 'flight-city-hint'}
+            />
+
+            {showSuggestions ? (
+              <ul
+                id="flight-city-listbox"
+                className="airport-suggestions"
+                role="listbox"
+                aria-label="Airport suggestions"
+              >
+                {citySuggestions.map((airport, index) => (
+                  <li
+                    key={airport.iata}
+                    id={`flight-city-option-${airport.iata}`}
+                    role="option"
+                    aria-selected={index === activeSuggestion}
+                    className={`airport-option${index === activeSuggestion ? ' is-active' : ''}`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setActiveSuggestion(index)}
+                    onClick={() => selectAirport(airport)}
+                  >
+                    <span className="airport-option__code">{airport.iata}</span>
+                    <span className="airport-option__text">
+                      <strong>{airport.name}</strong>
+                      <small>
+                        {airport.city}, {airport.country}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : cityListOpen && city.trim() !== '' ? (
+              <p className="airport-empty" role="status">
+                No European airports match “{city.trim()}” — keep typing to enter it manually.
+              </p>
+            ) : null}
+          </div>
+          <p className="form-hint" id="flight-city-hint">
+            Start typing a city, airport or IATA code (European airports). You can still type any
+            city or airport manually.
+          </p>
           {errors.city ? (
             <p className="field-error" id="flight-city-error">
               {errors.city}
