@@ -75,7 +75,7 @@ describe('sorting & conflicts', () => {
 
   it('finds every entry that overlaps another stop on the same day', () => {
     const entries: ScheduleEntry[] = [
-      { id: 'lunch', placeId: 'zapiecek', day: 1, time: '12:00' }, // 12:00–13:00
+      { id: 'lunch', placeId: 'wegetarianski-bar-mleczny', day: 1, time: '12:00' }, // 12:00–12:45
       { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:30' }, // 13:30–15:00
       { id: 'museum', placeId: 'museum-of-warsaw', day: 1, time: '14:00' }, // 14:00–15:15
       { id: 'walks', placeId: 'walks', day: 2, time: '09:00' },

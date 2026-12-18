@@ -7,7 +7,7 @@ import type { ScheduleEntry } from '../types';
 export const DEFAULT_SCHEDULE: ScheduleEntry[] = [
   // Day 1 — Old Town, properly
   { id: 'seed-d1-walk', placeId: 'walks', day: 1, time: '09:00' },
-  { id: 'seed-d1-zapiecek', placeId: 'zapiecek', day: 1, time: '12:00' },
+  { id: 'seed-d1-bar-mleczny', placeId: 'wegetarianski-bar-mleczny', day: 1, time: '12:00' },
   { id: 'seed-d1-castle', placeId: 'royal-castle', day: 1, time: '13:30' },
   { id: 'seed-d1-polin', placeId: 'polin', day: 1, time: '15:30' },
   { id: 'seed-d1-vistula', placeId: 'vistula', day: 1, time: '18:30' },
