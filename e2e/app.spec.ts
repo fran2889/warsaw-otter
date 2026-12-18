@@ -74,28 +74,28 @@ async function mockNominatim(page: Page) {
 test('explore: filters, Polish-friendly search and persistent favourites', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
-  await expect(page.locator('.place-card')).toHaveCount(28);
+  await expect(page.locator('.place-card')).toHaveCount(30);
 
-  // Free-entry filter: 18 of the 28 places have a 0 zł minimum.
+  // Free-entry filter: 18 of the 30 places have a 0 zł minimum.
   await page.getByRole('button', { name: 'Free entry' }).click();
   await expect(page.getByRole('button', { name: 'Free entry' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.place-card')).toHaveCount(18);
-  await expect(page.locator('.filter-count')).toContainText('Showing 18 of 28 places');
+  await expect(page.locator('.filter-count')).toContainText('Showing 18 of 30 places');
   await page.getByRole('button', { name: 'Free entry' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(28);
+  await expect(page.locator('.place-card')).toHaveCount(30);
 
   // Category filter.
   await page.locator('.filter-chips').getByRole('button', { name: /^Sights/ }).click();
   await expect(page.locator('.place-card')).toHaveCount(8);
   await page.locator('.filter-chips').getByRole('button', { name: /^All/ }).click();
-  await expect(page.locator('.place-card')).toHaveCount(28);
+  await expect(page.locator('.place-card')).toHaveCount(30);
 
   // Diacritic-insensitive search: "paczki" should find "Blikle pączki".
   await page.getByLabel('Search places').fill('paczki');
   await expect(page.locator('.place-card')).toHaveCount(1);
   await expect(card(page, 'Blikle pączki')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(28);
+  await expect(page.locator('.place-card')).toHaveCount(30);
 
   // Favourite the Royal Castle, then jump to the favourites view from the toast.
   const royalCastle = card(page, 'Royal Castle');
@@ -125,7 +125,7 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
   await card(page, 'Royal Castle').getByRole('button', { name: 'Remove Royal Castle from favourites' }).click();
   await expect(page.locator('.empty-state')).toContainText('No favourites saved yet');
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(28);
+  await expect(page.locator('.place-card')).toHaveCount(30);
 });
 
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
@@ -170,7 +170,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
   await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 8');
   await expect(page.locator('.day-plan--2 .timeline__title-btn').last()).toHaveText('Barbican & City Walls');
 
-  // Move it to Day 1 at 11:45 → overlaps Zapiecek (12:00–13:00), saved as a warning.
+  // Move it to Day 1 at 11:45 → overlaps Wegetariański Bar Mleczny (12:00–12:45), saved as a warning.
   const day2Barbican = page
     .locator('.day-plan--2 .timeline__card')
     .filter({ hasText: 'Barbican & City Walls' });
@@ -184,7 +184,9 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
   await expect(editDialog.getByLabel('Start time')).toHaveValue('18:00');
   await editDialog.locator('label.segmented__option').filter({ hasText: 'Day 1' }).click();
   await editDialog.getByLabel('Start time').fill('11:45');
-  await expect(editDialog.locator('.conflict-box')).toContainText('Zapiecek (Old Town pierogi): 12:00–13:00');
+  await expect(editDialog.locator('.conflict-box')).toContainText(
+    'Wegetariański Bar Mleczny: 12:00–12:45',
+  );
   await editDialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(editDialog).toBeHidden();
   await expect(page.locator('.toast')).toContainText('Barbican & City Walls moved to Day 1 at 11:45');
@@ -492,7 +494,7 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
   await page.goto('/#map');
   await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
-  await expect(page.locator('.map-list-item')).toHaveCount(28);
+  await expect(page.locator('.map-list-item')).toHaveCount(30);
   await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
 
   // Selecting from the list zooms in and reveals the individual selected pin.
@@ -524,14 +526,14 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
   await toolbar.getByRole('button', { name: /^Favourites/ }).click();
   await expect(page.locator('.map-list-empty')).toContainText('No places match these filters.');
   await page.locator('.map-list-empty').getByRole('button', { name: 'Clear map filters' }).click();
-  await expect(page.locator('.map-list-item')).toHaveCount(28);
+  await expect(page.locator('.map-list-item')).toHaveCount(30);
 
   // "Fit all places" and "Back to all places" smoke checks.
   await page.getByRole('button', { name: 'Fit all visible places on the map' }).click();
   await page.locator('.map-list-item').filter({ hasText: 'Fotoplastikon Warszawski' }).click();
   await expect(page.locator('.map-selected__title')).toHaveText('Fotoplastikon Warszawski');
   await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
-  await expect(page.locator('.map-list-item')).toHaveCount(28);
+  await expect(page.locator('.map-list-item')).toHaveCount(30);
 });
 
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
@@ -590,7 +592,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
 
   // Events category filter.
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(28);
+  await expect(page.locator('.place-card')).toHaveCount(30);
   await page.locator('.filter-chips').getByRole('button', { name: /^Events/ }).click();
   await expect(page.locator('.place-card')).toHaveCount(1);
 
@@ -773,7 +775,7 @@ test.describe('PWA', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
     await expect(page.locator('.status-chip--offline')).toContainText('Offline');
-    await expect(page.locator('.place-card')).toHaveCount(28);
+    await expect(page.locator('.place-card')).toHaveCount(30);
     await expect(
       page.getByRole('button', { name: 'Remove Royal Castle from favourites' }),
     ).toHaveAttribute('aria-pressed', 'true');

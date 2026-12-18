@@ -2,14 +2,14 @@
 
 A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique local experiences, an editable itinerary, and the practical bits that make a short trip easy.
 
-> **28 handpicked places · 2 flexible days · 6 sides of the city**
+> **30 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 28 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
+- **Explore** — a curated shortlist of 30 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
 - **Events** — dated events appear as their own category with their fixed date, timed programme and venue. The current listing is **Gurudev’s Masterclass: The Power of Inner Peace** at the Sheraton Grand Warsaw on Wednesday 6 January 2027; adding it to the plan pre-fills the 11:00 start and keeps the fixed date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
-- **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the Old Town, Royal Castle, POLIN and the Vistula; Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
+- **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the Old Town, a vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula; Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
 - **Trip tab — hotel & flights** — hotel and flight management live together in their own tab. Pin a hotel by searching for a Warsaw address, using your current location or dropping a pin on the map; see the closest places to your base; and add incoming and outgoing flights with flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or airport, date, local departure/arrival times and optional notes. Edit, delete (with Undo) and everything persists locally.
 - **Airport autocomplete** — the From/To field suggests from **622 European airports** (including Cyprus and Turkey) with IATA code, airport name, city and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just the list) and supports popular hubs on focus, IATA/city/name/country search without diacritics, and manual free-text fallback. The airport index loads lazily in its own chunk only when a flight dialog opens: **38.3 kB raw / 13.2 kB gzip**, still precached for offline use — negligible vs. the main bundle.
@@ -117,10 +117,19 @@ Prices, opening hours and seasonal notes were checked on **17–18 December 2026
 
 | | Starter plan | Why it is shaped this way |
 | --- | --- | --- |
-| **Day 1 — Old Town, properly** | 09:00 Walkative tour · 12:00 Zapiecek · 13:30 Royal Castle · 15:30 POLIN · 18:30 Vistula Boulevards | One orientation tour, then the two highest-impact sights on the same axis. POLIN replaces the Museum of Warsaw in the default route as the city’s flagship history museum; Museum of Warsaw remains an easy free-Thursday swap. Vistula is kept for the evening. |
+| **Day 1 — Old Town, properly** | 09:00 Walkative tour · 12:00 Wegetariański Bar Mleczny · 13:30 Royal Castle · 15:30 POLIN · 18:30 Vistula Boulevards | One orientation tour, then a strictly vegetarian milk-bar lunch and the two highest-impact sights on the same axis. The lunch stop is in the City Centre (about 15–30 minutes on foot or a short tram/bus ride from the Old Town); POLIN replaces the Museum of Warsaw in the default route as the city’s flagship history museum, while Museum of Warsaw remains an easy free-Thursday swap. Vistula is kept for the evening. |
 | **Day 2 — Gardens, skyline & neon** | 09:30 Kanonia · 10:20 Saxon Garden & Tomb of the Unknown Soldier · 11:30 Palace of Culture terrace · 12:45 Blikle · 14:00 Łazienki · 16:15 Fotoplastikon · 17:00 Neon Museum | Removes the Royal Route repeat (already walked on Day 1’s tour) and the optional BUW rooftop detour; adds the central Saxon Axis and the classic Palace of Culture panorama. Blikle, Łazienki, Fotoplastikon and Neon keep the afternoon playful and compact. |
 
-The starter plan remains **5 + 7 = 12 stops**, with **4 always-free stops**, **3 free-day picks** (Royal Castle Wed, POLIN Thu, Fotoplastikon Thu) and **3 transit hops**; walking totals about **7.7 km** between nearby stops. Wilanów Palace, Copernicus Science Centre, the National Museum, Highline Warsaw, the Warsaw Rising Museum and the Museum of Warsaw are deliberate shortlist options rather than default stops, so the two days stay walkable.
+The starter plan remains **5 + 7 = 12 stops**, with **4 always-free stops**, **3 free-day picks** (Royal Castle Wed, POLIN Thu, Fotoplastikon Thu) and **3 transit hops**; walking totals about **10.2 km** between nearby stops (about 5.8 km on Day 1 and 4.4 km on Day 2). Wilanów Palace, Copernicus Science Centre, the National Museum, Highline Warsaw, the Warsaw Rising Museum and the Museum of Warsaw are deliberate shortlist options rather than default stops, so the two days stay walkable.
+
+### Food & drink curation (reviewed 18 December 2026)
+
+The seven Food & drink entries are curated around strict vegetarian and vegan kitchens, with two allowed mixed-venue categories:
+
+- **Strict vegetarian or vegan (4):** Manna 2 (fully vegan), Lokal Vegan Bistro (fully vegan), Vege Kitchen (fully vegan) and Wegetariański Bar Mleczny (strictly vegetarian — no meat or fish, with dairy and eggs in some dishes).
+- **One non-vegetarian-venue exception:** Blikle pączki, explicitly recommended for vegetarians because its pączki are vegetarian/meat-free. It is a traditional confectionery, not a veg restaurant.
+- **Food market and food hall (2):** Hala Mirowska (mixed market hall with a large selection of produce, bread, cheese and snacks) and Nocny Market (seasonal mixed street-food market with many vendors, including vegetarian/vegan stalls). These are mixed venues rather than strict vegetarian kitchens, included because their large selection makes them useful for vegetarians and mixed groups.
+- **Removed:** Zapiecek (generic pierogi chain serving meat) and Bar Mleczny Prasowy (generic milk bar serving breaded pork and other meat dishes). Generic restaurants that merely offer vegetarian options were left out.
 
 **Considered but not added:**
 
@@ -162,7 +171,7 @@ The two paid viewpoints (Palace of Culture terrace and Highline Warsaw) are both
 
 Transit fares, airport routes, Veturilo prices and practical tourist information come from the official Warsaw tourism site: [Getting around](https://go2warsaw.pl/en/getting-around-warsaw/), [Getting to Warsaw](https://go2warsaw.pl/en/getting-to-warsaw/), [Good to know](https://go2warsaw.pl/en/good-to-know/), [Veturilo](https://go2warsaw.pl/en/warsaw-public-bike-veturilo/) and [Tourist information](https://go2warsaw.pl/en/warsaw-tourist-information/).
 
-Restaurant and snack prices for Zapiecek, Blikle, Bar Mleczny Prasowy and Nocny Market are deliberately marked as estimates (`~`); Hala Mirowska is free to browse and a good place to pick up market snacks. Admission prices, transit fares and free days are from official pages.
+Food and snack prices for Manna 2, Wegetariański Bar Mleczny, Lokal Vegan Bistro, Vege Kitchen, Blikle, Hala Mirowska and Nocny Market are deliberately marked as estimates (`~`) based on their current menus or typical spend; confirm on the day. Admission prices, transit fares and free days are from official pages.
 
 ## Project structure
 
@@ -179,7 +188,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 28 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ places.ts              # 30 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources

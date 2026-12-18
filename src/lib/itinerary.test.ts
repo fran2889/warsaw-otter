@@ -55,17 +55,17 @@ describe('plan summaries', () => {
     expect(summary.freeAlwaysCount).toBe(4);
     expect(summary.freeDayCount).toBe(3);
     expect(summary.tipCount).toBe(1);
-    expect(summary.minCost).toBe(89);
-    expect(summary.maxCost).toBe(268);
+    expect(summary.minCost).toBe(85);
+    expect(summary.maxCost).toBe(274);
 
     expect(summary.perDay[1].stopCount).toBe(5);
     expect(summary.perDay[2].stopCount).toBe(7);
     expect(summary.perDay[1].transitHops).toBe(1);
     expect(summary.perDay[2].transitHops).toBe(2);
-    expect(summary.perDay[1].walkKm).toBeCloseTo(3.28, 1);
+    expect(summary.perDay[1].walkKm).toBeCloseTo(5.79, 1);
     expect(summary.perDay[2].walkKm).toBeCloseTo(4.39, 1);
-    expect(summary.walkKm).toBeCloseTo(7.67, 1);
-    expect(summary.walkKm).toBeLessThan(7.8);
+    expect(summary.walkKm).toBeCloseTo(10.18, 1);
+    expect(summary.walkKm).toBeLessThan(10.3);
     expect(summary.walkMin).toBeGreaterThan(90);
   });
 
