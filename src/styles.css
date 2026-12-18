@@ -483,29 +483,6 @@ ol {
   color: var(--ink);
 }
 
-.btn--amber {
-  background: var(--amber);
-  border-color: #c78a27;
-  color: var(--ink);
-  box-shadow: 0 2px 0 #9e6b17;
-}
-
-.btn--amber:hover {
-  background: #edb653;
-  border-color: #b47a1f;
-}
-
-.btn--outline-light {
-  background: transparent;
-  border-color: rgba(247, 241, 229, 0.42);
-  color: #f7f1e5;
-}
-
-.btn--outline-light:hover {
-  background: rgba(247, 241, 229, 0.12);
-  border-color: rgba(247, 241, 229, 0.85);
-}
-
 .btn--lg {
   min-height: 50px;
   padding: 13px 20px;
@@ -1137,66 +1114,6 @@ ol {
 
 .day-card__link:hover {
   color: var(--day-accent);
-}
-
-.base-banner {
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
-  padding: 1.35rem 1.5rem;
-  background: var(--ink);
-  color: #f7f1e5;
-  border-radius: 22px;
-  box-shadow: var(--shadow-soft);
-}
-
-.base-banner__icon {
-  width: 52px;
-  height: 52px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 16px;
-  background: rgba(242, 198, 109, 0.14);
-  border: 1px solid rgba(242, 198, 109, 0.28);
-  color: var(--amber-bright);
-}
-
-.base-banner__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.base-banner .eyebrow {
-  color: var(--amber-bright);
-}
-
-.base-banner h3 {
-  margin-top: 0.15rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2vw, 1.55rem);
-  font-weight: 650;
-  line-height: 1.15;
-  color: #fffaf0;
-}
-
-.base-banner p:not(.eyebrow) {
-  margin-top: 0.35rem;
-  max-width: 44rem;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: #cbd6d9;
-}
-
-.base-banner__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  flex-shrink: 0;
-}
-
-.base-banner :focus-visible {
-  outline-color: var(--amber-bright);
 }
 
 .hotel-card {
@@ -3783,6 +3700,587 @@ ol {
 }
 
 /* ==========================================================================
+   Trip page: hotel, nearby places, flights & flight form
+   ========================================================================== */
+
+.trip-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.trip-summary__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.trip-summary__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.trip-summary__icon--out {
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+}
+
+.trip-summary__icon--base {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.trip-summary__item div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.trip-summary__item span:not(.trip-summary__icon) {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.trip-summary__item strong {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.trip-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.3fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.trip-panel {
+  min-width: 0;
+  padding: 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+
+.trip-panel__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.trip-panel__head h2 {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+.trip-panel__note {
+  max-width: 18rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.trip-panel .hotel-card {
+  background: var(--surface-2);
+}
+
+.trip-hint {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.nearby-card {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.nearby-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.nearby-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.45rem;
+}
+
+.nearby-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.35rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  transition: background 0.15s var(--ease);
+}
+
+.nearby-item:hover {
+  background: var(--surface-2);
+}
+
+.nearby-item__icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.nearby-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.nearby-item__text strong {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.nearby-item__text small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.nearby-item__distance {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--terracotta-dark);
+  white-space: nowrap;
+}
+
+.flight-group + .flight-group {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.flight-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+}
+
+.flight-group__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.flight-group__icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.flight-group--outgoing .flight-group__icon {
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+}
+
+.flight-group__title h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.flight-group__title h3 span {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.flight-group__title p {
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.flight-empty {
+  margin-top: 0.75rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.flight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.flight-card {
+  --flight-accent: var(--teal);
+  --flight-soft: var(--teal-soft);
+  --flight-ink: var(--teal-ink);
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--flight-accent);
+  border-radius: 14px;
+}
+
+.flight-card--outgoing {
+  --flight-accent: var(--terracotta);
+  --flight-soft: var(--terracotta-soft);
+  --flight-ink: var(--terracotta-dark);
+}
+
+.flight-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.flight-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.flight-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--flight-soft);
+  color: var(--flight-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.flight-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.flight-card__tools {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.flight-card__main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.flight-card__number {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.flight-card__airport {
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--flight-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.flight-card__route {
+  margin-top: 0.25rem;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.flight-card__times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.45rem;
+  margin-top: 0.4rem;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.flight-card__times svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.flight-card__tz {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.flight-card__notes {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 0.4rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.flight-card__notes svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.flight-card__transfer {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.flight-card__transfer svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--flight-accent);
+}
+
+.trip-flight-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.trip-flight-note > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.trip-flight-note .text-link {
+  display: inline;
+  font-size: inherit;
+  vertical-align: baseline;
+}
+
+.flight-form {
+  margin-top: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.form-grid .field-group {
+  margin-bottom: 0;
+}
+
+.form-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-grid--3 {
+  grid-template-columns: 1.2fr 1fr 1fr;
+}
+
+.field-label__optional {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.field-error {
+  margin-top: 0.35rem;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #8a281b;
+}
+
+.text-input[aria-invalid="true"] {
+  border-color: #b03a29;
+  background: #fff8f5;
+}
+
+.base-link-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.base-link-card__icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.base-link-card__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.base-link-card__title {
+  margin-top: 0.05rem;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.base-link-card__sub {
+  margin-top: 0.15rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.base-link-card .btn {
+  flex-shrink: 0;
+}
+
+.map-hotel-note {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.map-hotel-note__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.map-hotel-note__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.map-hotel-note__text .eyebrow {
+  font-size: 10px;
+}
+
+.map-hotel-note__text strong {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.map-hotel-note .text-link {
+  font-size: 12px;
+}
+
+/* ==========================================================================
    Footer
    ========================================================================== */
 
@@ -3853,6 +4351,10 @@ ol {
   .plan-days {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .trip-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 899px) {
@@ -3873,9 +4375,9 @@ ol {
     left: 0;
     z-index: 1000;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: rgba(251, 248, 241, 0.97);
     border-top: 1px solid var(--line-strong);
     box-shadow: 0 -10px 28px -22px rgba(28, 44, 51, 0.55);
@@ -3964,19 +4466,6 @@ ol {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .base-banner {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
-
-  .base-banner__text {
-    flex: 1 1 260px;
-  }
-
-  .base-banner__actions {
-    flex: 1 1 100%;
-    padding-left: 4.2rem;
-  }
 }
 
 @media (max-width: 760px) {
@@ -4087,23 +4576,9 @@ ol {
     font-size: 1.45rem;
   }
 
-  .base-banner {
-    padding: 1.15rem 1.1rem;
-    gap: 0.9rem;
-  }
-
-  .base-banner__icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-  }
-
-  .base-banner__actions {
-    padding-left: 0;
-  }
-
-  .base-banner__actions .btn {
-    flex: 1 1 auto;
+  .trip-panel {
+    padding: 1rem 0.9rem;
+    border-radius: 18px;
   }
 
   .hotel-card {
@@ -4275,6 +4750,11 @@ ol {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .form-grid--2,
+  .form-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .toast {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -4310,6 +4790,16 @@ ol {
   .status-chip--offline {
     padding: 6px 9px;
     font-size: 11px;
+  }
+
+  .mobile-nav__link {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 10.5px;
+  }
+
+  .mobile-nav__count {
+    right: -12px;
   }
 
   .hero__stamp {

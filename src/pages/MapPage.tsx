@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  BedDouble,
   CalendarCheck,
   CalendarPlus,
   Coins,
@@ -10,7 +11,6 @@ import {
   Navigation,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { HotelCard } from '../components/HotelCard';
 import { MapView } from '../components/MapView';
 import { PLACES } from '../data/places';
 import { CATEGORY_LIST, CATEGORY_META } from '../lib/categories';
@@ -28,8 +28,7 @@ interface MapPageProps {
   onToggleFavourite: (placeId: string) => void;
   onSchedule: (placeId: string) => void;
   onOpenDetails: (placeId: string) => void;
-  onOpenHotelDialog: () => void;
-  onPickOnMap: () => void;
+  onOpenTrip: () => void;
   onCancelPick: () => void;
   onPickCoordinate: (lat: number, lng: number) => void;
 }
@@ -44,8 +43,7 @@ export function MapPage({
   onToggleFavourite,
   onSchedule,
   onOpenDetails,
-  onOpenHotelDialog,
-  onPickOnMap,
+  onOpenTrip,
   onCancelPick,
   onPickCoordinate,
 }: MapPageProps) {
@@ -220,13 +218,21 @@ export function MapPage({
           onPickCoordinate={onPickCoordinate}
         />
 
-        <aside className="map-side" aria-label="Places and hotel">
-          <HotelCard
-            hotel={hotel}
-            onOpenDialog={onOpenHotelDialog}
-            onPickOnMap={onPickOnMap}
-            compact
-          />
+        <aside className="map-side" aria-label="Places on the map">
+          {hotel ? (
+            <div className="map-hotel-note">
+              <span className="map-hotel-note__icon" aria-hidden="true">
+                <BedDouble size={17} />
+              </span>
+              <div className="map-hotel-note__text">
+                <span className="eyebrow">Your hotel</span>
+                <strong>{hotel.name}</strong>
+              </div>
+              <button type="button" className="text-link" onClick={onOpenTrip}>
+                Trip
+              </button>
+            </div>
+          ) : null}
 
           {selectedPlace && selectedMeta ? (
             <article className="map-selected" style={selectedStyle}>

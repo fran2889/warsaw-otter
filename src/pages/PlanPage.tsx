@@ -1,9 +1,11 @@
 import {
   ArrowRight,
+  BedDouble,
   CalendarDays,
   Coins,
   Footprints,
   Info,
+  Luggage,
   RotateCcw,
   Sparkles,
   TriangleAlert,
@@ -11,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 import { DayPlanColumn } from '../components/DayPlanColumn';
-import { HotelCard } from '../components/HotelCard';
 import { isCuratedPlan } from '../data/defaultPlan';
 import { PLACES_BY_ID } from '../data/places';
 import { formatCostRange, formatDuration } from '../lib/format';
@@ -25,8 +26,6 @@ interface PlanPageProps {
   onOpenSchedule: (placeId: string) => void;
   onRemoveEntry: (entryId: string) => void;
   onResetPlan: () => void;
-  onOpenHotelDialog: () => void;
-  onPickOnMap: () => void;
   onOpenDetails: (placeId: string) => void;
   navigate: (tab: TabId) => void;
 }
@@ -37,8 +36,6 @@ export function PlanPage({
   onOpenSchedule,
   onRemoveEntry,
   onResetPlan,
-  onOpenHotelDialog,
-  onPickOnMap,
   onOpenDetails,
   navigate,
 }: PlanPageProps) {
@@ -138,12 +135,28 @@ export function PlanPage({
       </p>
 
       <div className="plan-base">
-        <HotelCard
-          hotel={hotel}
-          onOpenDialog={onOpenHotelDialog}
-          onPickOnMap={onPickOnMap}
-          onShowOnMap={() => navigate('map')}
-        />
+        <div className="base-link-card">
+          <span className="base-link-card__icon" aria-hidden="true">
+            <BedDouble size={20} />
+          </span>
+          <div className="base-link-card__text">
+            <p className="eyebrow">Your base</p>
+            <p className="base-link-card__title">{hotel ? hotel.name : 'No hotel pinned yet'}</p>
+            <p className="base-link-card__sub">
+              {hotel
+                ? 'Walking estimates include door-to-door legs from your hotel.'
+                : 'Add your hotel and flights in Trip to include door-to-door walking and keep travel details together.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => navigate('trip')}
+          >
+            <Luggage size={15} aria-hidden="true" />
+            {hotel ? 'Manage in Trip' : 'Open Trip'}
+          </button>
+        </div>
       </div>
 
       <div className="plan-days">

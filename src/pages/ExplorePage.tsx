@@ -1,11 +1,11 @@
 import {
   ArrowRight,
-  BedDouble,
   BusFront,
   CalendarRange,
   Coins,
   Footprints,
   Heart,
+  Luggage,
   MapPin,
   Search,
   SearchX,
@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useMemo, type CSSProperties, type MouseEvent } from 'react';
 import { HeroIllustration } from '../components/HeroIllustration';
-import { HotelCard } from '../components/HotelCard';
 import { PlaceCard } from '../components/PlaceCard';
 import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
 import { CATEGORY_LABELS, DAY_META, PLACES } from '../data/places';
@@ -31,8 +30,6 @@ interface ExplorePageProps {
   onToggleFavourite: (placeId: string) => void;
   onSchedule: (placeId: string) => void;
   onOpenDetails: (placeId: string) => void;
-  onOpenHotelDialog: () => void;
-  onPickOnMap: () => void;
   navigate: (tab: TabId) => void;
 }
 
@@ -50,8 +47,6 @@ export function ExplorePage({
   onToggleFavourite,
   onSchedule,
   onOpenDetails,
-  onOpenHotelDialog,
-  onPickOnMap,
   navigate,
 }: ExplorePageProps) {
   const favouriteSet = useMemo(() => new Set(favourites), [favourites]);
@@ -128,9 +123,9 @@ export function ExplorePage({
               <CalendarRange size={18} aria-hidden="true" />
               Open my plan
             </a>
-            <button type="button" className="btn btn--secondary btn--lg" onClick={onOpenHotelDialog}>
-              <BedDouble size={18} aria-hidden="true" />
-              {hotel ? 'Change my hotel' : 'Add your hotel'}
+            <button type="button" className="btn btn--secondary btn--lg" onClick={() => navigate('trip')}>
+              <Luggage size={18} aria-hidden="true" />
+              Stay &amp; flights
             </button>
           </div>
           <dl className="hero__stats" aria-label="Guide at a glance">
@@ -204,41 +199,6 @@ export function ExplorePage({
             );
           })}
         </div>
-      </section>
-
-      <section className="section section--tight" aria-label="Your hotel">
-        {hotel ? (
-          <HotelCard
-            hotel={hotel}
-            onOpenDialog={onOpenHotelDialog}
-            onPickOnMap={onPickOnMap}
-            onShowOnMap={() => navigate('map')}
-          />
-        ) : (
-          <div className="base-banner">
-            <div className="base-banner__icon" aria-hidden="true">
-              <BedDouble size={26} />
-            </div>
-            <div className="base-banner__text">
-              <p className="eyebrow">Make it yours</p>
-              <h3>Pin your hotel, soften the walking</h3>
-              <p>
-                Add your base and every suggestion shows how far it is on foot — plus a door-to-door
-                walking estimate in your plan.
-              </p>
-            </div>
-            <div className="base-banner__actions">
-              <button type="button" className="btn btn--amber" onClick={onOpenHotelDialog}>
-                <BedDouble size={16} aria-hidden="true" />
-                Add hotel
-              </button>
-              <button type="button" className="btn btn--outline-light" onClick={onPickOnMap}>
-                <MapPin size={16} aria-hidden="true" />
-                Pick on map
-              </button>
-            </div>
-          </div>
-        )}
       </section>
 
       <section className="section" id="shortlist" aria-labelledby="shortlist-heading">

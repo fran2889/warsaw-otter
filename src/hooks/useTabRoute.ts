@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { TabId } from '../types';
 
-const TAB_IDS: TabId[] = ['explore', 'map', 'plan', 'essentials'];
+const TAB_IDS: TabId[] = ['explore', 'map', 'trip', 'plan', 'essentials'];
 
 function isTabId(value: string): value is TabId {
   return (TAB_IDS as string[]).includes(value);
@@ -14,7 +14,7 @@ function tabFromLocation(): TabId {
 }
 
 /**
- * Tiny hash router: #explore, #map, #plan, #essentials.
+ * Tiny hash router: #explore, #map, #trip, #plan, #essentials.
  * Hash routing keeps deep links working on static hosts and inside the installed PWA.
  */
 export function useTabRoute() {

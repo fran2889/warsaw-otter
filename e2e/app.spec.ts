@@ -5,6 +5,7 @@ const STORAGE = {
   favourites: 'warsaw-otter:v1:favourites',
   schedule: 'warsaw-otter:v1:schedule',
   hotel: 'warsaw-otter:v1:hotel',
+  flights: 'warsaw-otter:v1:flights',
 };
 
 async function readStorage<T>(page: Page, key: string): Promise<T> {
@@ -242,11 +243,12 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
   await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
 });
 
-test('hotel: search, save, door-to-door estimates, pick on map and persistence', async ({ page }) => {
+test('trip: hotel search, door-to-door estimates, map pick and persistence', async ({ page }) => {
   const nominatim = await mockNominatim(page);
 
-  await page.goto('/#plan');
-  await page.locator('.plan-base').getByRole('button', { name: 'Add hotel' }).click();
+  await page.goto('/#trip');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stay & flights');
+  await page.locator('.trip-panel').first().getByRole('button', { name: 'Add hotel' }).click();
   const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
   await expect(dialog).toBeVisible();
 
@@ -268,18 +270,24 @@ test('hotel: search, save, door-to-door estimates, pick on map and persistence',
 
   await expect(dialog).toBeHidden();
   await expect(page.locator('.toast')).toContainText('Hotel pinned: Hotel Bristol');
-  await expect(page.locator('.plan-base .hotel-card__name')).toHaveText('Hotel Bristol');
+  await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Hotel Bristol');
+  await expect(page.locator('.nearby-card .nearby-item')).toHaveCount(3);
   expect(await readStorage<{ name: string }>(page, STORAGE.hotel)).toMatchObject({ name: 'Hotel Bristol' });
 
-  // Door-to-door walking connectors and "+ hotel" walking estimate.
+  // Plan uses the hotel for estimates and points back to the Trip tab for changes.
+  await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
+  await expect(page.locator('.base-link-card__title')).toHaveText('Hotel Bristol');
+  await expect(page.locator('.base-link-card').getByRole('button', { name: 'Manage in Trip' })).toBeVisible();
   await expect(page.locator('.day-plan--1 .timeline__connector').first()).toContainText('From your hotel');
   await expect(page.locator('.day-plan--1 .timeline__connector').last()).toContainText('Back to your hotel');
   await expect(page.locator('.day-plan--2 .timeline__connector').first()).toContainText('From your hotel');
   await expect(page.locator('.plan-overview .stat-card').nth(2)).toContainText('+ hotel');
 
-  // Persisted after reload.
+  // Persisted after reload; the Trip tab still owns hotel management.
   await page.reload();
-  await expect(page.locator('.plan-base .hotel-card__name')).toHaveText('Hotel Bristol');
+  await expect(page.locator('.base-link-card__title')).toHaveText('Hotel Bristol');
+  await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
+  await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Hotel Bristol');
 
   // Explore cards show the distance from the hotel.
   await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
@@ -288,15 +296,17 @@ test('hotel: search, save, door-to-door estimates, pick on map and persistence',
     card(page, 'Łazienki Royal Park & Chopin Monument').locator('.meta-item--hotel'),
   ).toContainText('km from hotel');
 
-  // Map shows the hotel pin and tooltip.
+  // Map shows the hotel pin, tooltip and a compact pointer back to Trip (no hotel management here).
   await page.locator('.primary-nav').getByRole('link', { name: 'Map', exact: true }).click();
   await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+  await expect(page.locator('.map-hotel-note')).toContainText('Hotel Bristol');
   await expect(page.locator('.map-pin--hotel')).toHaveCount(1);
   await expect(page.locator('.hotel-tooltip')).toHaveCount(1);
   await expect(page.locator('.hotel-tooltip')).toHaveText('Your hotel');
 
-  // Pick a new hotel on the map.
-  await page.locator('.map-side .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+  // Pick a new hotel on the map, starting from the Trip tab.
+  await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
+  await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
   const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
   await hotelDialog.getByRole('button', { name: 'Pick on map' }).click();
   await expect(hotelDialog).toBeHidden();
@@ -310,7 +320,7 @@ test('hotel: search, save, door-to-door estimates, pick on map and persistence',
 
   await expect(page.locator('.toast')).toContainText('Hotel pinned: Hotel Warszawa');
   await expect(page.locator('.pick-banner')).toHaveCount(0);
-  await expect(page.locator('.map-side .hotel-card__name')).toHaveText('Hotel Warszawa');
+  await expect(page.locator('.map-hotel-note strong')).toHaveText('Hotel Warszawa');
   // The old tooltip fades out briefly; wait until only the new hotel label remains.
   await expect(page.locator('.hotel-tooltip')).toHaveCount(1);
   await expect(page.locator('.hotel-tooltip')).toHaveText('Your hotel');
@@ -318,13 +328,130 @@ test('hotel: search, save, door-to-door estimates, pick on map and persistence',
   expect(await readStorage<{ name: string }>(page, STORAGE.hotel)).toMatchObject({ name: 'Hotel Warszawa' });
 
   // Cancelling pick mode leaves the hotel untouched.
-  await page.locator('.map-side .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+  await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
+  await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
   await page.getByRole('dialog', { name: 'Pin your hotel' }).getByRole('button', { name: 'Pick on map' }).click();
   await expect(page.locator('.pick-banner')).toBeVisible();
   await page.locator('.pick-banner').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.pick-banner')).toHaveCount(0);
   expect(nominatim.reverseCalls).toBe(1);
-  await expect(page.locator('.map-side .hotel-card__name')).toHaveText('Hotel Warszawa');
+  await expect(page.locator('.map-hotel-note strong')).toHaveText('Hotel Warszawa');
+});
+
+test('trip: add, validate, edit, persist and remove incoming and outgoing flights', async ({ page }) => {
+  await page.goto('/#trip');
+  await expect(page.locator('.flight-empty')).toHaveCount(2);
+  await expect(page.locator('.trip-summary__item').first()).toContainText('0 flights');
+
+  // Validation errors on an empty incoming form.
+  await page.getByRole('button', { name: 'Add incoming' }).click();
+  const incomingDialog = page.getByRole('dialog', { name: 'Add incoming flight' });
+  await expect(incomingDialog).toBeVisible();
+  await expect(incomingDialog.getByRole('radio', { name: /Incoming/ })).toBeChecked();
+  await incomingDialog.getByRole('button', { name: 'Save flight' }).click();
+  await expect(incomingDialog.locator('.field-error')).toHaveCount(4);
+  await expect(incomingDialog.locator('#flight-number-error')).toContainText('Enter a flight number');
+  await expect(incomingDialog.locator('#flight-city-error')).toContainText(
+    'Enter the city or airport you are flying from',
+  );
+  await expect(incomingDialog.locator('#flight-date-error')).toContainText('Choose the flight date');
+
+  // Add the incoming flight (Chopin, with optional arrival time and notes).
+  await incomingDialog.getByLabel('Flight number').fill('LO 280');
+  await incomingDialog.getByLabel('From — city or airport').fill('London Heathrow (LHR)');
+  await incomingDialog.getByLabel('Date').fill('2027-01-04');
+  await incomingDialog.getByLabel('Departs').fill('13:10');
+  await incomingDialog.getByLabel('Arrives (optional)').fill('16:35');
+  await incomingDialog.getByLabel('Notes (optional)').fill('Heathrow Terminal 2 · booking ref ABC123');
+  await incomingDialog.getByRole('button', { name: 'Save flight' }).click();
+  await expect(incomingDialog).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('Incoming flight LO 280 saved');
+
+  const incomingCard = page.locator('.flight-card--incoming');
+  await expect(incomingCard).toHaveCount(1);
+  await expect(incomingCard).toContainText('Mon 4 Jan 2027');
+  await expect(incomingCard).toContainText('LO 280');
+  await expect(incomingCard).toContainText('WAW');
+  await expect(incomingCard).toContainText('London Heathrow (LHR) → Warsaw Chopin Airport');
+  await expect(incomingCard).toContainText('Departs 13:10 · Arrives 16:35');
+  await expect(incomingCard).toContainText('Heathrow Terminal 2 · booking ref ABC123');
+  await expect(incomingCard).toContainText('Chopin (WAW) is about 10 km from the centre');
+
+  // Add the outgoing flight (Modlin, without the optional arrival time).
+  await page.getByRole('button', { name: 'Add outgoing' }).click();
+  const outgoingDialog = page.getByRole('dialog', { name: 'Add outgoing flight' });
+  await expect(outgoingDialog).toBeVisible();
+  await expect(outgoingDialog.getByRole('radio', { name: /Outgoing/ })).toBeChecked();
+  await outgoingDialog.getByLabel('Flight number').fill('W6 1235');
+  await outgoingDialog.getByLabel('Warsaw airport').selectOption('WMI');
+  await outgoingDialog.getByLabel('To — city or airport').fill('Gdańsk (GDN)');
+  await outgoingDialog.getByLabel('Date').fill('2027-01-09');
+  await outgoingDialog.getByLabel('Departs').fill('18:20');
+  await outgoingDialog.getByRole('button', { name: 'Save flight' }).click();
+  await expect(outgoingDialog).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('Outgoing flight W6 1235 saved');
+
+  const outgoingCard = page.locator('.flight-card--outgoing');
+  await expect(outgoingCard).toHaveCount(1);
+  await expect(outgoingCard).toContainText('Sat 9 Jan 2027');
+  await expect(outgoingCard).toContainText('W6 1235');
+  await expect(outgoingCard).toContainText('WMI');
+  await expect(outgoingCard).toContainText('Warsaw Modlin Airport → Gdańsk (GDN)');
+  await expect(outgoingCard).toContainText('Departs 18:20');
+  await expect(outgoingCard).not.toContainText('Arrives');
+  await expect(outgoingCard).toContainText('Modlin (WMI) is about 35 km north-west');
+
+  await expect(page.locator('.flight-empty')).toHaveCount(0);
+  await expect(page.locator('.trip-summary__item').nth(0)).toContainText('1 flight');
+  await expect(page.locator('.trip-summary__item').nth(1)).toContainText('1 flight');
+  const storedFlights = await readStorage<Array<{ direction: string; flightNumber: string }>>(
+    page,
+    STORAGE.flights,
+  );
+  expect(storedFlights).toHaveLength(2);
+  expect(storedFlights.map((flight) => `${flight.direction}:${flight.flightNumber}`).sort()).toEqual([
+    'incoming:LO 280',
+    'outgoing:W6 1235',
+  ]);
+
+  // Persisted after reload.
+  await page.reload();
+  await expect(page.locator('.flight-card')).toHaveCount(2);
+  await expect(page.locator('.flight-card--incoming')).toContainText('LO 280');
+  await expect(page.locator('.flight-card--outgoing')).toContainText('W6 1235');
+
+  // Edit the incoming flight.
+  await page.getByRole('button', { name: 'Edit incoming flight LO 280' }).click();
+  const editDialog = page.getByRole('dialog', { name: 'Edit incoming flight' });
+  await expect(editDialog).toBeVisible();
+  await expect(editDialog.getByLabel('Flight number')).toHaveValue('LO 280');
+  await expect(editDialog.getByLabel('From — city or airport')).toHaveValue('London Heathrow (LHR)');
+  await expect(editDialog.getByLabel('Date')).toHaveValue('2027-01-04');
+  await expect(editDialog.getByLabel('Departs')).toHaveValue('13:10');
+  await expect(editDialog.getByLabel('Arrives (optional)')).toHaveValue('16:35');
+  await editDialog.getByLabel('Flight number').fill('LO 281');
+  await editDialog.getByLabel('Departs').fill('14:00');
+  await editDialog.getByRole('button', { name: 'Save flight' }).click();
+  await expect(editDialog).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('Incoming flight LO 281 updated');
+  await expect(page.locator('.flight-card--incoming')).toContainText('LO 281');
+  await expect(page.locator('.flight-card--incoming')).toContainText('Departs 14:00 · Arrives 16:35');
+
+  // Remove from the card, undo, then delete from the edit dialog.
+  await page.getByRole('button', { name: 'Remove outgoing flight W6 1235' }).click();
+  await expect(page.locator('.toast')).toContainText('Removed flight W6 1235');
+  await expect(page.locator('.flight-card--outgoing')).toHaveCount(0);
+  await expect(page.locator('.flight-group--outgoing .flight-empty')).toBeVisible();
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.flight-card--outgoing')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Edit outgoing flight W6 1235' }).click();
+  const editOutgoing = page.getByRole('dialog', { name: 'Edit outgoing flight' });
+  await editOutgoing.getByRole('button', { name: 'Delete flight' }).click();
+  await expect(editOutgoing).toBeHidden();
+  await expect(page.locator('.flight-card--outgoing')).toHaveCount(0);
+  await expect(page.locator('.flight-group--outgoing .flight-empty')).toBeVisible();
+  expect(await readStorage<unknown[]>(page, STORAGE.flights)).toHaveLength(1);
 });
 
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
@@ -503,6 +630,10 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
   await page.waitForTimeout(700);
   await audit('Explore');
 
+  await page.goto('/#trip');
+  await page.waitForTimeout(500);
+  await audit('Trip');
+
   await page.goto('/#plan');
   await page.waitForTimeout(500);
   await audit('Plan');
@@ -518,12 +649,21 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
   await page.waitForTimeout(400);
   await audit('Map');
 
-  // Hotel dialog.
-  await page.goto('/#plan');
-  await page.locator('.plan-base').getByRole('button', { name: 'Add hotel' }).click();
+  // Hotel dialog (opened from the Trip tab).
+  await page.goto('/#trip');
+  await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Add hotel' }).click();
   await page.waitForTimeout(350);
   await audit('Hotel dialog');
   await page.getByRole('dialog', { name: 'Pin your hotel' }).getByRole('button', { name: 'Close hotel dialog' }).click();
+
+  // Flight dialog.
+  await page.getByRole('button', { name: 'Add incoming' }).click();
+  await page.waitForTimeout(350);
+  await audit('Flight dialog');
+  await page
+    .getByRole('dialog', { name: 'Add incoming flight' })
+    .getByRole('button', { name: 'Close flight dialog' })
+    .click();
 
   // Schedule dialog.
   await page.goto('/#explore');
@@ -619,7 +759,7 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await context.newPage();
 
-    for (const hash of ['', '#plan', '#essentials', '#map']) {
+    for (const hash of ['', '#trip', '#plan', '#essentials', '#map']) {
       await page.goto(`/${hash}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('main')).toBeVisible();
       if (hash === '#map') {
@@ -639,6 +779,7 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
     await page.goto('/');
     if (width < 900) {
       await expect(page.locator('.mobile-nav')).toBeVisible();
+      await expect(page.locator('.mobile-nav__link')).toHaveCount(5);
       await expect(page.locator('.primary-nav')).toBeHidden();
       await expect(page.locator('.brand__name')).toBeVisible();
 

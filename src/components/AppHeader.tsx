@@ -1,4 +1,4 @@
-import { CalendarDays, Compass, Info, Map as MapIcon, WifiOff } from 'lucide-react';
+import { CalendarDays, Compass, Info, Luggage, Map as MapIcon, WifiOff } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type { TabId } from '../types';
 
@@ -14,6 +14,7 @@ interface AppHeaderProps {
 const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof Compass }> = [
   { id: 'explore', label: 'Explore', icon: Compass },
   { id: 'map', label: 'Map', icon: MapIcon },
+  { id: 'trip', label: 'Trip', icon: Luggage },
   { id: 'plan', label: 'My plan', icon: CalendarDays },
   { id: 'essentials', label: 'Essentials', icon: Info },
 ];
