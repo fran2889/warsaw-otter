@@ -1,41 +1,94 @@
 {
-  "name": "warsaw-otter",
-  "private": true,
-  "version": "1.0.0",
-  "description": "A two-day, offline-ready PWA guide to Warsaw's Old Town, unique local experiences, and practical travel info.",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
-    "screenshots": "node scripts/capture-screenshots.mjs",
-    "icons": "node scripts/generate-icons.mjs",
-    "airports": "node scripts/generate-airports.mjs"
-  },
-  "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.1",
-    "@fontsource-variable/fraunces": "^5.3.2",
-    "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^2.0.0",
-    "lucide-react": "^1.94.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0",
-    "@types/leaflet": "^1.9.23",
-    "@types/leaflet.markercluster": "^1.5.6",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "sharp": "^0.35.6",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
-  }
+    "name": "warsaw-otter",
+    "private": true,
+    "version": "1.0.0",
+    "description": "A two-day, offline-ready PWA guide to Warsaw's Old Town, unique local experiences, and practical travel info.",
+    "type": "module",
+    "scripts": {
+        "prepare": "husky",
+        "dev": "vite",
+        "clean": "npx rimraf dist coverage test-results playwright-report",
+        "prebuild": "npm run clean",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview --host 127.0.0.1 --port 4173",
+        "format": "prettier --write \"{src,scripts,e2e}/**/*.{js,mjs,ts,tsx}\" \"*.{config.js,config.ts,json,md}\" \".github/**/*.{md,yml}\"",
+        "format:check": "prettier --check \"{src,scripts,e2e}/**/*.{js,mjs,ts,tsx}\" \"*.{config.js,config.ts,json,md}\" \".github/**/*.{md,yml}\"",
+        "lint": "eslint \"{src,scripts,e2e}/**/*.{js,mjs,ts,tsx}\" \"*.config.{js,ts}\"",
+        "lint:fix": "eslint --fix \"{src,scripts,e2e}/**/*.{js,mjs,ts,tsx}\" \"*.config.{js,ts}\"",
+        "type-check": "tsc --noEmit",
+        "typecheck": "npm run type-check",
+        "check:repo": "actionlint && zizmor . && lychee --config .lychee.toml \"*.md\" .github",
+        "audit": "better-npm-audit audit --level moderate --require-notes --require-expiry",
+        "audit:fix": "npm audit fix --force-will-break-dependencies=false",
+        "test": "vitest run",
+        "test:coverage": "vitest run --coverage",
+        "test:e2e": "playwright test",
+        "check": "npm run format:check && npm run lint && npm run type-check && npm test",
+        "check:full": "npm run format:check && npm run lint && npm run type-check && npm run check:repo && npm run audit && npm run build && npm run test:coverage && npm run test:e2e",
+        "screenshots": "node scripts/capture-screenshots.mjs",
+        "icons": "node scripts/generate-icons.mjs",
+        "airports": "node scripts/generate-airports.mjs"
+    },
+    "dependencies": {
+        "@fontsource-variable/dm-sans": "^5.3.1",
+        "@fontsource-variable/fraunces": "^5.3.2",
+        "leaflet": "^1.9.4",
+        "leaflet.markercluster": "^2.0.0",
+        "lucide-react": "^1.94.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0",
+        "@eslint/js": "^10.0.1",
+        "@playwright/test": "^1.66.0",
+        "@types/leaflet": "^1.9.23",
+        "@types/leaflet.markercluster": "^1.5.6",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@typescript-eslint/eslint-plugin": "^8.76.0",
+        "@typescript-eslint/parser": "^8.76.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "@vitest/coverage-v8": "^5.1.2",
+        "better-npm-audit": "^4.2.2",
+        "eslint": "^10.17.0",
+        "eslint-plugin-simple-import-sort": "^14.0.0",
+        "eslint-plugin-sonarjs": "^4.2.3",
+        "eslint-plugin-unused-imports": "^4.4.1",
+        "globals": "^17.15.0",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.7.0",
+        "prettier": "^3.10.3",
+        "rimraf": "^6.1.5",
+        "sharp": "^0.35.6",
+        "typescript": "^6.0.3",
+        "vite": "^8.4.4",
+        "vite-plugin-pwa": "^2.0.0",
+        "vitest": "^5.1.2"
+    },
+    "overrides": {
+        "glob": "^14.0.7",
+        "minimatch": "^11.0.4"
+    },
+    "engines": {
+        "node": "24.x"
+    },
+    "lint-staged": {
+        "{src,scripts,e2e}/**/*.{js,mjs,ts,tsx}": [
+            "prettier --write",
+            "eslint --fix"
+        ],
+        "*.config.{js,ts}": [
+            "prettier --write",
+            "eslint --fix"
+        ],
+        "*.{json,md}": [
+            "prettier --write"
+        ],
+        ".github/**/*.{md,yml}": [
+            "prettier --write"
+        ]
+    }
 }

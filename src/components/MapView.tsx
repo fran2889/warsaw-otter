@@ -1,8 +1,10 @@
-import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+
+import * as L from 'leaflet';
 import { MarkerClusterGroup } from 'leaflet.markercluster';
 import { Crosshair, LoaderCircle, LocateFixed, Maximize2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+
 import { CATEGORY_META } from '../lib/categories';
 import type { Category, Hotel, Place } from '../types';
 
@@ -11,25 +13,24 @@ const OLD_TOWN_CENTER: L.LatLngTuple = [52.235, 21.014];
 const OLD_TOWN_ZOOM = 13;
 
 interface MapViewProps {
-  places: Place[];
-  selectedId: string | null;
-  favouriteIds: string[];
-  hotel: Hotel | null;
-  pickMode: boolean;
-  pinning: boolean;
-  onSelect: (placeId: string | null) => void;
-  onPickCoordinate: (lat: number, lng: number) => void;
+    places: Place[];
+    selectedId: string | null;
+    favouriteIds: string[];
+    hotel: Hotel | null;
+    pickMode: boolean;
+    pinning: boolean;
+    onSelect: (placeId: string | null) => void;
+    onPickCoordinate: (lat: number, lng: number) => void;
 }
 
 const CATEGORY_PIN_PATHS: Record<Category, string> = {
-  sights: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h6"/>',
-  museums: '<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"/>',
-  events:
-    '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18M12 18.2c-1.8-1.5-3-2.7-3-4a1.6 1.6 0 0 1 3-.5 1.6 1.6 0 0 1 3 .5c0 1.3-1.2 2.5-3 4Z"/>',
-  food: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 3c-1.3 2-2 4-2 7h4V3M17 10v11"/>',
-  outdoors: '<path d="M12 3 6 11h4l-3 5h10l-3-5h4L12 3ZM12 16v5"/>',
-  offbeat:
-    '<path d="m12 3 1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3ZM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/>',
+    sights: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h6"/>',
+    museums: '<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"/>',
+    events: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18M12 18.2c-1.8-1.5-3-2.7-3-4a1.6 1.6 0 0 1 3-.5 1.6 1.6 0 0 1 3 .5c0 1.3-1.2 2.5-3 4Z"/>',
+    food: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 3c-1.3 2-2 4-2 7h4V3M17 10v11"/>',
+    outdoors: '<path d="M12 3 6 11h4l-3 5h10l-3-5h4L12 3ZM12 16v5"/>',
+    offbeat:
+        '<path d="m12 3 1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3ZM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/>',
 };
 
 const HEART_BADGE = `<span class="map-pin__heart" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg></span>`;
@@ -37,306 +38,306 @@ const HEART_BADGE = `<span class="map-pin__heart" aria-hidden="true"><svg viewBo
 const HOTEL_GLYPH = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 18v-4a2 2 0 0 0-2-2h-8v2M7 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>`;
 
 function placeIcon(place: Place, selected: boolean, favourite: boolean): L.DivIcon {
-  const meta = CATEGORY_META[place.category];
-  const glyph = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATEGORY_PIN_PATHS[place.category]}</svg>`;
-  const html = `<span class="map-pin${selected ? ' is-selected' : ''}" style="--pin:${meta.color}">${glyph}${favourite ? HEART_BADGE : ''}</span>`;
-  return L.divIcon({
-    className: 'map-marker',
-    html,
-    iconSize: [40, 40],
-    iconAnchor: [20, 20],
-  });
+    const meta = CATEGORY_META[place.category];
+    const glyph = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATEGORY_PIN_PATHS[place.category]}</svg>`;
+    const html = `<span class="map-pin${selected ? ' is-selected' : ''}" style="--pin:${meta.color}">${glyph}${favourite ? HEART_BADGE : ''}</span>`;
+    return L.divIcon({
+        className: 'map-marker',
+        html,
+        iconSize: [40, 40],
+        iconAnchor: [20, 20],
+    });
 }
 
 function hotelIcon(): L.DivIcon {
-  return L.divIcon({
-    className: 'map-marker',
-    html: `<span class="map-pin map-pin--hotel">${HOTEL_GLYPH}</span>`,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-  });
+    return L.divIcon({
+        className: 'map-marker',
+        html: `<span class="map-pin map-pin--hotel">${HOTEL_GLYPH}</span>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+    });
 }
 
 function clusterIcon(count: number): L.DivIcon {
-  const size = count >= 8 ? 58 : count >= 4 ? 48 : 42;
-  const sizeClass = count >= 8 ? ' map-cluster--lg' : count >= 4 ? ' map-cluster--md' : '';
-  return L.divIcon({
-    className: 'map-cluster-icon',
-    html: `<span class="map-cluster${sizeClass}"><strong>${count}</strong><small>places</small></span>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+    const size = count >= 8 ? 58 : count >= 4 ? 48 : 42;
+    const sizeClass = count >= 8 ? ' map-cluster--lg' : count >= 4 ? ' map-cluster--md' : '';
+    return L.divIcon({
+        className: 'map-cluster-icon',
+        html: `<span class="map-cluster${sizeClass}"><strong>${count}</strong><small>places</small></span>`,
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+    });
 }
 
 export function MapView({
-  places,
-  selectedId,
-  favouriteIds,
-  hotel,
-  pickMode,
-  pinning,
-  onSelect,
-  onPickCoordinate,
+    places,
+    selectedId,
+    favouriteIds,
+    hotel,
+    pickMode,
+    pinning,
+    onSelect,
+    onPickCoordinate,
 }: MapViewProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const placesLayerRef = useRef<MarkerClusterGroup | null>(null);
-  const hotelLayerRef = useRef<L.LayerGroup | null>(null);
-  const hotelMarkerRef = useRef<L.Marker | null>(null);
-  const lastFlownIdRef = useRef<string | null>(null);
-  const didInitialFitRef = useRef(false);
-  const [tileIssue, setTileIssue] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const mapRef = useRef<L.Map | null>(null);
+    const placesLayerRef = useRef<MarkerClusterGroup | null>(null);
+    const hotelLayerRef = useRef<L.LayerGroup | null>(null);
+    const hotelMarkerRef = useRef<L.Marker | null>(null);
+    const lastFlownIdRef = useRef<string | null>(null);
+    const didInitialFitRef = useRef(false);
+    const [tileIssue, setTileIssue] = useState(false);
 
-  const onSelectRef = useRef(onSelect);
-  const onPickCoordinateRef = useRef(onPickCoordinate);
-  const pickModeRef = useRef(pickMode);
-  const hotelRef = useRef(hotel);
-  onSelectRef.current = onSelect;
-  onPickCoordinateRef.current = onPickCoordinate;
-  pickModeRef.current = pickMode;
-  hotelRef.current = hotel;
+    const onSelectRef = useRef(onSelect);
+    const onPickCoordinateRef = useRef(onPickCoordinate);
+    const pickModeRef = useRef(pickMode);
+    const hotelRef = useRef(hotel);
+    onSelectRef.current = onSelect;
+    onPickCoordinateRef.current = onPickCoordinate;
+    pickModeRef.current = pickMode;
+    hotelRef.current = hotel;
 
-  // Initialise Leaflet once.
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
+    // Initialise Leaflet once.
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return undefined;
 
-    const map = L.map(container, {
-      center: OLD_TOWN_CENTER,
-      zoom: OLD_TOWN_ZOOM,
-      zoomSnap: 0.5,
-      minZoom: 11,
-      maxZoom: 18,
-      zoomControl: true,
-      scrollWheelZoom: false,
-      attributionControl: true,
-    });
+        const map = L.map(container, {
+            center: OLD_TOWN_CENTER,
+            zoom: OLD_TOWN_ZOOM,
+            zoomSnap: 0.5,
+            minZoom: 11,
+            maxZoom: 18,
+            zoomControl: true,
+            scrollWheelZoom: false,
+            attributionControl: true,
+        });
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
-    }).addTo(map);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
+        }).addTo(map);
 
-    const clusterGroup = new MarkerClusterGroup({
-      maxClusterRadius: 46,
-      showCoverageOnHover: false,
-      spiderfyOnMaxZoom: true,
-      zoomToBoundsOnClick: true,
-      disableClusteringAtZoom: 17,
-      spiderfyDistanceMultiplier: 1.35,
-      iconCreateFunction: (cluster) => clusterIcon(cluster.getChildCount()),
-      clusterLabel: (cluster) => `${cluster.getChildCount()} places`,
-    });
-    map.addLayer(clusterGroup as unknown as L.Layer);
-    placesLayerRef.current = clusterGroup;
-    hotelLayerRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
+        const clusterGroup = new MarkerClusterGroup({
+            maxClusterRadius: 46,
+            showCoverageOnHover: false,
+            spiderfyOnMaxZoom: true,
+            zoomToBoundsOnClick: true,
+            disableClusteringAtZoom: 17,
+            spiderfyDistanceMultiplier: 1.35,
+            iconCreateFunction: cluster => clusterIcon(cluster.getChildCount()),
+            clusterLabel: cluster => `${cluster.getChildCount()} places`,
+        });
+        map.addLayer(clusterGroup as unknown as L.Layer);
+        placesLayerRef.current = clusterGroup;
+        hotelLayerRef.current = L.layerGroup().addTo(map);
+        mapRef.current = map;
 
-    map.on('click', (event: L.LeafletMouseEvent) => {
-      if (pickModeRef.current) {
-        onPickCoordinateRef.current(event.latlng.lat, event.latlng.lng);
-      }
-    });
-    map.on('tileerror', () => setTileIssue(true));
+        map.on('click', (event: L.LeafletMouseEvent) => {
+            if (pickModeRef.current) {
+                onPickCoordinateRef.current(event.latlng.lat, event.latlng.lng);
+            }
+        });
+        map.on('tileerror', () => setTileIssue(true));
 
-    const resizeObserver = new ResizeObserver(() => map.invalidateSize());
-    resizeObserver.observe(container);
-    const timer = window.setTimeout(() => map.invalidateSize(), 80);
+        const resizeObserver = new ResizeObserver(() => map.invalidateSize());
+        resizeObserver.observe(container);
+        const timer = window.setTimeout(() => map.invalidateSize(), 80);
 
-    return () => {
-      window.clearTimeout(timer);
-      resizeObserver.disconnect();
-      map.remove();
-      mapRef.current = null;
-      placesLayerRef.current = null;
-      hotelLayerRef.current = null;
-      hotelMarkerRef.current = null;
-      lastFlownIdRef.current = null;
-      didInitialFitRef.current = false;
+        return () => {
+            window.clearTimeout(timer);
+            resizeObserver.disconnect();
+            map.remove();
+            mapRef.current = null;
+            placesLayerRef.current = null;
+            hotelLayerRef.current = null;
+            hotelMarkerRef.current = null;
+            lastFlownIdRef.current = null;
+            didInitialFitRef.current = false;
+        };
+    }, []);
+
+    // Place markers (rebuilt when the visible set, selection or favourites change).
+    useEffect(() => {
+        const layer = placesLayerRef.current;
+        if (!layer) return;
+        layer.clearLayers();
+        const favourites = new Set(favouriteIds);
+        const markers: L.Marker[] = [];
+
+        for (const place of places) {
+            const selected = place.id === selectedId;
+            const marker = L.marker([place.lat, place.lng], {
+                icon: placeIcon(place, selected, favourites.has(place.id)),
+                title: `${place.name} — ${CATEGORY_META[place.category].label}`,
+                alt: place.name,
+                keyboard: true,
+                interactive: !pickMode,
+                riseOnHover: true,
+                zIndexOffset: selected ? 1000 : 0,
+            });
+            marker.on('click', (event: L.LeafletMouseEvent) => {
+                L.DomEvent.stopPropagation(event.originalEvent);
+                onSelectRef.current(place.id);
+            });
+            markers.push(marker);
+        }
+
+        layer.addLayers(markers);
+
+        // On first load, frame every place (and the hotel, if pinned) so nothing hides off-screen —
+        // on a narrow phone this naturally picks a slightly wider zoom than on desktop.
+        const map = mapRef.current;
+        if (!didInitialFitRef.current && map && places.length > 0) {
+            didInitialFitRef.current = true;
+            const points: L.LatLngTuple[] = places.map(place => [place.lat, place.lng]);
+            if (hotelRef.current) points.push([hotelRef.current.lat, hotelRef.current.lng]);
+            if (points.length > 1) {
+                map.fitBounds(L.latLngBounds(points), { padding: [44, 44], maxZoom: 13, animate: false });
+            }
+        }
+    }, [places, selectedId, favouriteIds, pickMode]);
+
+    // Hotel marker.
+    useEffect(() => {
+        const layer = hotelLayerRef.current;
+        if (!layer) return;
+
+        // Permanently bound Leaflet tooltips do not always disappear with their marker,
+        // so close and remove the previous tooltip explicitly before swapping the pin.
+        const previousMarker = hotelMarkerRef.current;
+        if (previousMarker) {
+            const previousTooltip = previousMarker.getTooltip();
+            previousMarker.unbindTooltip();
+            previousTooltip?.remove();
+            layer.removeLayer(previousMarker);
+            hotelMarkerRef.current = null;
+        }
+        layer.clearLayers();
+        if (!hotel) return;
+
+        const marker = L.marker([hotel.lat, hotel.lng], {
+            icon: hotelIcon(),
+            title: `Your hotel: ${hotel.name}`,
+            alt: `Your hotel: ${hotel.name}`,
+            keyboard: true,
+            zIndexOffset: 900,
+        });
+        marker.bindTooltip('Your hotel', {
+            permanent: true,
+            direction: 'top',
+            offset: L.point(0, -27),
+            className: 'hotel-tooltip',
+            opacity: 1,
+        });
+        marker.on('click', (event: L.LeafletMouseEvent) => {
+            L.DomEvent.stopPropagation(event.originalEvent);
+        });
+        marker.addTo(layer);
+        hotelMarkerRef.current = marker;
+    }, [hotel]);
+
+    // Fly to a newly selected place (unless we are currently picking a hotel).
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!map) return;
+        if (!selectedId) {
+            lastFlownIdRef.current = null;
+            return;
+        }
+        if (pickMode) return;
+        const place = places.find(item => item.id === selectedId);
+        if (!place) return;
+        if (lastFlownIdRef.current === selectedId) return;
+        lastFlownIdRef.current = selectedId;
+        map.flyTo([place.lat, place.lng], Math.max(map.getZoom(), 17), {
+            duration: 0.55,
+            easeLinearity: 0.25,
+        });
+    }, [selectedId, places, pickMode]);
+
+    const fitAllPlaces = (animate: boolean) => {
+        const map = mapRef.current;
+        if (!map) return;
+        if (!animate) lastFlownIdRef.current = null;
+        const points: L.LatLngTuple[] = places.map(place => [place.lat, place.lng]);
+        if (hotel) points.push([hotel.lat, hotel.lng]);
+        if (points.length === 0) return;
+        if (points.length === 1 && points[0]) {
+            lastFlownIdRef.current = null;
+            map.flyTo(points[0], 17, { duration: 0.55 });
+            return;
+        }
+        map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
     };
-  }, []);
 
-  // Place markers (rebuilt when the visible set, selection or favourites change).
-  useEffect(() => {
-    const layer = placesLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    const favourites = new Set(favouriteIds);
-    const markers: L.Marker[] = [];
+    const handleRecenter = () => {
+        lastFlownIdRef.current = null;
+        onSelectRef.current(null);
+        const map = mapRef.current;
+        if (!map) return;
+        const points: L.LatLngTuple[] = places.map(place => [place.lat, place.lng]);
+        if (hotel) points.push([hotel.lat, hotel.lng]);
+        if (points.length > 1) {
+            map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
+        } else {
+            map.flyTo(OLD_TOWN_CENTER, OLD_TOWN_ZOOM, { duration: 0.55 });
+        }
+    };
 
-    for (const place of places) {
-      const selected = place.id === selectedId;
-      const marker = L.marker([place.lat, place.lng], {
-        icon: placeIcon(place, selected, favourites.has(place.id)),
-        title: `${place.name} — ${CATEGORY_META[place.category].label}`,
-        alt: place.name,
-        keyboard: true,
-        interactive: !pickMode,
-        riseOnHover: true,
-        zIndexOffset: selected ? 1000 : 0,
-      });
-      marker.on('click', (event: L.LeafletMouseEvent) => {
-        L.DomEvent.stopPropagation(event.originalEvent);
-        onSelectRef.current(place.id);
-      });
-      markers.push(marker);
-    }
+    const handleFit = () => {
+        fitAllPlaces(true);
+    };
 
-    layer.addLayers(markers);
-
-    // On first load, frame every place (and the hotel, if pinned) so nothing hides off-screen —
-    // on a narrow phone this naturally picks a slightly wider zoom than on desktop.
-    const map = mapRef.current;
-    if (!didInitialFitRef.current && map && places.length > 0) {
-      didInitialFitRef.current = true;
-      const points: L.LatLngTuple[] = places.map((place) => [place.lat, place.lng]);
-      if (hotelRef.current) points.push([hotelRef.current.lat, hotelRef.current.lng]);
-      if (points.length > 1) {
-        map.fitBounds(L.latLngBounds(points), { padding: [44, 44], maxZoom: 13, animate: false });
-      }
-    }
-  }, [places, selectedId, favouriteIds, pickMode]);
-
-  // Hotel marker.
-  useEffect(() => {
-    const layer = hotelLayerRef.current;
-    if (!layer) return;
-
-    // Permanently bound Leaflet tooltips do not always disappear with their marker,
-    // so close and remove the previous tooltip explicitly before swapping the pin.
-    const previousMarker = hotelMarkerRef.current;
-    if (previousMarker) {
-      const previousTooltip = previousMarker.getTooltip();
-      previousMarker.unbindTooltip();
-      previousTooltip?.remove();
-      layer.removeLayer(previousMarker);
-      hotelMarkerRef.current = null;
-    }
-    layer.clearLayers();
-    if (!hotel) return;
-
-    const marker = L.marker([hotel.lat, hotel.lng], {
-      icon: hotelIcon(),
-      title: `Your hotel: ${hotel.name}`,
-      alt: `Your hotel: ${hotel.name}`,
-      keyboard: true,
-      zIndexOffset: 900,
-    });
-    marker.bindTooltip('Your hotel', {
-      permanent: true,
-      direction: 'top',
-      offset: L.point(0, -27),
-      className: 'hotel-tooltip',
-      opacity: 1,
-    });
-    marker.on('click', (event: L.LeafletMouseEvent) => {
-      L.DomEvent.stopPropagation(event.originalEvent);
-    });
-    marker.addTo(layer);
-    hotelMarkerRef.current = marker;
-  }, [hotel]);
-
-  // Fly to a newly selected place (unless we are currently picking a hotel).
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!selectedId) {
-      lastFlownIdRef.current = null;
-      return;
-    }
-    if (pickMode) return;
-    const place = places.find((item) => item.id === selectedId);
-    if (!place) return;
-    if (lastFlownIdRef.current === selectedId) return;
-    lastFlownIdRef.current = selectedId;
-    map.flyTo([place.lat, place.lng], Math.max(map.getZoom(), 17), {
-      duration: 0.55,
-      easeLinearity: 0.25,
-    });
-  }, [selectedId, places, pickMode]);
-
-  const fitAllPlaces = (animate: boolean) => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!animate) lastFlownIdRef.current = null;
-    const points: L.LatLngTuple[] = places.map((place) => [place.lat, place.lng]);
-    if (hotel) points.push([hotel.lat, hotel.lng]);
-    if (points.length === 0) return;
-    if (points.length === 1 && points[0]) {
-      lastFlownIdRef.current = null;
-      map.flyTo(points[0], 17, { duration: 0.55 });
-      return;
-    }
-    map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
-  };
-
-  const handleRecenter = () => {
-    lastFlownIdRef.current = null;
-    onSelectRef.current(null);
-    const map = mapRef.current;
-    if (!map) return;
-    const points: L.LatLngTuple[] = places.map((place) => [place.lat, place.lng]);
-    if (hotel) points.push([hotel.lat, hotel.lng]);
-    if (points.length > 1) {
-      map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
-    } else {
-      map.flyTo(OLD_TOWN_CENTER, OLD_TOWN_ZOOM, { duration: 0.55 });
-    }
-  };
-
-  const handleFit = () => {
-    fitAllPlaces(true);
-  };
-
-  return (
-    <div
-      className={`map-shell${pickMode ? ' map-shell--picking' : ''}`}
-      role="region"
-      aria-label="Interactive map of Warsaw places and your hotel"
-    >
-      <div ref={containerRef} className="map-canvas" />
-
-      <div className="map-controls">
-        <button
-          type="button"
-          className="map-control-btn"
-          onClick={handleRecenter}
-          aria-label="Reset map view to show all places and clear selection"
-          title="Reset map view"
+    return (
+        <div
+            className={`map-shell${pickMode ? ' map-shell--picking' : ''}`}
+            role="region"
+            aria-label="Interactive map of Warsaw places and your hotel"
         >
-          <LocateFixed size={18} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="map-control-btn"
-          onClick={handleFit}
-          aria-label="Fit all visible places on the map"
-          title="Fit all places"
-        >
-          <Maximize2 size={18} aria-hidden="true" />
-        </button>
-      </div>
+            <div ref={containerRef} className="map-canvas" />
 
-      {pickMode ? (
-        <div className="map-pick-hint" role="status">
-          <Crosshair size={15} aria-hidden="true" />
-          Click anywhere on the map to drop your hotel pin
-        </div>
-      ) : null}
+            <div className="map-controls">
+                <button
+                    type="button"
+                    className="map-control-btn"
+                    onClick={handleRecenter}
+                    aria-label="Reset map view to show all places and clear selection"
+                    title="Reset map view"
+                >
+                    <LocateFixed size={18} aria-hidden="true" />
+                </button>
+                <button
+                    type="button"
+                    className="map-control-btn"
+                    onClick={handleFit}
+                    aria-label="Fit all visible places on the map"
+                    title="Fit all places"
+                >
+                    <Maximize2 size={18} aria-hidden="true" />
+                </button>
+            </div>
 
-      {pinning ? (
-        <div className="map-loading" role="status">
-          <LoaderCircle size={17} className="spin" aria-hidden="true" />
-          Pinning your hotel…
-        </div>
-      ) : null}
+            {pickMode ? (
+                <div className="map-pick-hint" role="status">
+                    <Crosshair size={15} aria-hidden="true" />
+                    Click anywhere on the map to drop your hotel pin
+                </div>
+            ) : null}
 
-      {tileIssue && !pinning ? (
-        <div className="map-tile-note" role="status">
-          Map tiles need a connection — your pins still work. Previously viewed tiles may still show.
+            {pinning ? (
+                <div className="map-loading" role="status">
+                    <LoaderCircle size={17} className="spin" aria-hidden="true" />
+                    Pinning your hotel…
+                </div>
+            ) : null}
+
+            {tileIssue && !pinning ? (
+                <div className="map-tile-note" role="status">
+                    Map tiles need a connection — your pins still work. Previously viewed tiles may still show.
+                </div>
+            ) : null}
         </div>
-      ) : null}
-    </div>
-  );
+    );
 }
