@@ -358,7 +358,23 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
 
   // Add the incoming flight (Chopin, with optional arrival time and notes).
   await incomingDialog.getByLabel('Flight number').fill('LO 280');
-  await incomingDialog.getByLabel('From — city or airport').fill('London Heathrow (LHR)');
+
+  // Airport autocomplete: Escape closes the list without closing the dialog; Enter picks a match.
+  const fromField = incomingDialog.getByLabel('From — city or airport');
+  await fromField.fill('Lon');
+  await expect(incomingDialog.getByRole('listbox', { name: 'Airport suggestions' })).toBeVisible();
+  await fromField.press('Escape');
+  await expect(incomingDialog.getByRole('listbox')).toHaveCount(0);
+  await expect(incomingDialog).toBeVisible();
+  await fromField.fill('LHR');
+  const incomingListbox = incomingDialog.getByRole('listbox', { name: 'Airport suggestions' });
+  await expect(incomingListbox.getByRole('option').first()).toContainText(
+    'London Heathrow Airport',
+  );
+  await fromField.press('Enter');
+  await expect(fromField).toHaveValue('London Heathrow Airport (LHR)');
+  await expect(incomingDialog.getByRole('listbox')).toHaveCount(0);
+
   await incomingDialog.getByLabel('Date').fill('2027-01-04');
   await incomingDialog.getByLabel('Departs').fill('13:10');
   await incomingDialog.getByLabel('Arrives (optional)').fill('16:35');
@@ -372,7 +388,7 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
   await expect(incomingCard).toContainText('Mon 4 Jan 2027');
   await expect(incomingCard).toContainText('LO 280');
   await expect(incomingCard).toContainText('WAW');
-  await expect(incomingCard).toContainText('London Heathrow (LHR) → Warsaw Chopin Airport');
+  await expect(incomingCard).toContainText('London Heathrow Airport (LHR) → Warsaw Chopin Airport');
   await expect(incomingCard).toContainText('Departs 13:10 · Arrives 16:35');
   await expect(incomingCard).toContainText('Heathrow Terminal 2 · booking ref ABC123');
   await expect(incomingCard).toContainText('Chopin (WAW) is about 10 km from the centre');
@@ -384,7 +400,22 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
   await expect(outgoingDialog.getByRole('radio', { name: /Outgoing/ })).toBeChecked();
   await outgoingDialog.getByLabel('Flight number').fill('W6 1235');
   await outgoingDialog.getByLabel('Warsaw airport').selectOption('WMI');
-  await outgoingDialog.getByLabel('To — city or airport').fill('Gdańsk (GDN)');
+
+  // Focusing an empty city field shows popular European hubs; typing finds Gdańsk without diacritics.
+  const toField = outgoingDialog.getByLabel('To — city or airport');
+  const outgoingListbox = outgoingDialog.getByRole('listbox', { name: 'Airport suggestions' });
+  await toField.focus();
+  await expect(outgoingListbox.getByRole('option')).toHaveCount(8);
+  await expect(outgoingListbox.getByRole('option').first()).toContainText(
+    'London Heathrow Airport',
+  );
+  await toField.fill('gdansk');
+  await expect(outgoingListbox.getByRole('option').first()).toContainText(
+    'Gdańsk Lech Wałęsa Airport',
+  );
+  await toField.press('Enter');
+  await expect(toField).toHaveValue('Gdańsk Lech Wałęsa Airport (GDN)');
+
   await outgoingDialog.getByLabel('Date').fill('2027-01-09');
   await outgoingDialog.getByLabel('Departs').fill('18:20');
   await outgoingDialog.getByRole('button', { name: 'Save flight' }).click();
@@ -396,7 +427,9 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
   await expect(outgoingCard).toContainText('Sat 9 Jan 2027');
   await expect(outgoingCard).toContainText('W6 1235');
   await expect(outgoingCard).toContainText('WMI');
-  await expect(outgoingCard).toContainText('Warsaw Modlin Airport → Gdańsk (GDN)');
+  await expect(outgoingCard).toContainText(
+    'Warsaw Modlin Airport → Gdańsk Lech Wałęsa Airport (GDN)',
+  );
   await expect(outgoingCard).toContainText('Departs 18:20');
   await expect(outgoingCard).not.toContainText('Arrives');
   await expect(outgoingCard).toContainText('Modlin (WMI) is about 35 km north-west');
@@ -425,7 +458,9 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
   const editDialog = page.getByRole('dialog', { name: 'Edit incoming flight' });
   await expect(editDialog).toBeVisible();
   await expect(editDialog.getByLabel('Flight number')).toHaveValue('LO 280');
-  await expect(editDialog.getByLabel('From — city or airport')).toHaveValue('London Heathrow (LHR)');
+  await expect(editDialog.getByLabel('From — city or airport')).toHaveValue(
+    'London Heathrow Airport (LHR)',
+  );
   await expect(editDialog.getByLabel('Date')).toHaveValue('2027-01-04');
   await expect(editDialog.getByLabel('Departs')).toHaveValue('13:10');
   await expect(editDialog.getByLabel('Arrives (optional)')).toHaveValue('16:35');

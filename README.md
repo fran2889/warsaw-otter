@@ -12,6 +12,7 @@ A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places,
 - **Two-day plan** — start from a curated 12-stop itinerary, add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
 - **Trip tab — hotel & flights** — hotel and flight management live together in their own tab. Pin a hotel by searching for a Warsaw address, using your current location or dropping a pin on the map; see the closest places to your base; and add incoming and outgoing flights with flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or airport, date, local departure/arrival times and optional notes. Edit, delete (with Undo) and everything persists locally.
+- **Airport autocomplete** — the From/To field suggests from **622 European airports** (including Cyprus and Turkey) with IATA code, airport name, city and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just the list) and supports popular hubs on focus, IATA/city/name/country search without diacritics, and manual free-text fallback. The airport index loads lazily in its own chunk only when a flight dialog opens: **38.3 kB raw / 13.2 kB gzip**, still precached for offline use — negligible vs. the main bundle.
 - **Interactive map** — OpenStreetMap tiles, custom category pins, marker clustering for the dense Old Town, a hotel pin with a permanent label, filters, a synced place list and quick add-to-plan/details actions. Hotel management lives in the Trip tab; the map and plan link back to it.
 - **Essentials** — getting around (walking, trams, buses, metro, tickets, Veturilo bikes, taxis), Chopin and Modlin airport arrivals, ticket prices, a free-day cheat sheet, closure traps, money, Sundays and holidays, alcohol rules, safety, plug/water info, Polish phrases and linked sources.
 - **Installable PWA** — app manifest, icons, install screenshots, precached app shell/fonts/icons and runtime-cached map tiles. The guide, favourites, hotel, flights and plan all work offline after the first visit.
@@ -43,7 +44,7 @@ To see the PWA behaviour (install prompt, offline reload), use `npm run preview`
 
 ```bash
 npm run typecheck  # tsc --noEmit
-npm test           # 28 unit tests (schedule, cost totals, walking, flights, geocoding)
+npm test           # 35 unit tests (schedule, cost totals, walking, flights, airports, geocoding)
 npm run test:e2e   # 10 Playwright tests (Chromium)
 ```
 
@@ -52,7 +53,7 @@ The Playwright suite covers:
 1. Explore filters, diacritic-insensitive search and persisted favourites
 2. Adding, moving, conflict-warning, persisting and undoing/removing a planned stop
 3. Trip tab: hotel search (empty/error states), closest places, estimates, map picking and persistence
-4. Trip tab: adding, validating, editing, persisting, undoing and deleting incoming/outgoing flights
+4. Trip tab: adding, validating, editing, persisting, undoing and deleting incoming/outgoing flights, including airport autocomplete (Escape, arrow/Enter selection, popular list, diacritic-insensitive search)
 5. Map clusters, list selection, detail/schedule dialogs and empty filter state
 6. Essentials content and in-page navigation
 7. Gurudev’s 6 Jan masterclass: event card, venue, full schedule, suggested 11:00 slot, conflict warnings and map selection
@@ -66,6 +67,7 @@ The Playwright suite covers:
 
 ```bash
 npm run icons        # regenerate favicon + PNG icons from the otter SVG source
+npm run airports     # refresh src/data/airports.ts from OurAirports public-domain data
 npm run preview      # in another terminal
 npm run screenshots  # regenerate the manifest install-prompt screenshots
 ```
@@ -150,15 +152,18 @@ warsaw-otter/
 │  └─ screenshots/              # manifest install-prompt screenshots
 ├─ scripts/
 │  ├─ generate-icons.mjs        # SVG → PNG icons (sharp)
+│  ├─ generate-airports.mjs     # OurAirports CSV → src/data/airports.ts
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
 │  │  ├─ places.ts              # 21 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
 │  ├─ lib/
 │  │  ├─ schedule.ts            # time parsing, conflicts, suggested slots, sanitising
 │  │  ├─ flights.ts             # flight types/helpers, validation & localStorage sanitising
+│  │  ├─ airportSearch.ts       # lazy chunk: ranked airport autocomplete over the local index
 │  │  ├─ itinerary.ts           # cost + walking summaries and hotel distances
 │  │  ├─ geo.ts                 # haversine + walking leg logic
 │  │  ├─ geocoding.ts           # Nominatim search/reverse (user-triggered)
@@ -202,7 +207,7 @@ There is no dependable, fully open (keyless) flight-search API that a static PWA
 - **AviationStack / AeroDataBox** — API key; flight status and timetable data rather than fare search (AviationStack supports HTTPS on all plans).
 - **OpenSky Network** — open air-traffic data, not itinerary/fare search.
 
-Because of that, Warsaw Otter keeps flights **manual**: no API key is required, entries work offline, and there are no CORS or exposed-secret issues. For live search later, add a small serverless proxy (Cloudflare Worker, Netlify/Vercel function, or similar) holding an Amadeus or Duffel key, and call it from the Trip tab.
+Because of that, Warsaw Otter keeps flights **manual**: no API key is required, entries work offline, and there are no CORS or exposed-secret issues. The From/To field does include local **airport autocomplete** from a bundled index of 622 scheduled-service European airports (IATA code, name, city, country) generated from the public-domain [OurAirports](https://ourairports.com/data/) dataset by `scripts/generate-airports.mjs`; no network request is made while typing. For live fare search later, add a small serverless proxy (Cloudflare Worker, Netlify/Vercel function, or similar) holding an Amadeus or Duffel key, and call it from the Trip tab.
 
 ## Privacy & third parties
 
