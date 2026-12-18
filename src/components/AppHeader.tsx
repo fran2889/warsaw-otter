@@ -2,6 +2,8 @@ import { CalendarDays, Compass, Info, Map as MapIcon, WifiOff } from 'lucide-rea
 import type { MouseEvent } from 'react';
 import type { TabId } from '../types';
 
+const BASE_URL = import.meta.env.BASE_URL;
+
 interface AppHeaderProps {
   tab: TabId;
   navigate: (tab: TabId) => void;
@@ -32,7 +34,13 @@ export function AppHeader({ tab, navigate, plannedCount, online }: AppHeaderProp
             onClick={(event) => handleNav(event, 'explore')}
             aria-label="Warsaw Otter — go to Explore"
           >
-            <img className="brand__mark" src="/icons/icon-192.png" width="42" height="42" alt="" />
+            <img
+              className="brand__mark"
+              src={`${BASE_URL}icons/icon-192.png`}
+              width="42"
+              height="42"
+              alt=""
+            />
             <span className="brand__text">
               <span className="brand__name">Warsaw Otter</span>
               <span className="brand__tagline">Two days in the Old Town</span>
