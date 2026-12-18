@@ -118,7 +118,7 @@ export const PLACES: Place[] = [
     summary:
       'A 16th-century defensive gate and the surviving stretch of medieval walls between the Old Town and New Town.',
     why: 'The Barbican once guarded the northern approach to the city. Walk the wall terrace between the Old and New Towns for red-tile rooftops, brick towers and buskers in summer.',
-    tip: 'Do it as a loop: Barbican → walls → New Town Market Square → Church of St. Kazimierz. Continue five minutes north-west to Krasiński Garden if you need a quiet bench.',
+    tip: 'Look for the Little Insurgent Monument (Mały Powstaniec) on Podwale Street just below the walls, then do a loop: Barbican → walls → New Town Market Square → Church of St. Kazimierz. Continue five minutes north-west to Krasiński Garden if you need a quiet bench.',
     address: 'Nowomiejska 15/17, 00-271 Warszawa',
     hours: 'Always open',
     lat: 52.25059,
@@ -368,7 +368,7 @@ export const PLACES: Place[] = [
     summary:
       'An award-winning museum on the site of the former Warsaw Ghetto, telling a thousand years of Polish Jewish history across eight richly layered galleries.',
     why: 'The core exhibition “1000 Years of the History of Polish Jews” moves from medieval Poland through the Golden Age to the Holocaust and postwar life, using original objects, recreated interiors and multimedia. The wave-shaped building by Rainer Mahlamäki is a landmark in its own right.',
-    tip: 'Book a time slot online for the free Thursday — it is the busiest day. Allow at least two hours, and remember last entry to the core exhibition is two hours before closing (16:00, or 18:00 on Saturdays). It is a 15–20 minute walk from the Old Town, or a short tram/Bolt ride. Closed Tuesdays.',
+    tip: 'Book a time slot online for the free Thursday — it is the busiest day. Allow at least two hours, and remember last entry to the core exhibition is two hours before closing (16:00, or 18:00 on Saturdays). Outside, the Monument to the Ghetto Heroes is worth a few quiet minutes. It is a 15–20 minute walk from the Old Town, or a short tram/Bolt ride. Closed Tuesdays.',
     address: 'Anielewicza 6, 00-157 Warszawa',
     hours:
       'Mon, Wed, Thu, Fri, Sun 10:00–18:00 · Sat 10:00–20:00 · Tue closed · last entry to core exhibition 2 h before closing',
