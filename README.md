@@ -69,6 +69,34 @@ npm run preview      # in another terminal
 npm run screenshots  # regenerate the manifest install-prompt screenshots
 ```
 
+## Deploying to GitHub Pages
+
+Yes — GitHub Pages works well for this app: it serves static files over HTTPS (so the service worker, install prompt, offline cache and geolocation all work), and hash routing means no SPA rewrite/404 fallback is needed. A workflow is included at `.github/workflows/deploy.yml`.
+
+1. Push the repo to GitHub with `main` as the default branch.
+2. In the repository, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
+3. Push to `main`, or run **Deploy to GitHub Pages** manually from the Actions tab.
+4. Open the deployed URL shown by the workflow:
+   - **Project site:** `https://<owner>.github.io/<repo>/` — the workflow passes `VITE_BASE_PATH=/<repo>/` automatically.
+   - **User/org site:** `https://<owner>.github.io/` — if the repo is named `<owner>.github.io`, the workflow uses `/`.
+   - **Custom domain:** set a repository variable `VITE_BASE_PATH` to `/` under **Settings → Secrets and variables → Actions → Variables** (a custom-domain Pages site is served at the root) and add the domain under Pages settings.
+
+How it works:
+
+- `vite.config.ts` reads `VITE_BASE_PATH` (default `/`), sets Vite’s `base`, and uses the same value for the manifest `start_url`, `scope` and `id`.
+- `index.html` asset URLs are rewritten by Vite for the base path; the header logo uses `import.meta.env.BASE_URL`; Workbox precaches assets relative to the service-worker scope.
+- `npm run build` writes a static `dist/`; the workflow uploads it with `actions/upload-pages-artifact` and deploys it with `actions/deploy-pages`.
+
+To test a project-site build locally (for example if your repo will be called `warsaw-otter`):
+
+```bash
+VITE_BASE_PATH=/warsaw-otter/ npm run build
+VITE_BASE_PATH=/warsaw-otter/ npx vite preview --host 127.0.0.1 --port 4174 --bypass-lock
+# → http://127.0.0.1:4174/warsaw-otter/
+```
+
+`--bypass-lock` is only needed when another Vite preview server for this project is already running. An unset `VITE_BASE_PATH` (the default for `npm run dev` / `npm run preview`) builds for the root `/`.
+
 ## PWA notes
 
 - The service worker is registered in production builds only (`src/lib/pwa.ts`, `virtual:pwa-register`).
@@ -76,7 +104,7 @@ npm run screenshots  # regenerate the manifest install-prompt screenshots
 - Offline, the guide, favourites, plan, hotel and previously viewed map area remain available. Searching for a new hotel address and loading never-viewed map tiles need a connection; the UI explains this instead of failing silently.
 - User data lives in `localStorage` under `warsaw-otter:v1:*`. Nothing is sent to a server. Clearing site data resets the guide.
 - The manifest uses `display: standalone`, `start_url: "/"` and hash-based tab routing (`#explore`, `#map`, `#plan`, `#essentials`), so deep links and offline reloads work on any static host without rewrite rules.
-- Deploy the contents of `dist/` to any HTTPS static host. The app is built for the domain root (`/`); if hosting under a sub-path, set Vite’s `base` and the manifest `start_url`/`scope`/icon paths accordingly.
+- Deploy the contents of `dist/` to any HTTPS static host. Set `VITE_BASE_PATH` when building for a sub-path (see [Deploying to GitHub Pages](#deploying-to-github-pages)); the default `/` targets the domain root.
 
 ## Content & verification
 
