@@ -2,14 +2,14 @@
 
 A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique local experiences, an editable itinerary, and the practical bits that make a short trip easy.
 
-> **21 handpicked places · 2 flexible days · 6 sides of the city**
+> **28 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 21 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
+- **Explore** — a curated shortlist of 28 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
 - **Events** — dated events appear as their own category with their fixed date, timed programme and venue. The current listing is **Gurudev’s Masterclass: The Power of Inner Peace** at the Sheraton Grand Warsaw on Wednesday 6 January 2027; adding it to the plan pre-fills the 11:00 start and keeps the fixed date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
-- **Two-day plan** — start from a curated 12-stop itinerary, add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
+- **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the Old Town, Royal Castle, POLIN and the Vistula; Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
 - **Trip tab — hotel & flights** — hotel and flight management live together in their own tab. Pin a hotel by searching for a Warsaw address, using your current location or dropping a pin on the map; see the closest places to your base; and add incoming and outgoing flights with flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or airport, date, local departure/arrival times and optional notes. Edit, delete (with Undo) and everything persists locally.
 - **Airport autocomplete** — the From/To field suggests from **622 European airports** (including Cyprus and Turkey) with IATA code, airport name, city and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just the list) and supports popular hubs on focus, IATA/city/name/country search without diacritics, and manual free-text fallback. The airport index loads lazily in its own chunk only when a flight dialog opens: **38.3 kB raw / 13.2 kB gzip**, still precached for offline use — negligible vs. the main bundle.
@@ -111,7 +111,22 @@ VITE_BASE_PATH=/warsaw-otter/ npx vite preview --host 127.0.0.1 --port 4174 --by
 
 ## Content & verification
 
-Prices, opening hours and seasonal notes were checked on **17 December 2026** against official sources; the masterclass event was checked on **18 December 2026**. The guide is independent and unsponsored. Always reconfirm before building a day around a free window, concert season or ticketed event.
+Prices, opening hours and seasonal notes were checked on **17–18 December 2026** against official sources. The guide is independent and unsponsored. Always reconfirm before building a day around a free window, concert season or ticketed event.
+
+### Curated two-day plan (reviewed 18 December 2026)
+
+| | Starter plan | Why it is shaped this way |
+| --- | --- | --- |
+| **Day 1 — Old Town, properly** | 09:00 Walkative tour · 12:00 Zapiecek · 13:30 Royal Castle · 15:30 POLIN · 18:30 Vistula Boulevards | One orientation tour, then the two highest-impact sights on the same axis. POLIN replaces the Museum of Warsaw in the default route as the city’s flagship history museum; Museum of Warsaw remains an easy free-Thursday swap. Vistula is kept for the evening. |
+| **Day 2 — Gardens, skyline & neon** | 09:30 Kanonia · 10:20 Saxon Garden & Tomb of the Unknown Soldier · 11:30 Palace of Culture terrace · 12:45 Blikle · 14:00 Łazienki · 16:15 Fotoplastikon · 17:00 Neon Museum | Removes the Royal Route repeat (already walked on Day 1’s tour) and the optional BUW rooftop detour; adds the central Saxon Axis and the classic Palace of Culture panorama. Blikle, Łazienki, Fotoplastikon and Neon keep the afternoon playful and compact. |
+
+The starter plan remains **5 + 7 = 12 stops**, with **4 always-free stops**, **3 free-day picks** (Royal Castle Wed, POLIN Thu, Fotoplastikon Thu) and **3 transit hops**; walking totals about **7.7 km** between nearby stops. Wilanów Palace, Copernicus Science Centre, the National Museum, Highline Warsaw, the Warsaw Rising Museum and the Museum of Warsaw are deliberate shortlist options rather than default stops, so the two days stay walkable.
+
+**Considered but not added:**
+
+- **Fryderyk Chopin Museum** — closed for renovation; the official reopening date has been pushed to June 2027.
+- **St. Anne’s Church bell tower** — viewpoint closed from 7 October 2026 until further notice due to renovation.
+- Secondary seasonal or family options such as the Multimedia Fountain Park, Warsaw Zoo and the Copernicus roof garden (May–October) were left out to keep the shortlist focused.
 
 ### Featured event — Gurudev’s Masterclass: The Power of Inner Peace
 
@@ -129,6 +144,9 @@ The event is listed in the app under **Events** and on the map at the Sheraton G
 | Place | Free window | Current source |
 | --- | --- | --- |
 | Royal Castle | Wednesdays (special route; last entry 16:00) | [zamek-krolewski.pl](https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow) |
+| POLIN Museum | Thursdays (core + temporary exhibitions; closed Tue) | [polin.pl](https://polin.pl/en/planning-your-visit/basic-information) |
+| Wilanów Palace & Gardens | Thursdays (Palace, gardens and park; closed Tue; Palace closed 21 Dec 2026–31 Jan 2027) | [wilanow-palac.pl](https://www.wilanow-palac.pl/en/opening-hours) |
+| National Museum in Warsaw | Tuesdays (permanent galleries; 50% off Fri 17:00–20:00; closed Mon) | [mnw.art.pl](https://www.mnw.art.pl/en/visit/) |
 | Museum of Warsaw | Thursdays (permanent exhibition; temporary 1 zł) | [muzeumwarszawy.pl](https://muzeumwarszawy.pl/en/visit/) |
 | Fotoplastikon Warszawski | Thursdays (otherwise 10/6 zł; closed Tue) | [fotoplastikonwarszawski.pl](https://fotoplastikonwarszawski.pl/) |
 | Łazienki museum buildings | Fridays (gardens always free) | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
@@ -136,6 +154,11 @@ The event is listed in the app under **Events** and on the map at the Sheraton G
 | Walkative Historic Centre tour | Pay what you wish; booking required | [walkative.eu](https://walkative.eu/warsaw/warsaw-historic-centre/) |
 | Warsaw Rising Museum | Paid 35/30 zł; closed Tue | [1944.pl](https://www.1944.pl/en/) |
 | Neon Museum | Paid 28/18 zł; in the Palace of Culture | [neonmuzeum.org](https://neonmuzeum.org/en/) |
+| Palace of Culture terrace | Paid 30/25 zł; open daily 10:00–20:00 | [pkin.pl](https://www.pkin.pl/en/viewing-terrace/) |
+| Highline Warsaw (Varso Tower) | Paid from 75/45 zł; open daily 10:00–22:00 | [highlinewarsaw.com](https://highlinewarsaw.com/en/tickets/) |
+| Copernicus Science Centre | Paid 48–50 / 34–36 zł; timed tickets | [kopernik.org.pl](https://www.kopernik.org.pl/en/visit/opening-hours) |
+
+The two paid viewpoints (Palace of Culture terrace and Highline Warsaw) are both listed because they offer different experiences — the classic 30 zł panorama versus the newest and highest deck in the EU. Saxon Garden and the Tomb of the Unknown Soldier are always free and covered by the Go To Warsaw [Other attractions](https://go2warsaw.pl/en/other-attractions/) listing.
 
 Transit fares, airport routes, Veturilo prices and practical tourist information come from the official Warsaw tourism site: [Getting around](https://go2warsaw.pl/en/getting-around-warsaw/), [Getting to Warsaw](https://go2warsaw.pl/en/getting-to-warsaw/), [Good to know](https://go2warsaw.pl/en/good-to-know/), [Veturilo](https://go2warsaw.pl/en/warsaw-public-bike-veturilo/) and [Tourist information](https://go2warsaw.pl/en/warsaw-tourist-information/).
 
@@ -156,7 +179,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 21 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ places.ts              # 28 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources

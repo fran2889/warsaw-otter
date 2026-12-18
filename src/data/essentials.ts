@@ -46,19 +46,29 @@ export interface FreeDayRow {
 
 export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
   {
+    when: 'Tuesday',
+    what: 'National Museum in Warsaw',
+    detail: 'Free admission to the permanent galleries all day; no ticket needed. The museum is closed on Mondays.',
+  },
+  {
     when: 'Wednesday',
     what: 'Royal Castle',
     detail: 'Free entry to the Royal Apartments and Lanckoroński Gallery on a special route; last entry 16:00.',
   },
   {
     when: 'Thursday',
-    what: 'Museum of Warsaw + Fotoplastikon',
-    detail: 'Free permanent exhibition at the Museum of Warsaw (temporary show 1 zł) and free entry at Fotoplastikon.',
+    what: 'POLIN + Museum of Warsaw + Fotoplastikon',
+    detail: 'POLIN’s core and temporary exhibitions are free; the Museum of Warsaw permanent exhibition is free (temporary show 1 zł); Fotoplastikon is free.',
+  },
+  {
+    when: 'Thursday',
+    what: 'Wilanów Palace & Gardens',
+    detail: 'Free admission to the Palace, historic gardens and park — collect tickets at the ticket office, and arrive early because Palace tickets are limited.',
   },
   {
     when: 'Friday',
-    what: 'Łazienki museum buildings',
-    detail: 'Free individual admission to the Palace on the Isle, Old Orangery and other buildings. Gardens are always free.',
+    what: 'Łazienki museum buildings + National Museum happy hours',
+    detail: 'Free individual admission to Łazienki’s Palace on the Isle, Old Orangery and other buildings (gardens always free). At the National Museum, tickets are 50% off from 17:00 to 20:00.',
   },
   {
     when: 'Sunday (seasonal)',
@@ -69,7 +79,7 @@ export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
     when: 'Any day',
     what: 'Free to explore',
     detail:
-      'Market Square, Kanonia Lane, Barbican and walls, Royal Route, Vistula Boulevards, Krasiński Garden, Łazienki gardens and the BUW rooftop garden (in season).',
+      'Market Square, Kanonia Lane, Barbican and walls, Royal Route, Saxon Garden and the Tomb of the Unknown Soldier, Vistula Boulevards, Krasiński Garden, Łazienki gardens and the BUW rooftop garden (in season).',
   },
   {
     when: 'Pay what you wish',
@@ -256,6 +266,13 @@ export const SOURCES = [
   { label: 'Fotoplastikon Warszawski — hours & prices', url: 'https://fotoplastikonwarszawski.pl/' },
   { label: 'Warsaw Rising Museum — hours & tickets', url: 'https://www.1944.pl/en/' },
   { label: 'Neon Museum — hours & tickets', url: 'https://neonmuzeum.org/en/' },
+  { label: 'POLIN Museum — opening hours & admission', url: 'https://polin.pl/en/planning-your-visit/basic-information' },
+  { label: 'Wilanów Palace — opening hours & free Thursdays', url: 'https://www.wilanow-palac.pl/en/opening-hours' },
+  { label: 'Palace of Culture and Science — viewing terrace', url: 'https://www.pkin.pl/en/viewing-terrace/' },
+  { label: 'National Museum in Warsaw — visit & tickets', url: 'https://www.mnw.art.pl/en/visit/' },
+  { label: 'Copernicus Science Centre — opening hours', url: 'https://www.kopernik.org.pl/en/visit/opening-hours' },
+  { label: 'Highline Warsaw — tickets & opening hours', url: 'https://highlinewarsaw.com/en/tickets/' },
+  { label: 'OurAirports — open airport data', url: 'https://ourairports.com/data/' },
   { label: 'Walkative — Historic Centre walking tour', url: 'https://walkative.eu/warsaw/warsaw-historic-centre/' },
   { label: 'Go To Warsaw — getting around Warsaw', url: 'https://go2warsaw.pl/en/getting-around-warsaw/' },
   { label: 'Go To Warsaw — getting to Warsaw', url: 'https://go2warsaw.pl/en/getting-to-warsaw/' },

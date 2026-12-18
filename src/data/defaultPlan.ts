@@ -9,17 +9,17 @@ export const DEFAULT_SCHEDULE: ScheduleEntry[] = [
   { id: 'seed-d1-walk', placeId: 'walks', day: 1, time: '09:00' },
   { id: 'seed-d1-zapiecek', placeId: 'zapiecek', day: 1, time: '12:00' },
   { id: 'seed-d1-castle', placeId: 'royal-castle', day: 1, time: '13:30' },
-  { id: 'seed-d1-museum', placeId: 'museum-of-warsaw', day: 1, time: '15:30' },
-  { id: 'seed-d1-vistula', placeId: 'vistula', day: 1, time: '17:30' },
+  { id: 'seed-d1-polin', placeId: 'polin', day: 1, time: '15:30' },
+  { id: 'seed-d1-vistula', placeId: 'vistula', day: 1, time: '18:30' },
 
-  // Day 2 — Royal Route, river & neon
+  // Day 2 — Gardens, skyline & neon
   { id: 'seed-d2-kanonia', placeId: 'kanonia', day: 2, time: '09:30' },
-  { id: 'seed-d2-royal-route', placeId: 'royal-route', day: 2, time: '10:15' },
-  { id: 'seed-d2-buw', placeId: 'buw-garden', day: 2, time: '11:15' },
-  { id: 'seed-d2-blikle', placeId: 'blikle', day: 2, time: '12:15' },
-  { id: 'seed-d2-lazienki', placeId: 'lazienki', day: 2, time: '13:30' },
-  { id: 'seed-d2-fotoplastikon', placeId: 'fotoplastikon', day: 2, time: '16:00' },
-  { id: 'seed-d2-neon', placeId: 'neon-museum', day: 2, time: '16:45' },
+  { id: 'seed-d2-saxon', placeId: 'saxon-garden', day: 2, time: '10:20' },
+  { id: 'seed-d2-palace', placeId: 'palace-of-culture', day: 2, time: '11:30' },
+  { id: 'seed-d2-blikle', placeId: 'blikle', day: 2, time: '12:45' },
+  { id: 'seed-d2-lazienki', placeId: 'lazienki', day: 2, time: '14:00' },
+  { id: 'seed-d2-fotoplastikon', placeId: 'fotoplastikon', day: 2, time: '16:15' },
+  { id: 'seed-d2-neon', placeId: 'neon-museum', day: 2, time: '17:00' },
 ];
 
 /** True when the user's schedule still matches the curated starting plan (ignoring ids/order). */
