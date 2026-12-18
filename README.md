@@ -2,11 +2,11 @@
 
 A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique local experiences, an editable itinerary, and the practical bits that make a short trip easy.
 
-> **38 handpicked places · 2 flexible days · 6 sides of the city**
+> **39 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 38 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`). Each place detail links to its official page where one exists and to a navigation link: Google Maps on desktop, Apple Maps on iOS and the phone’s default maps app (`geo:`) on Android, plus OpenStreetMap.
+- **Explore** — a curated shortlist of 39 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`). Each place detail links to its official page where one exists and to a single navigation link that searches for the place by name and address: Google Maps on desktop, Apple Maps on iOS and the phone’s default maps app (`geo:`) on Android.
 - **Events** — dated events appear as their own category with their fixed date, timed programme and venue. The listings are **Gurudev’s Masterclass** (6 Jan 2027, Sheraton Grand Warsaw), **Warszawska Orkiestra Sentymentalna’s New Year’s Concert** (4 Jan, Teatr Roma), **Męskie Brzmienia** (5 Jan, Teatr Roma) and **Orszak Trzech Króli** (6 Jan, 12:00 from the Copernicus Monument). Adding an event to the plan pre-fills its suggested start and keeps the fixed date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
 - **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the Old Town, a vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula; Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
@@ -182,6 +182,7 @@ The ticket pages for the two Roma concerts could not be loaded when checked on 1
 | Łazienki museum buildings | Fridays (gardens always free) | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
 | Chopin concerts in Łazienki | Seasonal, usually Sun 12:00 & 16:00 | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/) |
 | Walkative Historic Centre tour | Pay what you wish; booking required | [walkative.eu](https://walkative.eu/warsaw/warsaw-historic-centre/) |
+| Orange Umbrella Old Town tour | Pay what you wish; booking required | [orangeumbrella.pl](https://orangeumbrella.pl/old-town/) |
 | Warsaw Rising Museum | Paid 35/30 zł; closed Tue | [1944.pl](https://www.1944.pl/en/) |
 | Neon Museum | Paid 28/18 zł; in the Palace of Culture | [neonmuzeum.org](https://neonmuzeum.org/en/) |
 | Palace of Culture terrace | Paid 30/25 zł; open daily 10:00–20:00 | [pkin.pl](https://www.pkin.pl/en/viewing-terrace/) |
@@ -209,7 +210,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 38 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ places.ts              # 39 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
@@ -243,7 +244,7 @@ warsaw-otter/
 
 ### How the estimates work
 
-- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food and for the two concerts whose ticketing pages blocked automated price checks); the walking tour is `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price note show the EUR tiers. The plan shows a range so free-day picks are not silently treated as free on the wrong day.
+- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food and for the two concerts whose ticketing pages blocked automated price checks); the two walking tours are `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price note show the EUR tiers. The plan shows a range so free-day picks are not silently treated as free on the wrong day.
 - **Currency**: `minCost`/`maxCost` (and every złoty amount in badges, price notes and the fare table) are stored once in PLN. EUR mode divides those amounts by the single stored rate at display time (`src/lib/currency.ts`) — no EUR amounts are duplicated in the data. The masterclass's native € tiers are left as written in both modes.
 - **Walking**: straight-line haversine distance × 1.3 route factor at 4.8 km/h. Legs up to 2 km straight-line count as walking; longer legs are treated as transit hops and excluded from the walking total. If a hotel is pinned, nearby hotel↔first/last-stop legs are included. Park wandering and transit time are not included.
 - **Clashes**: stops are checked for time-window overlap on the same day. A candidate touching the exact end/start of another stop is not a clash. Overlaps are allowed with a warning and are flagged on the plan.

@@ -69,6 +69,8 @@ export interface Place {
   why: string;
   tip: string;
   address: string;
+  /** Optional explicit search query for map links, when the name/address are not a clean POI. */
+  mapQuery?: string;
   hours: string;
   freeDay?: string;
   /** Fixed calendar date for one-off events, e.g. "Wed 6 Jan 2027". */

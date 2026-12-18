@@ -17,11 +17,7 @@ import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { formatDuration } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import {
-  detectMapPlatform,
-  getPlaceMapLink,
-  getPlaceOpenStreetMapLink,
-} from '../lib/maps';
+import { detectMapPlatform, getPlaceMapLink } from '../lib/maps';
 import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
 import { Modal } from './Modal';
 
@@ -59,7 +55,6 @@ export function PlaceDetailDialog({
     '--cat-ink': meta.ink,
   } as CSSProperties;
   const mapLink = getPlaceMapLink(place, detectMapPlatform());
-  const osmLink = getPlaceOpenStreetMapLink(place);
 
   return (
     <Modal open onClose={onClose} labelledBy="place-detail-title" size="wide">
@@ -184,15 +179,6 @@ export function PlaceDetailDialog({
                   rel="noreferrer noopener"
                 >
                   {mapLink.label}
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
-                <a
-                  className="text-link text-link--small"
-                  href={osmLink.url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  {osmLink.label}
                   <ExternalLink size={13} aria-hidden="true" />
                 </a>
               </div>

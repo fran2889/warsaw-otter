@@ -32,37 +32,31 @@ export interface PlaceMapLink {
   url: string;
 }
 
+/** Build a search query that identifies the place by name and address. */
+function placeQuery(place: Pick<Place, 'name' | 'address' | 'mapQuery'>): string {
+  return encodeURIComponent(place.mapQuery ?? `${place.name}, ${place.address}`);
+}
+
 /** Build a map/navigation link for a place for the current platform. */
 export function getPlaceMapLink(
-  place: Pick<Place, 'name' | 'lat' | 'lng'>,
+  place: Pick<Place, 'name' | 'address' | 'mapQuery'>,
   platform: MapPlatform,
 ): PlaceMapLink {
-  const coords = `${place.lat},${place.lng}`;
+  const query = placeQuery(place);
   if (platform === 'ios') {
-    const query = encodeURIComponent(place.name);
     return {
       label: 'Open in Apple Maps',
-      url: `https://maps.apple.com/?ll=${coords}&q=${query}`,
+      url: `https://maps.apple.com/?q=${query}`,
     };
   }
   if (platform === 'android') {
-    const label = encodeURIComponent(place.name);
     return {
       label: 'Open in Maps',
-      url: `geo:${coords}?q=${coords}(${label})`,
+      url: `geo:0,0?q=${query}`,
     };
   }
   return {
     label: 'Open in Google Maps',
-    url: `https://www.google.com/maps/search/?api=1&query=${coords}`,
-  };
-}
-
-export function getPlaceOpenStreetMapLink(
-  place: Pick<Place, 'lat' | 'lng'>,
-): PlaceMapLink {
-  return {
-    label: 'Open in OpenStreetMap',
-    url: `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=17/${place.lat}/${place.lng}`,
+    url: `https://www.google.com/maps/search/?api=1&query=${query}`,
   };
 }
