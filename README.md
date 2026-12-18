@@ -2,11 +2,12 @@
 
 A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique local experiences, an editable itinerary, and the practical bits that make a short trip easy.
 
-> **20 handpicked places · 2 flexible days · 5 sides of the city**
+> **21 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 20 places across Sights, Museums, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
+- **Explore** — a curated shortlist of 21 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
+- **Events** — dated events appear as their own category with their fixed date, timed programme and venue. The current listing is **Gurudev’s Masterclass: The Power of Inner Peace** at the Sheraton Grand Warsaw on Wednesday 6 January 2027; adding it to the plan pre-fills the 11:00 start and keeps the fixed date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
 - **Two-day plan** — start from a curated 12-stop itinerary, add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
@@ -43,7 +44,7 @@ To see the PWA behaviour (install prompt, offline reload), use `npm run preview`
 ```bash
 npm run typecheck  # tsc --noEmit
 npm test           # 22 unit tests (schedule logic, conflicts, cost totals, walking, geocoding)
-npm run test:e2e   # 8 Playwright tests (Chromium)
+npm run test:e2e   # 9 Playwright tests (Chromium)
 ```
 
 The Playwright suite covers:
@@ -53,9 +54,10 @@ The Playwright suite covers:
 3. Hotel search (including empty/error states), estimates, map picking and persistence
 4. Map clusters, list selection, detail/schedule dialogs and empty filter state
 5. Essentials content and in-page navigation
-6. Automated WCAG A/AA checks with axe on every tab and the three dialogs
-7. Manifest/icon checks, service-worker control and a full offline reload + deep link
-8. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop nav switching
+6. Gurudev’s 6 Jan masterclass: event card, venue, full schedule, suggested 11:00 slot, conflict warnings and map selection
+7. Automated WCAG A/AA checks with axe on every tab and the three dialogs
+8. Manifest/icon checks, service-worker control and a full offline reload + deep link
+9. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop nav switching
 
 `npm run test:e2e` builds and previews the app automatically. If a preview server is already running on port 4173 it is reused.
 
@@ -78,7 +80,20 @@ npm run screenshots  # regenerate the manifest install-prompt screenshots
 
 ## Content & verification
 
-Prices, opening hours and seasonal notes were checked on **17 December 2026** against official sources. The guide is independent and unsponsored. Always reconfirm before building a day around a free window or concert season.
+Prices, opening hours and seasonal notes were checked on **17 December 2026** against official sources; the masterclass event was checked on **18 December 2026**. The guide is independent and unsponsored. Always reconfirm before building a day around a free window, concert season or ticketed event.
+
+### Featured event — Gurudev’s Masterclass: The Power of Inner Peace
+
+| Detail | Information |
+| --- | --- |
+| Date | Wednesday, 6 January 2027 |
+| Venue | Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa |
+| Schedule | Session 1 with Gurudev 11:00–13:00 · Session 2 with Gurudev 16:00–18:00 · Satsang with Gurudev 19:00–21:00 |
+| Language | English with live Polish translation |
+| Tickets | Early bird until 25 December 2026, 23:59 Warsaw time: Silver €300 · Gold €430 · Platinum €566. Regular prices: €350 / €520 / €657. One ticket covers the full day, both sessions and the evening Satsang. |
+| Source | [masterclass.artofliving.pl](https://masterclass.artofliving.pl/en) (checked 18 December 2026) |
+
+The event is listed in the app under **Events** and on the map at the Sheraton Grand Warsaw. Plan estimates use roughly 1,300–2,830 zł per person for the EUR ticket tiers.
 
 | Place | Free window | Current source |
 | --- | --- | --- |
@@ -109,7 +124,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 20 places: copy, prices, hours, coords, tags
+│  │  ├─ places.ts              # 21 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
 │  ├─ lib/
@@ -137,7 +152,7 @@ warsaw-otter/
 
 ### How the estimates work
 
-- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food); the walking tour is `0/50` (suggested baseline tip). The plan shows a range so free-day picks are not silently treated as free on the wrong day.
+- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food); the walking tour is `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price note show the EUR tiers. The plan shows a range so free-day picks are not silently treated as free on the wrong day.
 - **Walking**: straight-line haversine distance × 1.3 route factor at 4.8 km/h. Legs up to 2 km straight-line count as walking; longer legs are treated as transit hops and excluded from the walking total. If a hotel is pinned, nearby hotel↔first/last-stop legs are included. Park wandering and transit time are not included.
 - **Clashes**: stops are checked for time-window overlap on the same day. A candidate touching the exact end/start of another stop is not a clash. Overlaps are allowed with a warning and are flagged on the plan.
 

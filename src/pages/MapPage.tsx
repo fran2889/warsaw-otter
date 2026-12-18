@@ -261,7 +261,9 @@ export function MapPage({
 
               <h2 className="map-selected__title">{selectedPlace.name}</h2>
               <p className="map-selected__meta">
-                {selectedPlace.area} · {formatDuration(selectedPlace.durationMin)} · {selectedPlace.costLabel}
+                {selectedPlace.area} ·{' '}
+                {selectedPlace.eventDate ?? formatDuration(selectedPlace.durationMin)} ·{' '}
+                {selectedPlace.costLabel}
               </p>
               <p className="map-selected__summary">{selectedPlace.summary}</p>
 
@@ -343,7 +345,8 @@ export function MapPage({
                           <span className="map-list-item__text">
                             <strong>{place.name}</strong>
                             <small>
-                              {place.area} · {place.costLabel}
+                              {place.area} · {place.eventDate ? `${place.eventDate} · ` : ''}
+                              {place.costLabel}
                               {entry ? ` · Day ${entry.day}, ${entry.time}` : ''}
                             </small>
                           </span>

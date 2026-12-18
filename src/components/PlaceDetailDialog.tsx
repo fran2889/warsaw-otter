@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   CalendarCheck,
+  CalendarDays,
   CalendarPlus,
   Clock,
   ExternalLink,
@@ -89,10 +90,17 @@ export function PlaceDetailDialog({
           <MapPin size={14} aria-hidden="true" />
           {place.area}
         </span>
-        <span className="meta-item">
-          <Clock size={14} aria-hidden="true" />
-          {formatDuration(place.durationMin)}
-        </span>
+        {place.eventDate ? (
+          <span className="meta-item meta-item--event">
+            <CalendarDays size={14} aria-hidden="true" />
+            {place.eventDate}
+          </span>
+        ) : (
+          <span className="meta-item">
+            <Clock size={14} aria-hidden="true" />
+            {formatDuration(place.durationMin)}
+          </span>
+        )}
         {fromHotel ? (
           <span className="meta-item meta-item--hotel">
             <Navigation size={13} aria-hidden="true" />
@@ -103,6 +111,23 @@ export function PlaceDetailDialog({
         ) : null}
       </div>
 
+      {place.eventSchedule ? (
+        <section className="detail-section event-detail" aria-labelledby="detail-schedule-heading">
+          <h3 id="detail-schedule-heading">Schedule</h3>
+          <ol className="event-schedule">
+            {place.eventSchedule.map((slot) => (
+              <li key={slot.time}>
+                <span className="event-schedule__time">{slot.time}</span>
+                <span>{slot.label}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="event-detail__note">
+            One ticket covers the whole day, including the evening Satsang.
+          </p>
+        </section>
+      ) : null}
+
       <section className="detail-section" aria-labelledby="detail-why-heading">
         <h3 id="detail-why-heading">Why it’s worth it</h3>
         <p>{place.why}</p>
@@ -111,7 +136,7 @@ export function PlaceDetailDialog({
       <div className="tip-box">
         <Lightbulb size={18} aria-hidden="true" />
         <div>
-          <strong>Local tip</strong>
+          <strong>{place.category === 'events' ? 'Event tip' : 'Local tip'}</strong>
           <p>{place.tip}</p>
         </div>
       </div>

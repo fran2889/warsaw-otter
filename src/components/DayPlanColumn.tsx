@@ -1,6 +1,7 @@
 import {
   BedDouble,
   BusFront,
+  CalendarDays,
   CalendarRange,
   Clock,
   Footprints,
@@ -194,6 +195,13 @@ export function DayPlanColumn({
                         {place.costLabel}
                       </span>
                     </p>
+
+                    {place.eventDate ? (
+                      <p className="timeline__event">
+                        <CalendarDays size={13} aria-hidden="true" />
+                        Fixed date: {place.eventDate}
+                      </p>
+                    ) : null}
 
                     {isOverlap ? (
                       <p className="timeline__warning">

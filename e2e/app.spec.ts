@@ -73,28 +73,28 @@ async function mockNominatim(page: Page) {
 test('explore: filters, Polish-friendly search and persistent favourites', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
-  await expect(page.locator('.place-card')).toHaveCount(20);
+  await expect(page.locator('.place-card')).toHaveCount(21);
 
-  // Free-entry filter: 14 of the 20 places have a 0 zł minimum.
+  // Free-entry filter: 14 of the 21 places have a 0 zł minimum.
   await page.getByRole('button', { name: 'Free entry' }).click();
   await expect(page.getByRole('button', { name: 'Free entry' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.place-card')).toHaveCount(14);
-  await expect(page.locator('.filter-count')).toContainText('Showing 14 of 20 places');
+  await expect(page.locator('.filter-count')).toContainText('Showing 14 of 21 places');
   await page.getByRole('button', { name: 'Free entry' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(20);
+  await expect(page.locator('.place-card')).toHaveCount(21);
 
   // Category filter.
   await page.locator('.filter-chips').getByRole('button', { name: /^Sights/ }).click();
   await expect(page.locator('.place-card')).toHaveCount(5);
   await page.locator('.filter-chips').getByRole('button', { name: /^All/ }).click();
-  await expect(page.locator('.place-card')).toHaveCount(20);
+  await expect(page.locator('.place-card')).toHaveCount(21);
 
   // Diacritic-insensitive search: "paczki" should find "Blikle pączki".
   await page.getByLabel('Search places').fill('paczki');
   await expect(page.locator('.place-card')).toHaveCount(1);
   await expect(card(page, 'Blikle pączki')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(20);
+  await expect(page.locator('.place-card')).toHaveCount(21);
 
   // Favourite the Royal Castle, then jump to the favourites view from the toast.
   const royalCastle = card(page, 'Royal Castle');
@@ -124,7 +124,7 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
   await card(page, 'Royal Castle').getByRole('button', { name: 'Remove Royal Castle from favourites' }).click();
   await expect(page.locator('.empty-state')).toContainText('No favourites saved yet');
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(20);
+  await expect(page.locator('.place-card')).toHaveCount(21);
 });
 
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
@@ -330,7 +330,7 @@ test('hotel: search, save, door-to-door estimates, pick on map and persistence',
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
   await page.goto('/#map');
   await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
-  await expect(page.locator('.map-list-item')).toHaveCount(20);
+  await expect(page.locator('.map-list-item')).toHaveCount(21);
   await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
 
   // Selecting from the list zooms in and reveals the individual selected pin.
@@ -362,14 +362,14 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
   await toolbar.getByRole('button', { name: /^Favourites/ }).click();
   await expect(page.locator('.map-list-empty')).toContainText('No places match these filters.');
   await page.locator('.map-list-empty').getByRole('button', { name: 'Clear map filters' }).click();
-  await expect(page.locator('.map-list-item')).toHaveCount(20);
+  await expect(page.locator('.map-list-item')).toHaveCount(21);
 
   // "Fit all places" and "Back to all places" smoke checks.
   await page.getByRole('button', { name: 'Fit all visible places on the map' }).click();
   await page.locator('.map-list-item').filter({ hasText: 'Fotoplastikon Warszawski' }).click();
   await expect(page.locator('.map-selected__title')).toHaveText('Fotoplastikon Warszawski');
   await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
-  await expect(page.locator('.map-list-item')).toHaveCount(20);
+  await expect(page.locator('.map-list-item')).toHaveCount(21);
 });
 
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
@@ -398,6 +398,94 @@ test('essentials: transit, tickets, free days, phrases and sources', async ({ pa
   // In-page jump button moves focus to the target heading.
   await page.getByRole('button', { name: 'Tickets', exact: true }).click();
   await expect(page.locator('#tickets-heading')).toBeFocused();
+});
+
+test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be planned', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  // Search finds the event by its popular name.
+  await page.getByLabel('Search places').fill('gurudev');
+  await expect(page.locator('.place-card')).toHaveCount(1);
+  const eventCard = page
+    .locator('.place-card')
+    .filter({ has: page.getByRole('heading', { name: /Gurudev’s Masterclass/ }) });
+  await expect(eventCard).toBeVisible();
+  await expect(eventCard.locator('.badge--category')).toHaveText('Events');
+  await expect(eventCard).toContainText('Ticketed · from €300');
+  await expect(eventCard).toContainText('Sheraton Grand Warsaw');
+  await expect(eventCard).toContainText('Wed 6 Jan 2027');
+  await expect(eventCard).toContainText('11:00–13:00 Session 1 with Gurudev');
+  await expect(eventCard).toContainText('16:00–18:00 Session 2 with Gurudev');
+  await expect(eventCard).toContainText('19:00–21:00 Satsang with Gurudev');
+
+  // Events category filter.
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.locator('.place-card')).toHaveCount(21);
+  await page.locator('.filter-chips').getByRole('button', { name: /^Events/ }).click();
+  await expect(page.locator('.place-card')).toHaveCount(1);
+
+  // Detail dialog: venue, full schedule, price tiers and official link.
+  await eventCard.locator('.place-card__title-btn').click();
+  const detailDialog = page.getByRole('dialog', {
+    name: 'Gurudev’s Masterclass: The Power of Inner Peace',
+  });
+  await expect(detailDialog).toBeVisible();
+  await expect(detailDialog).toContainText('Wed 6 Jan 2027');
+  await expect(detailDialog).toContainText('Session 1 with Gurudev');
+  await expect(detailDialog).toContainText('Session 2 with Gurudev');
+  await expect(detailDialog).toContainText('Satsang with Gurudev');
+  await expect(detailDialog).toContainText('11:00–13:00');
+  await expect(detailDialog).toContainText('16:00–18:00');
+  await expect(detailDialog).toContainText('19:00–21:00');
+  await expect(detailDialog).toContainText(
+    'Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa',
+  );
+  await expect(detailDialog).toContainText('live Polish translation');
+  await expect(detailDialog).toContainText('Silver €300');
+  await expect(
+    detailDialog.locator('a[href="https://masterclass.artofliving.pl/en"]'),
+  ).toHaveCount(1);
+
+  // Scheduling suggests the fixed 11:00 start and warns about clashes with the starter Day 1.
+  await detailDialog.getByRole('button', { name: 'Add to my plan' }).click();
+  await expect(detailDialog).toBeHidden();
+  const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+  await expect(scheduleDialog).toBeVisible();
+  await expect(scheduleDialog.getByRole('radio', { name: /Day 1/ })).toBeChecked();
+  await expect(scheduleDialog.getByLabel('Start time')).toHaveValue('11:00');
+  await expect(scheduleDialog).toContainText('Fixed date: Wed 6 Jan 2027');
+  await expect(scheduleDialog.locator('.conflict-box')).toContainText(
+    'Walkative Free Walking Tour: 09:00–11:30',
+  );
+  await expect(scheduleDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
+  await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
+  await expect(scheduleDialog).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('added to Day 1 at 11:00');
+  await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
+
+  // The plan shows the event’s fixed date, full time range and price tier.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+  const eventTimelineCard = page
+    .locator('.day-plan--1 .timeline__card')
+    .filter({ hasText: 'Gurudev’s Masterclass' });
+  await expect(eventTimelineCard).toContainText('11:00–21:00');
+  await expect(eventTimelineCard).toContainText('Fixed date: Wed 6 Jan 2027');
+  await expect(eventTimelineCard).toContainText('Ticketed · from €300');
+  await expect(page.locator('.timeline__item')).toHaveCount(13);
+
+  // The map lists and selects the event under the Events filter.
+  await page.locator('.primary-nav').getByRole('link', { name: 'Map', exact: true }).click();
+  await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+  await page.locator('.map-toolbar').getByRole('button', { name: /^Events/ }).click();
+  await expect(page.locator('.map-list-item')).toHaveCount(1);
+  await expect(page.locator('.map-list-item')).toContainText('Gurudev’s Masterclass');
+  await expect(page.locator('.map-list-item')).toContainText('Wed 6 Jan 2027');
+  await page.locator('.map-list-item').click();
+  await expect(page.locator('.map-selected__title')).toContainText('Gurudev’s Masterclass');
+  await expect(page.locator('.map-pin.is-selected')).toHaveCount(1);
+  await expect(page.locator('.map-selected')).toContainText('Planned for Day 1 at 11:00');
 });
 
 test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', async ({ page }) => {
@@ -504,7 +592,7 @@ test.describe('PWA', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
     await expect(page.locator('.status-chip--offline')).toContainText('Offline');
-    await expect(page.locator('.place-card')).toHaveCount(20);
+    await expect(page.locator('.place-card')).toHaveCount(21);
     await expect(
       page.getByRole('button', { name: 'Remove Royal Castle from favourites' }),
     ).toHaveAttribute('aria-pressed', 'true');
