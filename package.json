@@ -2,7 +2,7 @@
   "name": "warsaw-otter",
   "private": true,
   "version": "1.0.0",
-  "description": "A two-day, offline-ready PWA guide to Warsaw's Old Town, free and cheap finds, and unique local experiences.",
+  "description": "A two-day, offline-ready PWA guide to Warsaw's Old Town, unique local experiences, and practical travel info.",
   "type": "module",
   "scripts": {
     "dev": "vite",

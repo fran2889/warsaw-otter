@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BedDouble,
+  BusFront,
   CalendarRange,
   Coins,
   Footprints,
@@ -8,7 +9,6 @@ import {
   MapPin,
   Search,
   SearchX,
-  Wallet,
   X,
 } from 'lucide-react';
 import { useMemo, type CSSProperties, type MouseEvent } from 'react';
@@ -18,7 +18,7 @@ import { PlaceCard } from '../components/PlaceCard';
 import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
 import { CATEGORY_LABELS, DAY_META, PLACES } from '../data/places';
 import { CATEGORY_LIST } from '../lib/categories';
-import { formatCostRange, normalizeSearchText, pluralize } from '../lib/format';
+import { normalizeSearchText, pluralize } from '../lib/format';
 import { summarizePlan } from '../lib/itinerary';
 import type { Category, ExploreFilters, Hotel, ScheduleEntry, TabId } from '../types';
 
@@ -36,7 +36,9 @@ interface ExplorePageProps {
   navigate: (tab: TabId) => void;
 }
 
-const ALWAYS_FREE_COUNT = PLACES.filter((place) => place.minCost === 0 && place.maxCost === 0).length;
+const SIGHTS_AND_MUSEUMS_COUNT = PLACES.filter(
+  (place) => place.category === 'sights' || place.category === 'museums',
+).length;
 const CURATED = summarizePlan(DEFAULT_SCHEDULE);
 
 export function ExplorePage({
@@ -111,11 +113,11 @@ export function ExplorePage({
             Warsaw, Poland · Two-day field guide
           </p>
           <h1 id="hero-heading">
-            Warsaw, two days, <em>mostly free.</em>
+            Warsaw, two days, <em>up close.</em>
           </h1>
           <p className="hero__lede">
             Old Town at dawn, pierogi for lunch, a 1905 3D theatre and a room full of neon at dusk — a
-            handpicked 48 hours for curious walkers on a small budget.
+            handpicked 48 hours of history, flavour and odd little corners.
           </p>
           <div className="hero__actions">
             <a className="btn btn--primary btn--lg" href="#plan" onClick={goToPlan}>
@@ -133,8 +135,8 @@ export function ExplorePage({
               <dd>{PLACES.length}</dd>
             </div>
             <div className="hero__stat">
-              <dt>Always free</dt>
-              <dd>{ALWAYS_FREE_COUNT}</dd>
+              <dt>Sights &amp; museums</dt>
+              <dd>{SIGHTS_AND_MUSEUMS_COUNT}</dd>
             </div>
             <div className="hero__stat">
               <dt>Days</dt>
@@ -180,13 +182,15 @@ export function ExplorePage({
                     {pluralize(stats.stopCount, 'stop', 'stops')}
                   </li>
                   <li>
-                    <Wallet size={15} aria-hidden="true" />
-                    {formatCostRange(stats.minCost, stats.maxCost)}
-                  </li>
-                  <li>
                     <Footprints size={15} aria-hidden="true" />
                     ≈ {stats.walkKm.toFixed(1)} km on foot
                   </li>
+                  {stats.transitHops > 0 ? (
+                    <li>
+                      <BusFront size={15} aria-hidden="true" />
+                      {pluralize(stats.transitHops, 'transit hop', 'transit hops')}
+                    </li>
+                  ) : null}
                 </ul>
                 <a className="day-card__link" href="#plan" onClick={goToPlan}>
                   Open the day-by-day plan
@@ -236,11 +240,11 @@ export function ExplorePage({
       <section className="section" id="shortlist" aria-labelledby="shortlist-heading">
         <div className="section-head">
           <p className="eyebrow">The shortlist</p>
-          <h2 id="shortlist-heading">Free, cheap & genuinely worth your time</h2>
+          <h2 id="shortlist-heading">The places we’d send a friend to</h2>
           <p className="section-head__lede">
-            {PLACES.length} handpicked places, {ALWAYS_FREE_COUNT} of them always free. Tap the heart to
-            save a favourite, or add a stop straight to Day 1 or Day 2 — we’ll suggest a time and warn
-            you if it overlaps.
+            {PLACES.length} handpicked places, from market squares and milk bars to a 1905 3D theatre and
+            a room full of neon. Tap the heart to save a favourite, or add a stop straight to Day 1 or
+            Day 2 — we’ll suggest a time and warn you if it overlaps.
           </p>
         </div>
 

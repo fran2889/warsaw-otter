@@ -90,7 +90,7 @@ export function EssentialsPage() {
           </h2>
           <p className="section-head__lede">
             The Old Town is made for wandering. For everything else, Warsaw’s trams, buses and two metro
-            lines are fast, frequent and cheap.
+            lines are fast, frequent and easy to use.
           </p>
         </div>
         <div className="info-grid">
@@ -190,10 +190,11 @@ export function EssentialsPage() {
         <div className="section-head section-head--compact">
           <p className="eyebrow">04 · Free days</p>
           <h2 id="free-days-heading" tabIndex={-1}>
-            The free-day cheat sheet
+            When entry is free
           </h2>
           <p className="section-head__lede">
-            Plan your week around these windows and two days in Warsaw can cost surprisingly little.
+            These are the windows worth knowing if you want to catch the big sights at their best value —
+            and the closure traps below matter whatever day you visit.
           </p>
         </div>
 

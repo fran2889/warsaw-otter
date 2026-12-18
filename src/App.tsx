@@ -368,7 +368,7 @@ export default function App() {
         <div className="site-footer__inner">
           <div className="site-footer__brand">
             <strong>Warsaw Otter</strong>
-            <span>Two slow days in the Old Town — free, cheap and a little offbeat.</span>
+            <span>Two slow days in the Old Town — history, food and a little offbeat.</span>
           </div>
           <p className="site-footer__meta">
             Prices &amp; hours checked December 2026 · Map data © OpenStreetMap contributors ·{' '}

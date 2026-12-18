@@ -1,15 +1,15 @@
 # Warsaw Otter
 
-A two-day, offline-ready PWA guide to Warsaw’s Old Town — focused on free and cheap places, unique local experiences, and the practical bits that make a short trip easy.
+A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique local experiences, an editable itinerary, and the practical bits that make a short trip easy.
 
-> **20 handpicked places · 2 flexible days · 10 places that are always free**
+> **20 handpicked places · 2 flexible days · 5 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 20 places across Sights, Museums, Cheap eats, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
+- **Explore** — a curated shortlist of 20 places across Sights, Museums, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
 - **Two-day plan** — start from a curated 12-stop itinerary, add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
-- **Budget & walking estimates** — the plan totals entry/cheap-eat costs, counts always-free stops and free-day picks, estimates walking distance and flags longer hops for transit.
+- **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
 - **Hotel location** — search for a hotel or address in Warsaw, use your current location, or drop a pin on the map. The hotel is stored locally, shown on the map, and used to estimate door-to-door walking legs and distances on every card.
 - **Interactive map** — OpenStreetMap tiles, custom category pins, marker clustering for the dense Old Town, a hotel pin with a permanent label, filters, a synced place list and quick add-to-plan/details actions.
 - **Essentials** — getting around (walking, trams, buses, metro, tickets, Veturilo bikes, taxis), Chopin and Modlin airport arrivals, ticket prices, a free-day cheat sheet, closure traps, money, Sundays and holidays, alcohol rules, safety, plug/water info, Polish phrases and linked sources.
@@ -42,7 +42,7 @@ To see the PWA behaviour (install prompt, offline reload), use `npm run preview`
 
 ```bash
 npm run typecheck  # tsc --noEmit
-npm test           # 22 unit tests (schedule logic, conflicts, budgets, walking, geocoding)
+npm test           # 22 unit tests (schedule logic, conflicts, cost totals, walking, geocoding)
 npm run test:e2e   # 8 Playwright tests (Chromium)
 ```
 
@@ -93,7 +93,7 @@ Prices, opening hours and seasonal notes were checked on **17 December 2026** ag
 
 Transit fares, airport routes, Veturilo prices and practical tourist information come from the official Warsaw tourism site: [Getting around](https://go2warsaw.pl/en/getting-around-warsaw/), [Getting to Warsaw](https://go2warsaw.pl/en/getting-to-warsaw/), [Good to know](https://go2warsaw.pl/en/good-to-know/), [Veturilo](https://go2warsaw.pl/en/warsaw-public-bike-veturilo/) and [Tourist information](https://go2warsaw.pl/en/warsaw-tourist-information/).
 
-Restaurant and snack prices for Zapiecek, Blikle, Bar Mleczny Prasowy and Nocny Market are deliberately marked as estimates (`~`); Hala Mirowska is free to browse with cheap snacks. Admission prices, transit fares and free days are from official pages.
+Restaurant and snack prices for Zapiecek, Blikle, Bar Mleczny Prasowy and Nocny Market are deliberately marked as estimates (`~`); Hala Mirowska is free to browse and a good place to pick up market snacks. Admission prices, transit fares and free days are from official pages.
 
 ## Project structure
 

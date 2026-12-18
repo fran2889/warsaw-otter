@@ -44,7 +44,7 @@ export const CATEGORY_META: Record<Category, CategoryMeta> = {
   food: {
     id: 'food',
     label: CATEGORY_LABELS.food,
-    pluralLabel: 'Cheap eats',
+    pluralLabel: 'Food & drink',
     icon: UtensilsCrossed,
     color: '#9a6517',
     soft: '#f5e7c8',
