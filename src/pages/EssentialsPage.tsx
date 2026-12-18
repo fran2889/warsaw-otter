@@ -213,9 +213,11 @@ export function EssentialsPage() {
         <div className="callout callout--warn">
           <TriangleAlert size={20} aria-hidden="true" />
           <div>
-            <strong>Closure traps to dodge:</strong> the Royal Castle and Łazienki’s museum buildings are
-            closed on Mondays. Fotoplastikon and the Warsaw Rising Museum are closed on Tuesdays. Free
-            days are busy — arrive at opening or late in the day, and check official sites before you go.
+            <strong>Closure traps to dodge:</strong> the Royal Castle, the National Museum and Łazienki’s
+            museum buildings are closed on Mondays. Fotoplastikon, POLIN, Wilanów Palace and the Warsaw
+            Rising Museum are closed on Tuesdays, and Wilanów Palace is also closed 21 Dec 2026–31 Jan
+            2027 (the park stays open). Free days are busy — arrive at opening or late in the day, and
+            check official sites before you go.
           </div>
         </div>
       </section>
@@ -281,9 +283,9 @@ export function EssentialsPage() {
         <div className="sources-note">
           <CheckCircle2 size={19} aria-hidden="true" />
           <p>
-            Prices, opening hours and seasonal notes were checked on <strong>17 December 2026</strong>{' '}
-            against the official pages below. Free days, concert seasons and museum hours do change —
-            reconfirm before you build your day around them.
+            Prices, opening hours and seasonal notes were checked on{' '}
+            <strong>17–18 December 2026</strong> against the official pages below. Free days, concert
+            seasons and museum hours do change — reconfirm before you build your day around them.
           </p>
         </div>
         <ul className="sources-list">

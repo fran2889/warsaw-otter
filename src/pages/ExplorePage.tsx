@@ -159,8 +159,9 @@ export function ExplorePage({
           <p className="eyebrow">The shape of your 48 hours</p>
           <h2 id="shape-heading">Two days, two very different rhythms</h2>
           <p className="section-head__lede">
-            Day 1 stays inside the Old Town walls. Day 2 follows the Royal Route out to Łazienki, then
-            loops back through a stereoscopic theatre and a neon archive. Every stop is editable.
+            Day 1 stays around the Old Town and Muranów, then finishes by the Vistula. Day 2 crosses
+            Saxon Garden, rides up the Palace of Culture terrace and unwinds in Łazienki before a
+            stereoscopic theatre and a neon archive. Every stop is editable.
           </p>
         </div>
 

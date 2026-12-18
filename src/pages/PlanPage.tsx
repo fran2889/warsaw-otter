@@ -193,12 +193,15 @@ export function PlanPage({
                 <strong>Wednesday:</strong> Royal Castle is free on a special route; last entry 16:00.
               </li>
               <li>
-                <strong>Thursday:</strong> Museum of Warsaw permanent exhibition and Fotoplastikon are
-                free.
+                <strong>Thursday:</strong> POLIN and Wilanów Palace &amp; Gardens are free, as are the
+                Museum of Warsaw permanent exhibition and Fotoplastikon.
               </li>
               <li>
-                <strong>Friday:</strong> Łazienki’s museum buildings are free; the gardens are always
-                free.
+                <strong>Friday:</strong> Łazienki’s museum buildings are free; the National Museum runs
+                half-price happy hours 17:00–20:00.
+              </li>
+              <li>
+                <strong>Tuesday:</strong> the National Museum’s permanent galleries are free all day.
               </li>
               <li>
                 <strong>Sunday, in season:</strong> free Chopin concerts at Łazienki, usually 12:00 and
@@ -213,18 +216,20 @@ export function PlanPage({
             </h3>
             <ul>
               <li>
-                <strong>Monday:</strong> Royal Castle and Łazienki’s museum buildings are closed.
+                <strong>Monday:</strong> Royal Castle, the National Museum and Łazienki’s museum
+                buildings are closed.
               </li>
               <li>
-                <strong>Tuesday:</strong> Fotoplastikon and the Warsaw Rising Museum are closed.
+                <strong>Tuesday:</strong> Fotoplastikon, POLIN, Wilanów Palace and the Warsaw Rising
+                Museum are closed.
               </li>
               <li>
-                <strong>Booking:</strong> Walkative tours need an online reservation — book a day ahead
-                in peak season.
+                <strong>Booking:</strong> Walkative tours need an online reservation, and free POLIN
+                Thursday slots, Copernicus and Highline tickets are best booked ahead in peak season.
               </li>
               <li>
-                <strong>Seasonal:</strong> BUW rooftop garden, Poniatówka beach bars and Nocny Market only
-                run in warm months.
+                <strong>Seasonal &amp; closures:</strong> BUW rooftop garden, Poniatówka beach bars and
+                Nocny Market run in warm months; Wilanów Palace is closed 21 Dec 2026–31 Jan 2027.
               </li>
             </ul>
           </div>

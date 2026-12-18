@@ -88,12 +88,12 @@ describe('sorting & conflicts', () => {
 
   it('suggests the next slot after the last stop, or 09:00 for an empty day', () => {
     expect(getSuggestedTime([], 1, PLACES_BY_ID)).toBe('09:00');
-    // Day 1 starter plan ends with the Vistula walk at 18:15 → 18:30.
-    expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID)).toBe('18:30');
-    // Day 2 starter plan ends with Neon Museum at 17:30 → 17:45.
-    expect(getSuggestedTime(DEFAULT_SCHEDULE, 2, PLACES_BY_ID)).toBe('17:45');
-    // Editing the last Day 1 stop ignores its own duration: Museum of Warsaw ends 16:45 → 17:00.
-    expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID, 'seed-d1-vistula')).toBe('17:00');
+    // Day 1 starter plan ends with the Vistula walk at 19:15 → 19:30.
+    expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID)).toBe('19:30');
+    // Day 2 starter plan ends with Neon Museum at 17:45 → 18:00.
+    expect(getSuggestedTime(DEFAULT_SCHEDULE, 2, PLACES_BY_ID)).toBe('18:00');
+    // Editing the last Day 1 stop ignores its own duration: POLIN ends 17:30 → 17:45.
+    expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID, 'seed-d1-vistula')).toBe('17:45');
   });
 });
 
