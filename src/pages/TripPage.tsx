@@ -1,5 +1,6 @@
 import { Info, Luggage, PlaneLanding, PlaneTakeoff } from 'lucide-react';
-import { useMemo, type CSSProperties } from 'react';
+import { type CSSProperties, useMemo } from 'react';
+
 import { FlightGroup } from '../components/FlightGroup';
 import { HotelCard } from '../components/HotelCard';
 import { PLACES } from '../data/places';
@@ -9,180 +10,180 @@ import { distanceFromHotel } from '../lib/itinerary';
 import type { Flight, FlightDirection, Hotel, TabId } from '../types';
 
 interface TripPageProps {
-  hotel: Hotel | null;
-  flights: Flight[];
-  onOpenHotelDialog: () => void;
-  onPickOnMap: () => void;
-  onAddFlight: (direction: FlightDirection) => void;
-  onEditFlight: (flight: Flight) => void;
-  onRemoveFlight: (flightId: string) => void;
-  onOpenPlaceDetails: (placeId: string) => void;
-  navigate: (tab: TabId) => void;
+    hotel: Hotel | null;
+    flights: Flight[];
+    onOpenHotelDialog: () => void;
+    onPickOnMap: () => void;
+    onAddFlight: (direction: FlightDirection) => void;
+    onEditFlight: (flight: Flight) => void;
+    onRemoveFlight: (flightId: string) => void;
+    onOpenPlaceDetails: (placeId: string) => void;
+    navigate: (tab: TabId) => void;
 }
 
 export function TripPage({
-  hotel,
-  flights,
-  onOpenHotelDialog,
-  onPickOnMap,
-  onAddFlight,
-  onEditFlight,
-  onRemoveFlight,
-  onOpenPlaceDetails,
-  navigate,
+    hotel,
+    flights,
+    onOpenHotelDialog,
+    onPickOnMap,
+    onAddFlight,
+    onEditFlight,
+    onRemoveFlight,
+    onOpenPlaceDetails,
+    navigate,
 }: TripPageProps) {
-  const nearPlaces = useMemo(() => {
-    if (!hotel) return [];
-    return PLACES.map((place) => ({
-      place,
-      distance: distanceFromHotel(hotel, place)!,
-    }))
-      .sort((a, b) => a.distance.km - b.distance.km)
-      .slice(0, 3);
-  }, [hotel]);
+    const nearPlaces = useMemo(() => {
+        if (!hotel) return [];
+        return PLACES.flatMap(place => {
+            const distance = distanceFromHotel(hotel, place);
+            return distance ? [{ place, distance }] : [];
+        })
+            .sort((a, b) => a.distance.km - b.distance.km)
+            .slice(0, 3);
+    }, [hotel]);
 
-  const incomingCount = flights.filter((flight) => flight.direction === 'incoming').length;
-  const outgoingCount = flights.filter((flight) => flight.direction === 'outgoing').length;
+    const incomingCount = flights.filter(flight => flight.direction === 'incoming').length;
+    const outgoingCount = flights.filter(flight => flight.direction === 'outgoing').length;
 
-  return (
-    <div className="page trip-page">
-      <header className="page-head">
-        <p className="eyebrow">
-          <Luggage size={14} aria-hidden="true" />
-          Your trip
-        </p>
-        <h1>Stay &amp; flights</h1>
-        <p className="page-head__lede">
-          Pin your hotel and keep your incoming and outgoing flights together — saved on this device
-          and available offline.
-        </p>
-      </header>
+    return (
+        <div className="page trip-page">
+            <header className="page-head">
+                <p className="eyebrow">
+                    <Luggage size={14} aria-hidden="true" />
+                    Your trip
+                </p>
+                <h1>Stay &amp; flights</h1>
+                <p className="page-head__lede">
+                    Pin your hotel and keep your incoming and outgoing flights together — saved on this device and
+                    available offline.
+                </p>
+            </header>
 
-      <div className="trip-summary" aria-label="Trip at a glance">
-        <div className="trip-summary__item">
-          <span className="trip-summary__icon" aria-hidden="true">
-            <PlaneLanding size={17} />
-          </span>
-          <div>
-            <span>Incoming</span>
-            <strong>{pluralize(incomingCount, 'flight', 'flights')}</strong>
-          </div>
-        </div>
-        <div className="trip-summary__item">
-          <span className="trip-summary__icon trip-summary__icon--out" aria-hidden="true">
-            <PlaneTakeoff size={17} />
-          </span>
-          <div>
-            <span>Outgoing</span>
-            <strong>{pluralize(outgoingCount, 'flight', 'flights')}</strong>
-          </div>
-        </div>
-        <div className="trip-summary__item">
-          <span className="trip-summary__icon trip-summary__icon--base" aria-hidden="true">
-            <Luggage size={17} />
-          </span>
-          <div>
-            <span>Hotel</span>
-            <strong>{hotel ? 'Pinned' : 'Not added yet'}</strong>
-          </div>
-        </div>
-      </div>
-
-      <div className="trip-layout">
-        <section className="trip-panel" aria-labelledby="trip-hotel-heading">
-          <div className="trip-panel__head">
-            <div>
-              <p className="eyebrow">Hotel</p>
-              <h2 id="trip-hotel-heading">Where you’re staying</h2>
+            <div className="trip-summary" aria-label="Trip at a glance">
+                <div className="trip-summary__item">
+                    <span className="trip-summary__icon" aria-hidden="true">
+                        <PlaneLanding size={17} />
+                    </span>
+                    <div>
+                        <span>Incoming</span>
+                        <strong>{pluralize(incomingCount, 'flight', 'flights')}</strong>
+                    </div>
+                </div>
+                <div className="trip-summary__item">
+                    <span className="trip-summary__icon trip-summary__icon--out" aria-hidden="true">
+                        <PlaneTakeoff size={17} />
+                    </span>
+                    <div>
+                        <span>Outgoing</span>
+                        <strong>{pluralize(outgoingCount, 'flight', 'flights')}</strong>
+                    </div>
+                </div>
+                <div className="trip-summary__item">
+                    <span className="trip-summary__icon trip-summary__icon--base" aria-hidden="true">
+                        <Luggage size={17} />
+                    </span>
+                    <div>
+                        <span>Hotel</span>
+                        <strong>{hotel ? 'Pinned' : 'Not added yet'}</strong>
+                    </div>
+                </div>
             </div>
-          </div>
 
-          <HotelCard
-            hotel={hotel}
-            onOpenDialog={onOpenHotelDialog}
-            onPickOnMap={onPickOnMap}
-            onShowOnMap={hotel ? () => navigate('map') : undefined}
-          />
+            <div className="trip-layout">
+                <section className="trip-panel" aria-labelledby="trip-hotel-heading">
+                    <div className="trip-panel__head">
+                        <div>
+                            <p className="eyebrow">Hotel</p>
+                            <h2 id="trip-hotel-heading">Where you’re staying</h2>
+                        </div>
+                    </div>
 
-          {hotel && nearPlaces.length > 0 ? (
-            <div className="nearby-card">
-              <h3>Closest places to your base</h3>
-              <ul className="nearby-list">
-                {nearPlaces.map(({ place, distance }) => {
-                  const meta = CATEGORY_META[place.category];
-                  const Icon = meta.icon;
-                  const style = { background: meta.soft, color: meta.ink } as CSSProperties;
-                  return (
-                    <li key={place.id}>
-                      <button
-                        type="button"
-                        className="nearby-item"
-                        onClick={() => onOpenPlaceDetails(place.id)}
-                      >
-                        <span className="nearby-item__icon" style={style} aria-hidden="true">
-                          <Icon size={15} />
+                    <HotelCard
+                        hotel={hotel}
+                        onOpenDialog={onOpenHotelDialog}
+                        onPickOnMap={onPickOnMap}
+                        onShowOnMap={hotel ? () => navigate('map') : undefined}
+                    />
+
+                    {hotel && nearPlaces.length > 0 ? (
+                        <div className="nearby-card">
+                            <h3>Closest places to your base</h3>
+                            <ul className="nearby-list">
+                                {nearPlaces.map(({ place, distance }) => {
+                                    const meta = CATEGORY_META[place.category];
+                                    const Icon = meta.icon;
+                                    const style = { background: meta.soft, color: meta.ink } as CSSProperties;
+                                    return (
+                                        <li key={place.id}>
+                                            <button
+                                                type="button"
+                                                className="nearby-item"
+                                                onClick={() => onOpenPlaceDetails(place.id)}
+                                            >
+                                                <span className="nearby-item__icon" style={style} aria-hidden="true">
+                                                    <Icon size={15} />
+                                                </span>
+                                                <span className="nearby-item__text">
+                                                    <strong>{place.name}</strong>
+                                                    <small>
+                                                        {meta.label} · {place.area}
+                                                    </small>
+                                                </span>
+                                                <span className="nearby-item__distance">
+                                                    {distance.walkable
+                                                        ? `${distance.minutes} min walk`
+                                                        : `${distance.km.toFixed(1)} km`}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    ) : (
+                        <p className="trip-hint">
+                            Tip: pick a base near the Old Town or Krakowskie Przedmieście for the shortest walks. Your
+                            hotel pin appears on the map and every suggestion shows its distance from your door.
+                        </p>
+                    )}
+                </section>
+
+                <section className="trip-panel trip-panel--flights" aria-labelledby="trip-flights-heading">
+                    <div className="trip-panel__head">
+                        <div>
+                            <p className="eyebrow">Flights</p>
+                            <h2 id="trip-flights-heading">Incoming &amp; outgoing</h2>
+                        </div>
+                        <p className="trip-panel__note">Add flights manually — times are local to each airport.</p>
+                    </div>
+
+                    <FlightGroup
+                        direction="incoming"
+                        flights={flights}
+                        onAdd={onAddFlight}
+                        onEdit={onEditFlight}
+                        onRemove={onRemoveFlight}
+                    />
+                    <FlightGroup
+                        direction="outgoing"
+                        flights={flights}
+                        onAdd={onAddFlight}
+                        onEdit={onEditFlight}
+                        onRemove={onRemoveFlight}
+                    />
+
+                    <p className="trip-flight-note">
+                        <Info size={15} aria-hidden="true" />
+                        <span>
+                            Warsaw has two airports: <strong>Chopin (WAW)</strong> is about 10 km from the centre;{' '}
+                            <strong>Modlin (WMI)</strong> is about 35 km north-west.{' '}
+                            <button type="button" className="text-link" onClick={() => navigate('essentials')}>
+                                Airport transfers
+                            </button>
                         </span>
-                        <span className="nearby-item__text">
-                          <strong>{place.name}</strong>
-                          <small>
-                            {meta.label} · {place.area}
-                          </small>
-                        </span>
-                        <span className="nearby-item__distance">
-                          {distance.walkable
-                            ? `${distance.minutes} min walk`
-                            : `${distance.km.toFixed(1)} km`}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                    </p>
+                </section>
             </div>
-          ) : (
-            <p className="trip-hint">
-              Tip: pick a base near the Old Town or Krakowskie Przedmieście for the shortest walks. Your
-              hotel pin appears on the map and every suggestion shows its distance from your door.
-            </p>
-          )}
-        </section>
-
-        <section className="trip-panel trip-panel--flights" aria-labelledby="trip-flights-heading">
-          <div className="trip-panel__head">
-            <div>
-              <p className="eyebrow">Flights</p>
-              <h2 id="trip-flights-heading">Incoming &amp; outgoing</h2>
-            </div>
-            <p className="trip-panel__note">Add flights manually — times are local to each airport.</p>
-          </div>
-
-          <FlightGroup
-            direction="incoming"
-            flights={flights}
-            onAdd={onAddFlight}
-            onEdit={onEditFlight}
-            onRemove={onRemoveFlight}
-          />
-          <FlightGroup
-            direction="outgoing"
-            flights={flights}
-            onAdd={onAddFlight}
-            onEdit={onEditFlight}
-            onRemove={onRemoveFlight}
-          />
-
-          <p className="trip-flight-note">
-            <Info size={15} aria-hidden="true" />
-            <span>
-              Warsaw has two airports: <strong>Chopin (WAW)</strong> is about 10 km from the centre;{' '}
-              <strong>Modlin (WMI)</strong> is about 35 km north-west.{' '}
-              <button type="button" className="text-link" onClick={() => navigate('essentials')}>
-                Airport transfers
-              </button>
-            </span>
-          </p>
-        </section>
-      </div>
-    </div>
-  );
+        </div>
+    );
 }

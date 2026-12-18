@@ -15,98 +15,96 @@ const OUT_FILE = new URL('../src/data/airports.ts', import.meta.url);
 
 /** Minimal RFC-4180-style CSV parser (handles quoted fields, commas and newlines). */
 function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
 
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (quoted) {
-      if (char === '"') {
-        if (text[index + 1] === '"') {
-          field += '"';
-          index += 1;
-        } else {
-          quoted = false;
+    for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        if (quoted) {
+            if (char === '"') {
+                if (text[index + 1] === '"') {
+                    field += '"';
+                    index += 1;
+                } else {
+                    quoted = false;
+                }
+            } else {
+                field += char;
+            }
+        } else if (char === '"') {
+            quoted = true;
+        } else if (char === ',') {
+            row.push(field);
+            field = '';
+        } else if (char === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+        } else if (char !== '\r') {
+            field += char;
         }
-      } else {
-        field += char;
-      }
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === ',') {
-      row.push(field);
-      field = '';
-    } else if (char === '\n') {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else if (char !== '\r') {
-      field += char;
     }
-  }
 
-  if (field !== '' || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
+    if (field !== '' || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+    }
 
-  return rows;
+    return rows;
 }
 
 function toObjects(rows) {
-  const [header, ...rest] = rows;
-  return rest
-    .filter((row) => row.length === header.length)
-    .map((row) => Object.fromEntries(header.map((key, index) => [key, row[index] ?? ''])));
+    const [header, ...rest] = rows;
+    return rest
+        .filter(row => row.length === header.length)
+        .map(row => Object.fromEntries(header.map((key, index) => [key, row[index] ?? ''])));
 }
 
 async function download(url) {
-  const response = await fetch(url, {
-    headers: { 'User-Agent': 'WarsawOtterGuide/1.0 (airport data generator)' },
-  });
-  if (!response.ok) throw new Error(`Failed to download ${url}: ${response.status}`);
-  return response.text();
+    const response = await fetch(url, {
+        headers: { 'User-Agent': 'WarsawOtterGuide/1.0 (airport data generator)' },
+    });
+    if (!response.ok) throw new Error(`Failed to download ${url}: ${response.status}`);
+    return response.text();
 }
 
 console.log('Downloading OurAirports data…');
 const [airportsCsv, countriesCsv] = await Promise.all([download(AIRPORTS_URL), download(COUNTRIES_URL)]);
 const airports = toObjects(parseCsv(airportsCsv));
-const countries = new Map(
-  toObjects(parseCsv(countriesCsv)).map((country) => [country.code, country.name]),
-);
+const countries = new Map(toObjects(parseCsv(countriesCsv)).map(country => [country.code, country.name]));
 
 const TYPE_PRIORITY = { large_airport: 0, medium_airport: 1, small_airport: 2 };
 const candidates = airports
-  .filter((airport) => {
-    const inEurope = airport.continent === 'EU' || EXTRA_COUNTRIES.has(airport.iso_country);
-    return (
-      inEurope &&
-      airport.scheduled_service === 'yes' &&
-      /^[A-Z]{3}$/.test(airport.iata_code) &&
-      airport.name.trim() !== ''
-    );
-  })
-  .sort((a, b) => (TYPE_PRIORITY[a.type] ?? 9) - (TYPE_PRIORITY[b.type] ?? 9));
+    .filter(airport => {
+        const inEurope = airport.continent === 'EU' || EXTRA_COUNTRIES.has(airport.iso_country);
+        return (
+            inEurope &&
+            airport.scheduled_service === 'yes' &&
+            /^[A-Z]{3}$/.test(airport.iata_code) &&
+            airport.name.trim() !== ''
+        );
+    })
+    .sort((a, b) => (TYPE_PRIORITY[a.type] ?? 9) - (TYPE_PRIORITY[b.type] ?? 9));
 
 const byIata = new Map();
 for (const airport of candidates) {
-  if (byIata.has(airport.iata_code)) continue;
-  const rawCity = (airport.municipality || '').trim();
-  const city = rawCity.replace(/\s*\([^)]*\)\s*$/, '').trim() || airport.name.trim();
-  byIata.set(airport.iata_code, [
-    airport.iata_code,
-    airport.name.trim(),
-    city,
-    countries.get(airport.iso_country) ?? airport.iso_country,
-    airport.type === 'large_airport' ? 1 : 0,
-  ]);
+    if (byIata.has(airport.iata_code)) continue;
+    const rawCity = (airport.municipality || '').trim();
+    const city = rawCity.replace(/\s*\([^)]*\)\s*$/, '').trim() || airport.name.trim();
+    byIata.set(airport.iata_code, [
+        airport.iata_code,
+        airport.name.trim(),
+        city,
+        countries.get(airport.iso_country) ?? airport.iso_country,
+        airport.type === 'large_airport' ? 1 : 0,
+    ]);
 }
 
 const records = [...byIata.values()].sort((a, b) => a[1].localeCompare(b[1], 'en'));
-const lines = records.map((record) => `  ${JSON.stringify(record)},`);
+const lines = records.map(record => `  ${JSON.stringify(record)},`);
 
 const source = `// Generated by scripts/generate-airports.mjs from OurAirports open data (public domain).
 // Source: https://ourairports.com/data/ — scheduled-service European airports with an IATA code,

@@ -1,136 +1,135 @@
 import { describe, expect, it } from 'vitest';
+
 import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
 import { PLACES_BY_ID } from '../data/places';
 import type { ScheduleEntry } from '../types';
-import {
-  entriesForDay,
-  findConflicts,
-  findOverlappingEntryIds,
-  formatTimeRange,
-  getSuggestedTime,
-  isValidTime,
-  minutesToTime,
-  sanitizeFavourites,
-  sanitizeSchedule,
-  sortSchedule,
-  timeToMinutes,
-} from './schedule';
 import { normalizeSearchText } from './format';
+import {
+    entriesForDay,
+    findConflicts,
+    findOverlappingEntryIds,
+    formatTimeRange,
+    getSuggestedTime,
+    isValidTime,
+    minutesToTime,
+    sanitizeFavourites,
+    sanitizeSchedule,
+    sortSchedule,
+    timeToMinutes,
+} from './schedule';
 
 describe('time helpers', () => {
-  it('validates and converts 24-hour times', () => {
-    expect(isValidTime('09:00')).toBe(true);
-    expect(isValidTime('23:59')).toBe(true);
-    expect(isValidTime('24:00')).toBe(false);
-    expect(isValidTime('9:00')).toBe(false);
-    expect(isValidTime('')).toBe(false);
-    expect(timeToMinutes('09:30')).toBe(570);
-    expect(() => timeToMinutes('25:10')).toThrow(RangeError);
-    expect(minutesToTime(0)).toBe('00:00');
-    expect(minutesToTime(570)).toBe('09:30');
-    expect(minutesToTime(1440 + 75)).toBe('01:15');
-    expect(minutesToTime(-30)).toBe('23:30');
-  });
+    it('validates and converts 24-hour times', () => {
+        expect(isValidTime('09:00')).toBe(true);
+        expect(isValidTime('23:59')).toBe(true);
+        expect(isValidTime('24:00')).toBe(false);
+        expect(isValidTime('9:00')).toBe(false);
+        expect(isValidTime('')).toBe(false);
+        expect(timeToMinutes('09:30')).toBe(570);
+        expect(() => timeToMinutes('25:10')).toThrow(RangeError);
+        expect(minutesToTime(0)).toBe('00:00');
+        expect(minutesToTime(570)).toBe('09:30');
+        expect(minutesToTime(1440 + 75)).toBe('01:15');
+        expect(minutesToTime(-30)).toBe('23:30');
+    });
 
-  it('formats ranges and marks ranges that cross midnight', () => {
-    const castle = { id: 'x', placeId: 'royal-castle', day: 1 as const, time: '13:30' };
-    expect(formatTimeRange(castle)).toBe('13:30–15:00');
-    const lateNeon = { id: 'y', placeId: 'neon-museum', day: 2 as const, time: '23:30' };
-    expect(formatTimeRange(lateNeon)).toBe('23:30–00:15 (+1 day)');
-  });
+    it('formats ranges and marks ranges that cross midnight', () => {
+        const castle = { id: 'x', placeId: 'royal-castle', day: 1 as const, time: '13:30' };
+        expect(formatTimeRange(castle)).toBe('13:30–15:00');
+        const lateNeon = { id: 'y', placeId: 'neon-museum', day: 2 as const, time: '23:30' };
+        expect(formatTimeRange(lateNeon)).toBe('23:30–00:15 (+1 day)');
+    });
 });
 
 describe('sorting & conflicts', () => {
-  it('sorts by day, then start time, then id', () => {
-    const entries: ScheduleEntry[] = [
-      { id: 'b', placeId: 'neon-museum', day: 2, time: '10:00' },
-      { id: 'a', placeId: 'blikle', day: 2, time: '10:00' },
-      { id: 'c', placeId: 'walks', day: 1, time: '09:00' },
-    ];
-    expect(sortSchedule(entries).map((entry) => entry.id)).toEqual(['c', 'a', 'b']);
-    expect(entriesForDay(entries, 2).map((entry) => entry.id)).toEqual(['a', 'b']);
-  });
+    it('sorts by day, then start time, then id', () => {
+        const entries: ScheduleEntry[] = [
+            { id: 'b', placeId: 'neon-museum', day: 2, time: '10:00' },
+            { id: 'a', placeId: 'blikle', day: 2, time: '10:00' },
+            { id: 'c', placeId: 'walks', day: 1, time: '09:00' },
+        ];
+        expect(sortSchedule(entries).map(entry => entry.id)).toEqual(['c', 'a', 'b']);
+        expect(entriesForDay(entries, 2).map(entry => entry.id)).toEqual(['a', 'b']);
+    });
 
-  it('detects real overlaps but allows touching time slots', () => {
-    const entries: ScheduleEntry[] = [
-      { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:30' }, // ends 15:00
-      { id: 'museum', placeId: 'museum-of-warsaw', day: 1, time: '15:30' }, // ends 16:45
-    ];
+    it('detects real overlaps but allows touching time slots', () => {
+        const entries: ScheduleEntry[] = [
+            { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:30' }, // ends 15:00
+            { id: 'museum', placeId: 'museum-of-warsaw', day: 1, time: '15:30' }, // ends 16:45
+        ];
 
-    expect(
-      findConflicts(entries, { placeId: 'barbican', day: 1, time: '13:45' }).map((e) => e.id),
-    ).toEqual(['castle']);
-    // 15:00–15:30 slots exactly between the castle (ends 15:00) and museum (starts 15:30).
-    expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:00' })).toEqual([]);
-    expect(
-      findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:15' }).map((e) => e.id),
-    ).toEqual(['museum']);
-    expect(findConflicts(entries, { placeId: 'barbican', day: 2, time: '13:45' })).toEqual([]);
+        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '13:45' }).map(e => e.id)).toEqual([
+            'castle',
+        ]);
+        // 15:00–15:30 slots exactly between the castle (ends 15:00) and museum (starts 15:30).
+        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:00' })).toEqual([]);
+        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:15' }).map(e => e.id)).toEqual([
+            'museum',
+        ]);
+        expect(findConflicts(entries, { placeId: 'barbican', day: 2, time: '13:45' })).toEqual([]);
 
-    // Editing the castle itself should not conflict with its own old slot.
-    expect(
-      findConflicts(entries, { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:45' }),
-    ).toEqual([]);
-  });
+        // Editing the castle itself should not conflict with its own old slot.
+        expect(findConflicts(entries, { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:45' })).toEqual([]);
+    });
 
-  it('finds every entry that overlaps another stop on the same day', () => {
-    const entries: ScheduleEntry[] = [
-      { id: 'lunch', placeId: 'wegetarianski-bar-mleczny', day: 1, time: '12:00' }, // 12:00–12:45
-      { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:30' }, // 13:30–15:00
-      { id: 'museum', placeId: 'museum-of-warsaw', day: 1, time: '14:00' }, // 14:00–15:15
-      { id: 'walks', placeId: 'walks', day: 2, time: '09:00' },
-    ];
-    const overlapping = findOverlappingEntryIds(entries, 1, PLACES_BY_ID);
-    expect([...overlapping].sort()).toEqual(['castle', 'museum']);
-    expect(findOverlappingEntryIds(DEFAULT_SCHEDULE, 1, PLACES_BY_ID).size).toBe(0);
-    expect(findOverlappingEntryIds(DEFAULT_SCHEDULE, 2, PLACES_BY_ID).size).toBe(0);
-  });
+    it('finds every entry that overlaps another stop on the same day', () => {
+        const entries: ScheduleEntry[] = [
+            { id: 'lunch', placeId: 'wegetarianski-bar-mleczny', day: 1, time: '12:00' }, // 12:00–12:45
+            { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:30' }, // 13:30–15:00
+            { id: 'museum', placeId: 'museum-of-warsaw', day: 1, time: '14:00' }, // 14:00–15:15
+            { id: 'walks', placeId: 'walks', day: 2, time: '09:00' },
+        ];
+        const overlapping = findOverlappingEntryIds(entries, 1, PLACES_BY_ID);
+        expect([...overlapping].sort()).toEqual(['castle', 'museum']);
+        expect(findOverlappingEntryIds(DEFAULT_SCHEDULE, 1, PLACES_BY_ID).size).toBe(0);
+        expect(findOverlappingEntryIds(DEFAULT_SCHEDULE, 2, PLACES_BY_ID).size).toBe(0);
+    });
 
-  it('suggests the next slot after the last stop, or 09:00 for an empty day', () => {
-    expect(getSuggestedTime([], 1, PLACES_BY_ID)).toBe('09:00');
-    // Day 1 starter plan ends with the Vistula walk at 19:15 → 19:30.
-    expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID)).toBe('19:30');
-    // Day 2 starter plan ends with Neon Museum at 17:45 → 18:00.
-    expect(getSuggestedTime(DEFAULT_SCHEDULE, 2, PLACES_BY_ID)).toBe('18:00');
-    // Editing the last Day 1 stop ignores its own duration: POLIN ends 17:30 → 17:45.
-    expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID, 'seed-d1-vistula')).toBe('17:45');
-  });
+    it('suggests the next slot after the last stop, or 09:00 for an empty day', () => {
+        expect(getSuggestedTime([], 1, PLACES_BY_ID)).toBe('09:00');
+        // Day 1 starter plan ends with the Vistula walk at 19:15 → 19:30.
+        expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID)).toBe('19:30');
+        // Day 2 starter plan ends with Neon Museum at 17:45 → 18:00.
+        expect(getSuggestedTime(DEFAULT_SCHEDULE, 2, PLACES_BY_ID)).toBe('18:00');
+        // Editing the last Day 1 stop ignores its own duration: POLIN ends 17:30 → 17:45.
+        expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID, 'seed-d1-vistula')).toBe('17:45');
+    });
 });
 
 describe('sanitising stored data', () => {
-  it('keeps valid schedule entries and drops junk or duplicates', () => {
-    const stored = [
-      { id: 'a', placeId: 'walks', day: 1, time: '09:00' },
-      { id: 'a', placeId: 'blikle', day: 2, time: '10:00' }, // duplicate id
-      { id: 'b', placeId: 'walks', day: 2, time: '10:00' }, // duplicate place
-      { id: 'c', placeId: 'not-a-place', day: 1, time: '10:00' },
-      { id: 'd', placeId: 'blikle', day: 3, time: '10:00' },
-      { id: 'e', placeId: 'blikle', day: 2, time: '99:99' },
-      null,
-      'nope',
-      { id: 'f', placeId: 'neon-museum', day: 2, time: '16:45' },
-    ];
-    expect(sanitizeSchedule(stored, PLACES_BY_ID)).toEqual([
-      { id: 'a', placeId: 'walks', day: 1, time: '09:00' },
-      { id: 'f', placeId: 'neon-museum', day: 2, time: '16:45' },
-    ]);
-    expect(sanitizeSchedule([], PLACES_BY_ID)).toEqual([]);
-    expect(sanitizeSchedule({ nope: true }, PLACES_BY_ID)).toBeNull();
-  });
+    it('keeps valid schedule entries and drops junk or duplicates', () => {
+        const stored = [
+            { id: 'a', placeId: 'walks', day: 1, time: '09:00' },
+            { id: 'a', placeId: 'blikle', day: 2, time: '10:00' }, // duplicate id
+            { id: 'b', placeId: 'walks', day: 2, time: '10:00' }, // duplicate place
+            { id: 'c', placeId: 'not-a-place', day: 1, time: '10:00' },
+            { id: 'd', placeId: 'blikle', day: 3, time: '10:00' },
+            { id: 'e', placeId: 'blikle', day: 2, time: '99:99' },
+            null,
+            'nope',
+            { id: 'f', placeId: 'neon-museum', day: 2, time: '16:45' },
+        ];
+        expect(sanitizeSchedule(stored, PLACES_BY_ID)).toEqual([
+            { id: 'a', placeId: 'walks', day: 1, time: '09:00' },
+            { id: 'f', placeId: 'neon-museum', day: 2, time: '16:45' },
+        ]);
+        expect(sanitizeSchedule([], PLACES_BY_ID)).toEqual([]);
+        expect(sanitizeSchedule({ nope: true }, PLACES_BY_ID)).toBeNull();
+    });
 
-  it('keeps only known favourite ids without duplicates', () => {
-    expect(sanitizeFavourites(['walks', 'walks', 'unknown', 42, 'blikle'], PLACES_BY_ID)).toEqual([
-      'walks',
-      'blikle',
-    ]);
-    expect(sanitizeFavourites('walks', PLACES_BY_ID)).toBeNull();
-  });
+    it('keeps only known favourite ids without duplicates', () => {
+        expect(sanitizeFavourites(['walks', 'walks', 'unknown', 42, 'blikle'], PLACES_BY_ID)).toEqual([
+            'walks',
+            'blikle',
+        ]);
+        expect(sanitizeFavourites('walks', PLACES_BY_ID)).toBeNull();
+    });
 });
 
 describe('search normalisation', () => {
-  it('makes Polish diacritics optional', () => {
-    expect(normalizeSearchText('Łazienki Królewskie')).toBe('lazienki krolewskie');
-    expect(normalizeSearchText('pączki')).toBe('paczki');
-    expect(normalizeSearchText('Ząbkowska')).toBe('zabkowska');
-  });
+    it('makes Polish diacritics optional', () => {
+        expect(normalizeSearchText('Łazienki Królewskie')).toBe('lazienki krolewskie');
+        expect(normalizeSearchText('pączki')).toBe('paczki');
+        expect(normalizeSearchText('Ząbkowska')).toBe('zabkowska');
+    });
 });

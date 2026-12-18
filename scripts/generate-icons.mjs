@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+
 import sharp from 'sharp';
 
 const OUT = new URL('../public/', import.meta.url);
@@ -38,11 +39,11 @@ const otterArtwork = `
 `;
 
 function iconSvg({ rounded = true, scale = 1 } = {}) {
-  const bg = rounded
-    ? '<rect width="512" height="512" rx="112" fill="#A33F28" />'
-    : '<rect width="512" height="512" fill="#A33F28" />';
-  const offset = (512 * (1 - scale)) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    const bg = rounded
+        ? '<rect width="512" height="512" rx="112" fill="#A33F28" />'
+        : '<rect width="512" height="512" fill="#A33F28" />';
+    const offset = (512 * (1 - scale)) / 2;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   ${bg}
   ${rounded ? '<circle cx="438" cy="86" r="96" fill="#B85336" opacity="0.7" /><circle cx="64" cy="458" r="118" fill="#8E3521" opacity="0.75" />' : ''}
   <g transform="translate(${offset} ${offset}) scale(${scale})">
@@ -54,29 +55,29 @@ function iconSvg({ rounded = true, scale = 1 } = {}) {
 await mkdir(ICONS, { recursive: true });
 
 const outputs = [
-  { file: new URL('favicon.svg', OUT), svg: iconSvg({ rounded: true }), png: false },
-  { file: new URL('icons/icon-192.png', OUT), svg: iconSvg({ rounded: true }), png: true, size: 192 },
-  { file: new URL('icons/icon-512.png', OUT), svg: iconSvg({ rounded: true }), png: true, size: 512 },
-  {
-    file: new URL('icons/icon-maskable-512.png', OUT),
-    svg: iconSvg({ rounded: false, scale: 0.82 }),
-    png: true,
-    size: 512,
-  },
-  {
-    file: new URL('apple-touch-icon.png', OUT),
-    svg: iconSvg({ rounded: false, scale: 0.9 }),
-    png: true,
-    size: 180,
-  },
+    { file: new URL('favicon.svg', OUT), svg: iconSvg({ rounded: true }), png: false },
+    { file: new URL('icons/icon-192.png', OUT), svg: iconSvg({ rounded: true }), png: true, size: 192 },
+    { file: new URL('icons/icon-512.png', OUT), svg: iconSvg({ rounded: true }), png: true, size: 512 },
+    {
+        file: new URL('icons/icon-maskable-512.png', OUT),
+        svg: iconSvg({ rounded: false, scale: 0.82 }),
+        png: true,
+        size: 512,
+    },
+    {
+        file: new URL('apple-touch-icon.png', OUT),
+        svg: iconSvg({ rounded: false, scale: 0.9 }),
+        png: true,
+        size: 180,
+    },
 ];
 
 for (const { file, svg, png, size } of outputs) {
-  if (!png) {
-    await writeFile(file, svg, 'utf8');
-    continue;
-  }
-  await sharp(Buffer.from(svg)).resize(size, size).png().toFile(file.pathname);
+    if (!png) {
+        await writeFile(file, svg, 'utf8');
+        continue;
+    }
+    await sharp(Buffer.from(svg)).resize(size, size).png().toFile(file.pathname);
 }
 
 console.log('Generated favicon, PWA icons and apple-touch-icon.');
