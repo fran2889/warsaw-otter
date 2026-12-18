@@ -5,7 +5,7 @@ export const CATEGORY_ORDER: Category[] = ['sights', 'museums', 'food', 'outdoor
 export const CATEGORY_LABELS: Record<Category, string> = {
   sights: 'Sights',
   museums: 'Museums',
-  food: 'Cheap eats',
+  food: 'Food & drink',
   outdoors: 'Outdoors',
   offbeat: 'Offbeat',
 };
@@ -66,7 +66,7 @@ export const PLACES: Place[] = [
     summary:
       'The red-brick palace on Castle Square, rebuilt from scratch after WWII and packed with royal apartments, Canaletto paintings and Rembrandt.',
     why: 'Few buildings sum up Warsaw’s stubbornness like this one. The Great Apartment, Throne Room and Canaletto Room are reconstructed in detail, and the views across Castle Square are the classic Old Town postcard.',
-    tip: 'Wednesday is the budget hack: admission is free, last entry is 16:00 and only part of the route is open, so arrive by early afternoon. On other days the 60 zł Royal Route is the shortest complete visit.',
+    tip: 'Wednesday is the day to go if you want free entry: last entry is 16:00 and only part of the route is open, so arrive by early afternoon. On other days the 60 zł Royal Route is the shortest complete visit.',
     address: 'Plac Zamkowy 4, 00-277 Warszawa',
     hours: 'Tue–Sun 10:00–17:00 (last entry 15:30; Wed last entry 16:00) · closed Mon',
     freeDay: 'Wednesday',
@@ -265,8 +265,8 @@ export const PLACES: Place[] = [
     maxCost: 35,
     durationMin: 60,
     summary:
-      'A dependable Old Town spot for boiled and fried pierogi, potato pancakes and a bowl of żurek — quick, filling and kind to your budget.',
-    why: 'Pierogi are Warsaw’s comfort food, and Zapiecek’s Świętojańska branch is steps from the Market Square and Barbican. It is not a secret local haunt, but it is tasty, central and far cheaper than the tourist-menu restaurants around the square.',
+      'A dependable Old Town spot for boiled and fried pierogi, potato pancakes and a bowl of żurek — quick, filling and steps from the Market Square.',
+    why: 'Pierogi are Warsaw’s comfort food, and Zapiecek’s Świętojańska branch puts a warm plate on the table in minutes. It is not a secret local haunt, but it is tasty, central and far more relaxed than the tourist-menu restaurants around the square.',
     tip: 'Arrive before 13:00 or after 20:00 to avoid the queue. Order a mixed plate to share if you want to try several fillings, and check the daily lunch specials on the board.',
     address: 'Świętojańska 13, 00-266 Warszawa',
     hours: 'Daily from 11:00 (usually until late evening)',
@@ -287,7 +287,7 @@ export const PLACES: Place[] = [
     durationMin: 30,
     summary:
       'A Warsaw confectionery institution from 1869, famous for rose-jam pączki and old-fashioned sweets on Nowy Świat.',
-    why: 'A warm pączek from Blikle is a cheap taste of old Warsaw, and the shop’s tiled interior and glass cases feel like a small museum of Polish sweets. It is the perfect mid-walk treat on the Royal Route.',
+    why: 'A warm pączek from Blikle is a classic taste of old Warsaw, and the shop’s tiled interior and glass cases feel like a small museum of Polish sweets. It is the perfect mid-walk treat on the Royal Route.',
     tip: 'Ask for a pączek with róża (rose) filling and eat it while it is warm. Take it to go and walk five minutes toward Łazienki — the bus 116/180 stop is close by.',
     address: 'Nowy Świat 33, 00-029 Warszawa',
     hours: 'Daily roughly 10:00–20:00 (hours can vary on holidays)',
@@ -307,8 +307,8 @@ export const PLACES: Place[] = [
     maxCost: 28,
     durationMin: 45,
     summary:
-      'A classic neon-lit milk bar serving pierogi, żurek, breaded pork and pancakes at old-school prices.',
-    why: 'Milk bars are a Polish institution — canteen-style restaurants that survived communism and still serve filling home-style food cheaply. Prasowy keeps the retro glow and is a favourite with students, taxi drivers and locals.',
+      'A classic neon-lit milk bar serving pierogi, żurek, breaded pork and pancakes in a room that still feels happily stuck in the 1970s.',
+    why: 'Milk bars are a Polish institution — canteen-style restaurants that survived communism and still serve filling home-style food without fuss. Prasowy keeps the retro glow and is a favourite with students, taxi drivers and locals.',
     tip: 'It is a 20-minute walk or short tram ride from the Royal Route, and a good lunch stop if you are heading south. Bring cash as a backup and go hungry — portions are generous.',
     address: 'Marszałkowska 10/16, 00-590 Warszawa',
     hours: 'Daily 08:00–20:00 (per current listings; check on the day)',
@@ -329,7 +329,7 @@ export const PLACES: Place[] = [
     durationMin: 30,
     summary:
       'A red-brick market hall from around 1900 where locals shop for fruit, bread, flowers and deli treats under high iron roofs.',
-    why: 'It is everyday Warsaw rather than tourist Warsaw: stallholders calling out prices, towers of strawberries in summer, smoked cheese and fresh bread. A great cheap picnic-stocking stop on the way to the Old Town.',
+    why: 'It is everyday Warsaw rather than tourist Warsaw: stallholders calling out prices, towers of strawberries in summer, smoked cheese and fresh bread. A great picnic-stocking stop on the way to the Old Town.',
     tip: 'Go in the morning or before 14:00 for the fullest stalls. Sunday is quiet, with many stalls closed. Pick up picnic supplies here before heading to Krasiński Garden or the river.',
     address: 'Plac Mirowski 1, 00-138 Warszawa',
     hours: 'Stalls keep daytime hours, mostly Mon–Sat; Sunday is quiet',

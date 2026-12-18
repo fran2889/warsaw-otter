@@ -97,7 +97,7 @@ export function PlanPage({
         <div className="stat-card">
           <p className="stat-card__label">
             <Wallet size={15} aria-hidden="true" />
-            Entries &amp; cheap eats
+            Food &amp; entries
           </p>
           <p className="stat-card__value">{formatCostRange(summary.minCost, summary.maxCost)}</p>
           <p className="stat-card__hint">per person · excludes transport</p>
@@ -118,7 +118,7 @@ export function PlanPage({
         <div className="stat-card">
           <p className="stat-card__label">
             <Coins size={15} aria-hidden="true" />
-            Always free
+            Free stops
           </p>
           <p className="stat-card__value">{summary.freeAlwaysCount}</p>
           <p className="stat-card__hint">

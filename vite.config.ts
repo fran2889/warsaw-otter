@@ -14,7 +14,7 @@ export default defineConfig({
         name: 'Warsaw Otter — Two Days in Warsaw',
         short_name: 'Warsaw Otter',
         description:
-          'A handpicked two-day guide to Warsaw’s Old Town: free and cheap places, unique local experiences, an editable itinerary, and an offline-ready map.',
+          'A handpicked two-day guide to Warsaw’s Old Town: memorable places, unique local experiences, an editable itinerary, and an offline-ready map.',
         lang: 'en',
         dir: 'ltr',
         start_url: '/',

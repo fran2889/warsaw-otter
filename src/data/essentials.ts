@@ -123,7 +123,7 @@ export const GETTING_AROUND: InfoCard[] = [
     icon: 'bike',
     title: 'Veturilo bikes & scooters',
     points: [
-      'Warsaw’s public bike system, Veturilo, is cheap: the first 20 minutes are free for classic and electric bikes, then 1 zł for 21–60 minutes on a classic bike (6 zł on an e-bike).',
+      'Warsaw’s public bike system, Veturilo, is easy to use: the first 20 minutes are free for classic and electric bikes, then 1 zł for 21–60 minutes on a classic bike (6 zł on an e-bike).',
       'The system usually runs through the warm season, roughly March to November. Rent and return at docking stations via the Veturilo app.',
       'E-scooters are everywhere. Ride them on cycle paths, not pavements, and never after drinking — the same strict rules as driving apply.',
     ],
