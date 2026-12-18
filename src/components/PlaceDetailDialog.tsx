@@ -14,9 +14,15 @@ import {
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { CATEGORY_META } from '../lib/categories';
+import { convertMoneyText } from '../lib/currency';
 import { formatDuration } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import type { Hotel, Place, ScheduleEntry } from '../types';
+import {
+  detectMapPlatform,
+  getPlaceMapLink,
+  getPlaceOpenStreetMapLink,
+} from '../lib/maps';
+import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
 import { Modal } from './Modal';
 
 interface PlaceDetailDialogProps {
@@ -24,6 +30,8 @@ interface PlaceDetailDialogProps {
   isFavourite: boolean;
   scheduleEntry: ScheduleEntry | null;
   hotel: Hotel | null;
+  currency: Currency;
+  exchangeRate: ExchangeRate;
   onClose: () => void;
   onToggleFavourite: (placeId: string) => void;
   onSchedule: (placeId: string) => void;
@@ -35,6 +43,8 @@ export function PlaceDetailDialog({
   isFavourite,
   scheduleEntry,
   hotel,
+  currency,
+  exchangeRate,
   onClose,
   onToggleFavourite,
   onSchedule,
@@ -48,7 +58,8 @@ export function PlaceDetailDialog({
     '--cat-soft': meta.soft,
     '--cat-ink': meta.ink,
   } as CSSProperties;
-  const osmUrl = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=17/${place.lat}/${place.lng}`;
+  const mapLink = getPlaceMapLink(place, detectMapPlatform());
+  const osmLink = getPlaceOpenStreetMapLink(place);
 
   return (
     <Modal open onClose={onClose} labelledBy="place-detail-title" size="wide">
@@ -58,7 +69,9 @@ export function PlaceDetailDialog({
             <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
             {meta.label}
           </span>
-          <span className={`cost-badge cost-badge--${place.costKind}`}>{place.costLabel}</span>
+          <span className={`cost-badge cost-badge--${place.costKind}`}>
+            {convertMoneyText(place.costLabel, currency, exchangeRate)}
+          </span>
         </div>
         <div className="detail-topbar__actions">
           <button
@@ -122,9 +135,7 @@ export function PlaceDetailDialog({
               </li>
             ))}
           </ol>
-          <p className="event-detail__note">
-            One ticket covers the whole day, including the evening Satsang.
-          </p>
+          {place.eventNote ? <p className="event-detail__note">{place.eventNote}</p> : null}
         </section>
       ) : null}
 
@@ -137,7 +148,7 @@ export function PlaceDetailDialog({
         <Lightbulb size={18} aria-hidden="true" />
         <div>
           <strong>{place.category === 'events' ? 'Event tip' : 'Local tip'}</strong>
-          <p>{place.tip}</p>
+          <p>{convertMoneyText(place.tip, currency, exchangeRate)}</p>
         </div>
       </div>
 
@@ -149,7 +160,7 @@ export function PlaceDetailDialog({
               <Ticket size={15} aria-hidden="true" />
               Cost
             </dt>
-            <dd>{place.priceNote}</dd>
+            <dd>{convertMoneyText(place.priceNote, currency, exchangeRate)}</dd>
           </div>
           <div className="detail-fact">
             <dt>
@@ -165,10 +176,26 @@ export function PlaceDetailDialog({
             </dt>
             <dd>
               {place.address}
-              <a className="text-link text-link--small" href={osmUrl} target="_blank" rel="noreferrer noopener">
-                Open in OpenStreetMap
-                <ExternalLink size={13} aria-hidden="true" />
-              </a>
+              <div className="detail-fact__links">
+                <a
+                  className="text-link text-link--small"
+                  href={mapLink.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {mapLink.label}
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+                <a
+                  className="text-link text-link--small"
+                  href={osmLink.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {osmLink.label}
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </div>
             </dd>
           </div>
           {place.website ? (

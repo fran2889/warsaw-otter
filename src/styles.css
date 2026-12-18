@@ -401,6 +401,51 @@ ol {
   border: 1px solid var(--ink);
 }
 
+.site-header__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.currency-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--warm-white, #fbf6ec);
+}
+
+.currency-toggle__option {
+  min-width: 38px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.currency-toggle__option:hover {
+  color: var(--ink);
+}
+
+.currency-toggle__option.is-active {
+  background: var(--ink);
+  color: var(--warm-white, #fbf6ec);
+}
+
+.currency-toggle__option:focus-visible {
+  outline: 2px solid var(--terracotta, #a33f28);
+  outline-offset: 2px;
+}
+
 .mobile-nav {
   display: none;
 }
@@ -3613,6 +3658,17 @@ ol {
   overflow-wrap: anywhere;
 }
 
+.detail-fact__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.detail-fact__links .text-link--small {
+  margin-left: 0;
+}
+
 .detail-fact__note {
   display: block;
   margin-top: 0.25rem;
@@ -4856,13 +4912,36 @@ ol {
 
 @media (max-width: 420px) {
   .brand__mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
   }
 
   .status-chip__extra {
     display: none;
+  }
+
+  /* Icon-only offline chip on narrow screens — label stays available to AT. */
+  .status-chip > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .site-header__tools {
+    gap: 0.4rem;
+  }
+
+  .currency-toggle__option {
+    min-width: 30px;
+    padding: 5px 6px;
+  }
+
+  .site-header__inner {
+    padding-inline: 0.65rem;
   }
 
   .status-chip--offline {

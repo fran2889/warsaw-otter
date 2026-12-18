@@ -1,6 +1,7 @@
 import { CalendarDays, Compass, Info, Luggage, Map as MapIcon, WifiOff } from 'lucide-react';
 import type { MouseEvent } from 'react';
-import type { TabId } from '../types';
+import { formatExchangeRateDescription } from '../lib/currency';
+import type { Currency, ExchangeRate, TabId } from '../types';
 
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -9,7 +10,15 @@ interface AppHeaderProps {
   navigate: (tab: TabId) => void;
   plannedCount: number;
   online: boolean;
+  currency: Currency;
+  exchangeRate: ExchangeRate;
+  onCurrencyChange: (currency: Currency) => void;
 }
+
+const CURRENCY_OPTIONS: Array<{ id: Currency; label: string; ariaLabel: string }> = [
+  { id: 'PLN', label: 'zł', ariaLabel: 'Show prices in Polish złoty' },
+  { id: 'EUR', label: '€', ariaLabel: 'Show prices in euros' },
+];
 
 const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof Compass }> = [
   { id: 'explore', label: 'Explore', icon: Compass },
@@ -19,7 +28,15 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof Compass }> = [
   { id: 'essentials', label: 'Essentials', icon: Info },
 ];
 
-export function AppHeader({ tab, navigate, plannedCount, online }: AppHeaderProps) {
+export function AppHeader({
+  tab,
+  navigate,
+  plannedCount,
+  online,
+  currency,
+  exchangeRate,
+  onCurrencyChange,
+}: AppHeaderProps) {
   const handleNav = (event: MouseEvent<HTMLAnchorElement>, target: TabId) => {
     event.preventDefault();
     navigate(target);
@@ -48,38 +65,60 @@ export function AppHeader({ tab, navigate, plannedCount, online }: AppHeaderProp
             </span>
           </a>
 
-          <nav className="primary-nav" aria-label="Primary">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <a
-                  key={item.id}
-                  className={`nav-link${active ? ' is-active' : ''}`}
-                  href={`#${item.id}`}
-                  onClick={(event) => handleNav(event, item.id)}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <Icon size={17} strokeWidth={2} aria-hidden="true" />
-                  <span>{item.label}</span>
-                  {item.id === 'plan' ? (
-                    <span className="nav-link__count" aria-label={`${plannedCount} stops planned`}>
-                      {plannedCount}
-                    </span>
-                  ) : null}
-                </a>
-              );
-            })}
-          </nav>
+          <div className="site-header__tools">
+            <nav className="primary-nav" aria-label="Primary">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    className={`nav-link${active ? ' is-active' : ''}`}
+                    href={`#${item.id}`}
+                    onClick={(event) => handleNav(event, item.id)}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon size={17} strokeWidth={2} aria-hidden="true" />
+                    <span>{item.label}</span>
+                    {item.id === 'plan' ? (
+                      <span className="nav-link__count" aria-label={`${plannedCount} stops planned`}>
+                        {plannedCount}
+                      </span>
+                    ) : null}
+                  </a>
+                );
+              })}
+            </nav>
 
-          {!online ? (
-            <span className="status-chip status-chip--offline" role="status">
-              <WifiOff size={14} aria-hidden="true" />
-              <span>
-                Offline<span className="status-chip__extra"> · saved</span>
+            <div
+              className="currency-toggle"
+              role="group"
+              aria-label="Display currency"
+              title={formatExchangeRateDescription(exchangeRate)}
+            >
+              {CURRENCY_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`currency-toggle__option${currency === option.id ? ' is-active' : ''}`}
+                  aria-pressed={currency === option.id}
+                  aria-label={option.ariaLabel}
+                  onClick={() => onCurrencyChange(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+
+            {!online ? (
+              <span className="status-chip status-chip--offline" role="status">
+                <WifiOff size={14} aria-hidden="true" />
+                <span>
+                  Offline<span className="status-chip__extra"> · saved</span>
+                </span>
               </span>
-            </span>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </header>
 

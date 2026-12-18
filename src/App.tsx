@@ -27,6 +27,13 @@ import {
   sortFlights,
   type FlightDraft,
 } from './lib/flights';
+import {
+  DEFAULT_EXCHANGE_RATE,
+  fetchLatestExchangeRate,
+  isExchangeRateStale,
+  sanitizeCurrencyPref,
+  sanitizeExchangeRate,
+} from './lib/currency';
 import { reverseGeocode } from './lib/geocoding';
 import { registerServiceWorker } from './lib/pwa';
 import {
@@ -41,7 +48,9 @@ import { ExplorePage } from './pages/ExplorePage';
 import { PlanPage } from './pages/PlanPage';
 import { TripPage } from './pages/TripPage';
 import type {
+  Currency,
   DayId,
+  ExchangeRate,
   ExploreFilters,
   Flight,
   FlightDirection,
@@ -87,6 +96,16 @@ export default function App() {
     [],
     sanitizeFlights,
   );
+  const [currency, setCurrency] = usePersistentState<Currency>(
+    STORAGE_KEYS.currency,
+    'PLN',
+    sanitizeCurrencyPref,
+  );
+  const [exchangeRate, setExchangeRate] = usePersistentState<ExchangeRate>(
+    STORAGE_KEYS.exchangeRate,
+    DEFAULT_EXCHANGE_RATE,
+    sanitizeExchangeRate,
+  );
   const [filters, setFilters] = useState<ExploreFilters>(INITIAL_FILTERS);
 
   const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
@@ -121,6 +140,24 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [tab]);
+
+  // Refresh the single stored EUR→PLN rate at most once per calendar day,
+  // and only when euro display is actually selected. A failed refresh
+  // (offline) silently keeps the last stored rate.
+  useEffect(() => {
+    if (currency !== 'EUR' || !isExchangeRateStale(exchangeRate)) return;
+    let cancelled = false;
+    fetchLatestExchangeRate()
+      .then((latest) => {
+        if (!cancelled && latest) setExchangeRate(latest);
+      })
+      .catch(() => {
+        // fetchLatestExchangeRate already swallows source failures.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currency, exchangeRate, setExchangeRate]);
 
   const openHotelDialog = useCallback(() => setHotelDialogOpen(true), []);
   const closeHotelDialog = useCallback(() => setHotelDialogOpen(false), []);
@@ -367,6 +404,8 @@ export default function App() {
           favourites={favourites}
           schedule={schedule}
           hotel={hotel}
+          currency={currency}
+          exchangeRate={exchangeRate}
           pickMode={pickHotelMode}
           pinning={pinningHotel}
           initialPlaceId={mapFocusId}
@@ -398,6 +437,8 @@ export default function App() {
       <PlanPage
         schedule={schedule}
         hotel={hotel}
+        currency={currency}
+        exchangeRate={exchangeRate}
         onOpenSchedule={openSchedule}
         onRemoveEntry={removeEntry}
         onResetPlan={resetPlan}
@@ -406,13 +447,15 @@ export default function App() {
       />
     );
   } else if (tab === 'essentials') {
-    page = <EssentialsPage />;
+    page = <EssentialsPage currency={currency} exchangeRate={exchangeRate} />;
   } else {
     page = (
       <ExplorePage
         favourites={favourites}
         schedule={schedule}
         hotel={hotel}
+        currency={currency}
+        exchangeRate={exchangeRate}
         filters={filters}
         onFiltersChange={setFilters}
         onToggleFavourite={toggleFavourite}
@@ -429,7 +472,15 @@ export default function App() {
         Skip to main content
       </a>
 
-      <AppHeader tab={tab as TabId} navigate={navigate} plannedCount={schedule.length} online={online} />
+      <AppHeader
+        tab={tab as TabId}
+        navigate={navigate}
+        plannedCount={schedule.length}
+        online={online}
+        currency={currency}
+        exchangeRate={exchangeRate}
+        onCurrencyChange={setCurrency}
+      />
 
       <main id="main-content" className="site-main" tabIndex={-1}>
         {page}
@@ -457,6 +508,8 @@ export default function App() {
           isFavourite={favourites.includes(detailPlace.id)}
           scheduleEntry={schedule.find((entry) => entry.placeId === detailPlace.id) ?? null}
           hotel={hotel}
+          currency={currency}
+          exchangeRate={exchangeRate}
           onClose={closeDetails}
           onToggleFavourite={toggleFavourite}
           onSchedule={openSchedule}
@@ -470,6 +523,8 @@ export default function App() {
           place={scheduleTarget}
           existingEntry={scheduleTargetEntry}
           allEntries={schedule}
+          currency={currency}
+          exchangeRate={exchangeRate}
           onClose={() => setScheduleTargetId(null)}
           onSave={(day, time) => saveSchedule(scheduleTarget.id, day, time)}
           onRemove={() => {

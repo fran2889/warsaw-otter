@@ -101,6 +101,26 @@ export default defineConfig(({ mode }) => {
               urlPattern: /^https:\/\/nominatim\.openstreetmap\.org\/.*/i,
               handler: 'NetworkOnly',
             },
+            {
+              // Daily EUR→PLN reference rate (NBP, ECB via Frankfurter).
+              // NetworkFirst with a week-long fallback cache: the app also
+              // persists the last rate in localStorage, so euro display
+              // keeps working offline.
+              urlPattern:
+                /^https:\/\/(api\.nbp\.pl|api\.frankfurter\.dev)\/.*/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'exchange-rates',
+                networkTimeoutSeconds: 5,
+                expiration: {
+                  maxEntries: 4,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
           ],
         },
         devOptions: {

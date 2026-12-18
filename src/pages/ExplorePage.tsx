@@ -17,14 +17,25 @@ import { PlaceCard } from '../components/PlaceCard';
 import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
 import { CATEGORY_LABELS, DAY_META, PLACES } from '../data/places';
 import { CATEGORY_LIST } from '../lib/categories';
+import { convertMoneyText } from '../lib/currency';
 import { normalizeSearchText, pluralize } from '../lib/format';
 import { summarizePlan } from '../lib/itinerary';
-import type { Category, ExploreFilters, Hotel, ScheduleEntry, TabId } from '../types';
+import type {
+  Category,
+  Currency,
+  ExchangeRate,
+  ExploreFilters,
+  Hotel,
+  ScheduleEntry,
+  TabId,
+} from '../types';
 
 interface ExplorePageProps {
   favourites: string[];
   schedule: ScheduleEntry[];
   hotel: Hotel | null;
+  currency: Currency;
+  exchangeRate: ExchangeRate;
   filters: ExploreFilters;
   onFiltersChange: (next: ExploreFilters) => void;
   onToggleFavourite: (placeId: string) => void;
@@ -42,6 +53,8 @@ export function ExplorePage({
   favourites,
   schedule,
   hotel,
+  currency,
+  exchangeRate,
   filters,
   onFiltersChange,
   onToggleFavourite,
@@ -76,13 +89,14 @@ export function ExplorePage({
             place.eventSchedule?.map((slot) => `${slot.time} ${slot.label}`).join(' ') ?? '',
             CATEGORY_LABELS[place.category],
             place.costLabel,
+            convertMoneyText(place.costLabel, currency, exchangeRate),
           ].join(' '),
         );
         if (!haystack.includes(query)) return false;
       }
       return true;
     });
-  }, [filters, favouriteSet]);
+  }, [filters, favouriteSet, currency, exchangeRate]);
 
   const activeFilterCount =
     (filters.category !== 'all' ? 1 : 0) +
@@ -312,6 +326,8 @@ export function ExplorePage({
                 isFavourite={favouriteSet.has(place.id)}
                 scheduleEntry={scheduleByPlace.get(place.id)}
                 hotel={hotel}
+                currency={currency}
+                exchangeRate={exchangeRate}
                 onToggleFavourite={onToggleFavourite}
                 onSchedule={onSchedule}
                 onOpenDetails={onOpenDetails}
