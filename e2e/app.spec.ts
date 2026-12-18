@@ -74,28 +74,28 @@ async function mockNominatim(page: Page) {
 test('explore: filters, Polish-friendly search and persistent favourites', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
-  await expect(page.locator('.place-card')).toHaveCount(38);
+  await expect(page.locator('.place-card')).toHaveCount(39);
 
-  // Free-entry filter: 19 of the 38 places have a 0 zł minimum.
+  // Free-entry filter: 20 of the 39 places have a 0 zł minimum.
   await page.getByRole('button', { name: 'Free entry' }).click();
   await expect(page.getByRole('button', { name: 'Free entry' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.place-card')).toHaveCount(19);
-  await expect(page.locator('.filter-count')).toContainText('Showing 19 of 38 places');
+  await expect(page.locator('.place-card')).toHaveCount(20);
+  await expect(page.locator('.filter-count')).toContainText('Showing 20 of 39 places');
   await page.getByRole('button', { name: 'Free entry' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(38);
+  await expect(page.locator('.place-card')).toHaveCount(39);
 
   // Category filter.
   await page.locator('.filter-chips').getByRole('button', { name: /^Sights/ }).click();
   await expect(page.locator('.place-card')).toHaveCount(8);
   await page.locator('.filter-chips').getByRole('button', { name: /^All/ }).click();
-  await expect(page.locator('.place-card')).toHaveCount(38);
+  await expect(page.locator('.place-card')).toHaveCount(39);
 
   // Diacritic-insensitive search: "paczki" should find "Blikle pączki".
   await page.getByLabel('Search places').fill('paczki');
   await expect(page.locator('.place-card')).toHaveCount(1);
   await expect(card(page, 'Blikle pączki')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(38);
+  await expect(page.locator('.place-card')).toHaveCount(39);
 
   // Favourite the Royal Castle, then jump to the favourites view from the toast.
   const royalCastle = card(page, 'Royal Castle');
@@ -125,7 +125,7 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
   await card(page, 'Royal Castle').getByRole('button', { name: 'Remove Royal Castle from favourites' }).click();
   await expect(page.locator('.empty-state')).toContainText('No favourites saved yet');
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(38);
+  await expect(page.locator('.place-card')).toHaveCount(39);
 });
 
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
@@ -494,7 +494,7 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
   await page.goto('/#map');
   await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
-  await expect(page.locator('.map-list-item')).toHaveCount(38);
+  await expect(page.locator('.map-list-item')).toHaveCount(39);
   await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
 
   // Selecting from the list zooms in and reveals the individual selected pin.
@@ -507,16 +507,16 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
   const detailDialog = page.getByRole('dialog', { name: 'Royal Castle' });
   await expect(detailDialog).toBeVisible();
   await expect(detailDialog).toContainText('Wednesdays are free');
-  await expect(detailDialog.locator('.detail-fact__links a')).toHaveCount(2);
+  await expect(detailDialog.locator('.detail-fact__links a')).toHaveCount(1);
   await expect(
     detailDialog.getByRole('link', { name: 'Open in Google Maps' }),
   ).toHaveAttribute(
     'href',
-    'https://www.google.com/maps/search/?api=1&query=52.2479,21.01528',
+    'https://www.google.com/maps/search/?api=1&query=Royal%20Castle%2C%20Plac%20Zamkowy%204%2C%2000-277%20Warszawa',
   );
   await expect(
     detailDialog.getByRole('link', { name: 'Open in OpenStreetMap' }),
-  ).toHaveAttribute('href', /openstreetmap\.org/);
+  ).toHaveCount(0);
   await detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 13:30/ }).click();
   await expect(detailDialog).toBeHidden();
 
@@ -536,14 +536,14 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
   await toolbar.getByRole('button', { name: /^Favourites/ }).click();
   await expect(page.locator('.map-list-empty')).toContainText('No places match these filters.');
   await page.locator('.map-list-empty').getByRole('button', { name: 'Clear map filters' }).click();
-  await expect(page.locator('.map-list-item')).toHaveCount(38);
+  await expect(page.locator('.map-list-item')).toHaveCount(39);
 
   // "Fit all places" and "Back to all places" smoke checks.
   await page.getByRole('button', { name: 'Fit all visible places on the map' }).click();
   await page.locator('.map-list-item').filter({ hasText: 'Fotoplastikon Warszawski' }).click();
   await expect(page.locator('.map-selected__title')).toHaveText('Fotoplastikon Warszawski');
   await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
-  await expect(page.locator('.map-list-item')).toHaveCount(38);
+  await expect(page.locator('.map-list-item')).toHaveCount(39);
 });
 
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
@@ -572,7 +572,7 @@ test('essentials: transit, tickets, free days, phrases and sources', async ({ pa
 
   await expect(page.locator('.phrase-card')).toHaveCount(8);
   await expect(page.locator('.phrase-grid')).toContainText('Dzień dobry');
-  await expect(page.locator('.sources-list a')).toHaveCount(20);
+  await expect(page.locator('.sources-list a')).toHaveCount(21);
   await expect(page.locator('.sources-note')).toContainText('17–18 December 2026');
 
   // In-page jump button moves focus to the target heading.
@@ -678,7 +678,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
 
   // Events category filter.
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.place-card')).toHaveCount(38);
+  await expect(page.locator('.place-card')).toHaveCount(39);
   await page.locator('.filter-chips').getByRole('button', { name: /^Events/ }).click();
   await expect(page.locator('.place-card')).toHaveCount(4);
 
@@ -864,7 +864,7 @@ test.describe('PWA', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
     await expect(page.locator('.status-chip--offline')).toContainText('Offline');
-    await expect(page.locator('.place-card')).toHaveCount(38);
+    await expect(page.locator('.place-card')).toHaveCount(39);
     await expect(
       page.getByRole('button', { name: 'Remove Royal Castle from favourites' }),
     ).toHaveAttribute('aria-pressed', 'true');

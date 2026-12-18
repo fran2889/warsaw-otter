@@ -85,8 +85,9 @@ export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
   },
   {
     when: 'Pay what you wish',
-    what: 'Walkative walking tour',
-    detail: 'Tip-based, about 2.5 hours. Book online in advance; bring cash for the tip if you can.',
+    what: 'Walkative & Orange Umbrella walking tours',
+    detail:
+      'Tip-based: Walkative’s Historic Centre tour is about 2.5 hours; Orange Umbrella’s Old Town tour is 2 hours. Book online in advance; bring cash for the tip or check that your guide takes card.',
   },
 ];
 
@@ -276,6 +277,7 @@ export const SOURCES = [
   { label: 'Highline Warsaw — tickets & opening hours', url: 'https://highlinewarsaw.com/en/tickets/' },
   { label: 'OurAirports — open airport data', url: 'https://ourairports.com/data/' },
   { label: 'Walkative — Historic Centre walking tour', url: 'https://walkative.eu/warsaw/warsaw-historic-centre/' },
+  { label: 'Orange Umbrella — Old Town walking tour', url: 'https://orangeumbrella.pl/old-town/' },
   { label: 'Go To Warsaw — getting around Warsaw', url: 'https://go2warsaw.pl/en/getting-around-warsaw/' },
   { label: 'Go To Warsaw — getting to Warsaw', url: 'https://go2warsaw.pl/en/getting-to-warsaw/' },
   { label: 'Go To Warsaw — good to know', url: 'https://go2warsaw.pl/en/good-to-know/' },

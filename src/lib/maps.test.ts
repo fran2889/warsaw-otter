@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { detectMapPlatform, getPlaceMapLink } from './maps';
 
-const PLACE = { name: 'Royal Castle', lat: 52.2479, lng: 21.01528 };
+const PLACE = {
+  name: 'Royal Castle',
+  address: 'Plac Zamkowy 4, 00-277 Warszawa',
+  lat: 52.2479,
+  lng: 21.01528,
+};
 
 describe('detectMapPlatform', () => {
   it('detects iPhone and iPad user agents as iOS', () => {
@@ -51,21 +56,34 @@ describe('getPlaceMapLink', () => {
   it('uses Google Maps on desktop', () => {
     expect(getPlaceMapLink(PLACE, 'desktop')).toEqual({
       label: 'Open in Google Maps',
-      url: 'https://www.google.com/maps/search/?api=1&query=52.2479,21.01528',
+      url: 'https://www.google.com/maps/search/?api=1&query=Royal%20Castle%2C%20Plac%20Zamkowy%204%2C%2000-277%20Warszawa',
     });
   });
 
   it('uses Apple Maps on iOS', () => {
     expect(getPlaceMapLink(PLACE, 'ios')).toEqual({
       label: 'Open in Apple Maps',
-      url: 'https://maps.apple.com/?ll=52.2479,21.01528&q=Royal%20Castle',
+      url: 'https://maps.apple.com/?q=Royal%20Castle%2C%20Plac%20Zamkowy%204%2C%2000-277%20Warszawa',
     });
   });
 
   it('uses the default maps app via geo: on Android', () => {
     expect(getPlaceMapLink(PLACE, 'android')).toEqual({
       label: 'Open in Maps',
-      url: 'geo:52.2479,21.01528?q=52.2479,21.01528(Royal%20Castle)',
+      url: 'geo:0,0?q=Royal%20Castle%2C%20Plac%20Zamkowy%204%2C%2000-277%20Warszawa',
     });
+  });
+
+  it('uses mapQuery when provided', () => {
+    const place = { ...PLACE, mapQuery: 'Old Town Market Square, Warsaw' };
+    expect(getPlaceMapLink(place, 'desktop').url).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Old%20Town%20Market%20Square%2C%20Warsaw',
+    );
+    expect(getPlaceMapLink(place, 'ios').url).toBe(
+      'https://maps.apple.com/?q=Old%20Town%20Market%20Square%2C%20Warsaw',
+    );
+    expect(getPlaceMapLink(place, 'android').url).toBe(
+      'geo:0,0?q=Old%20Town%20Market%20Square%2C%20Warsaw',
+    );
   });
 });
