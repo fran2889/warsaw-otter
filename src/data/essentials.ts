@@ -1,39 +1,41 @@
 export interface TicketRow {
   ticket: string;
-  price: string;
-  reduced: string;
+  /** Standard fare in PLN — the single canonical amount converted for EUR display. */
+  pricePln: number;
+  /** Reduced fare in PLN. */
+  reducedPln: number;
   note: string;
 }
 
 export const TICKETS: TicketRow[] = [
   {
     ticket: '75-minute ticket · Zone 1',
-    price: '4.40 zł',
-    reduced: '2.20 zł',
+    pricePln: 4.4,
+    reducedPln: 2.2,
     note: 'A single journey across the city with changes inside 75 minutes. Great for one tram or bus hop.',
   },
   {
     ticket: '24-hour ticket · Zone 1',
-    price: '15.00 zł',
-    reduced: '7.50 zł',
+    pricePln: 15,
+    reducedPln: 7.5,
     note: 'Unlimited travel from the moment you validate it. The sweet spot for a transit-heavy day.',
   },
   {
     ticket: '72-hour ticket · Zone 1',
-    price: '36.00 zł',
-    reduced: '18.00 zł',
+    pricePln: 36,
+    reducedPln: 18,
     note: 'Unlimited travel for three days from validation — cheaper than three 24-hour tickets.',
   },
   {
     ticket: 'Weekend ticket · Zones 1+2',
-    price: '24.00 zł',
-    reduced: '12.00 zł',
+    pricePln: 24,
+    reducedPln: 12,
     note: 'Unlimited travel from Friday 19:00 to Monday 08:00 across both zones.',
   },
   {
     ticket: '24-hour ticket · Zones 1+2',
-    price: '26.00 zł',
-    reduced: '13.00 zł',
+    pricePln: 26,
+    reducedPln: 13,
     note: 'Only needed if you leave the city boundary; Zone 1 covers all the sights in this guide.',
   },
 ];
@@ -279,4 +281,5 @@ export const SOURCES = [
   { label: 'Go To Warsaw — good to know', url: 'https://go2warsaw.pl/en/good-to-know/' },
   { label: 'Go To Warsaw — Veturilo public bikes', url: 'https://go2warsaw.pl/en/warsaw-public-bike-veturilo/' },
   { label: 'Go To Warsaw — tourist information', url: 'https://go2warsaw.pl/en/warsaw-tourist-information/' },
+  { label: 'National Bank of Poland — EUR exchange rate (Table A)', url: 'https://api.nbp.pl/api/exchangerates/rates/A/EUR/today/' },
 ];

@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarCheck, CalendarDays, Clock, MapPin, Trash2, X } 
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { DAY_META, PLACES_BY_ID } from '../data/places';
 import { CATEGORY_META } from '../lib/categories';
+import { convertMoneyText } from '../lib/currency';
 import { formatDuration } from '../lib/format';
 import {
   findConflicts,
@@ -9,13 +10,15 @@ import {
   getSuggestedTime,
   isValidTime,
 } from '../lib/schedule';
-import type { DayId, Place, ScheduleEntry } from '../types';
+import type { Currency, DayId, ExchangeRate, Place, ScheduleEntry } from '../types';
 import { Modal } from './Modal';
 
 interface ScheduleDialogProps {
   place: Place;
   existingEntry: ScheduleEntry | null;
   allEntries: ScheduleEntry[];
+  currency: Currency;
+  exchangeRate: ExchangeRate;
   onClose: () => void;
   onSave: (day: DayId, time: string) => void;
   onRemove: () => void;
@@ -31,6 +34,8 @@ export function ScheduleDialog({
   place,
   existingEntry,
   allEntries,
+  currency,
+  exchangeRate,
   onClose,
   onSave,
   onRemove,
@@ -125,7 +130,7 @@ export function ScheduleDialog({
               {formatDuration(place.durationMin)}
             </span>
           )}
-          <span>{place.costLabel}</span>
+          <span>{convertMoneyText(place.costLabel, currency, exchangeRate)}</span>
         </p>
       </div>
 

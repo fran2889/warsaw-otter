@@ -11,15 +11,18 @@ import {
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { CATEGORY_META } from '../lib/categories';
+import { convertMoneyText } from '../lib/currency';
 import { formatDuration } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import type { Hotel, Place, ScheduleEntry } from '../types';
+import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
 
 interface PlaceCardProps {
   place: Place;
   isFavourite: boolean;
   scheduleEntry?: ScheduleEntry;
   hotel: Hotel | null;
+  currency: Currency;
+  exchangeRate: ExchangeRate;
   onToggleFavourite: (placeId: string) => void;
   onSchedule: (placeId: string) => void;
   onOpenDetails: (placeId: string) => void;
@@ -30,6 +33,8 @@ export function PlaceCard({
   isFavourite,
   scheduleEntry,
   hotel,
+  currency,
+  exchangeRate,
   onToggleFavourite,
   onSchedule,
   onOpenDetails,
@@ -65,7 +70,9 @@ export function PlaceCard({
           <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
           {meta.label}
         </span>
-        <span className={`cost-badge cost-badge--${place.costKind}`}>{place.costLabel}</span>
+        <span className={`cost-badge cost-badge--${place.costKind}`}>
+          {convertMoneyText(place.costLabel, currency, exchangeRate)}
+        </span>
       </div>
 
       <h3 className="place-card__title">

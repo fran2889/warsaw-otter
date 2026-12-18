@@ -14,11 +14,12 @@ import {
 import type { CSSProperties } from 'react';
 import { DAY_META } from '../data/places';
 import { CATEGORY_META } from '../lib/categories';
-import { formatCostRange, formatDuration, pluralize } from '../lib/format';
+import { convertMoneyText, formatCostRange } from '../lib/currency';
+import { formatDuration, pluralize } from '../lib/format';
 import { formatKm } from '../lib/geo';
 import type { DaySummary } from '../lib/itinerary';
 import { entryEndMinutes, formatTimeRange, minutesToTime } from '../lib/schedule';
-import type { DayId, Hotel, Place, ScheduleEntry } from '../types';
+import type { Currency, DayId, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
 
 interface DayPlanColumnProps {
   day: DayId;
@@ -26,6 +27,8 @@ interface DayPlanColumnProps {
   entries: ScheduleEntry[];
   placesById: Record<string, Place>;
   hotel: Hotel | null;
+  currency: Currency;
+  exchangeRate: ExchangeRate;
   overlapIds: Set<string>;
   onOpenSchedule: (placeId: string) => void;
   onRemoveEntry: (entryId: string) => void;
@@ -39,6 +42,8 @@ export function DayPlanColumn({
   entries,
   placesById,
   hotel,
+  currency,
+  exchangeRate,
   overlapIds,
   onOpenSchedule,
   onRemoveEntry,
@@ -63,7 +68,7 @@ export function DayPlanColumn({
           </li>
           <li>
             <Wallet size={15} aria-hidden="true" />
-            {formatCostRange(summary.minCost, summary.maxCost)}
+            {formatCostRange(summary.minCost, summary.maxCost, currency, exchangeRate)}
           </li>
           {summary.stopCount > 0 ? (
             <li>
@@ -192,7 +197,7 @@ export function DayPlanColumn({
                       </span>
                       <span className="timeline__meta-item">{formatTimeRange(entry, place)}</span>
                       <span className={`cost-badge cost-badge--${place.costKind} cost-badge--small`}>
-                        {place.costLabel}
+                        {convertMoneyText(place.costLabel, currency, exchangeRate)}
                       </span>
                     </p>
 

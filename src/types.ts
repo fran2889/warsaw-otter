@@ -8,6 +8,24 @@ export type DayId = 1 | 2;
 
 export type FlightDirection = 'incoming' | 'outgoing';
 
+/** Display currency for prices. Canonical amounts in the data stay PLN. */
+export type Currency = 'PLN' | 'EUR';
+
+/**
+ * The single stored EUR→PLN rate used to convert PLN amounts for display.
+ * Amounts are never duplicated per place — only this rate is persisted.
+ */
+export interface ExchangeRate {
+  /** Polish złoty per €1, e.g. 4.447 means €1 = 4.4470 zł. */
+  plnPerEur: number;
+  /** Effective date of the rate, YYYY-MM-DD (publisher's business day). */
+  date: string;
+  /** Human-readable source, e.g. "National Bank of Poland". */
+  source: string;
+  /** ISO timestamp of when this rate was fetched, for the daily refresh check. */
+  fetchedAt: string;
+}
+
 export type WarsawAirportCode = 'WAW' | 'WMI';
 
 export interface Flight {
@@ -38,7 +56,11 @@ export interface Place {
   costLabel: string;
   /** Full, plain-language price explanation. */
   priceNote: string;
-  /** Minimum realistic spend per person in PLN (0 when free or free on some days). */
+  /**
+   * Minimum realistic spend per person in PLN (0 when free or free on some days).
+   * PLN is the single canonical currency — EUR display converts from these
+   * numbers with the stored exchange rate, so amounts are never duplicated.
+   */
   minCost: number;
   /** Typical upper-end spend per person in PLN (0 for always-free places). */
   maxCost: number;
@@ -56,6 +78,8 @@ export interface Place {
     time: string;
     label: string;
   }>;
+  /** Extra practical note shown under an event schedule, e.g. ticket coverage or doors. */
+  eventNote?: string;
   /** Preferred start time when adding to the plan (defaults to the next free slot). */
   suggestedTime?: string;
   lat: number;

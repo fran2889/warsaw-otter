@@ -2,15 +2,16 @@
 
 A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique local experiences, an editable itinerary, and the practical bits that make a short trip easy.
 
-> **30 handpicked places · 2 flexible days · 6 sides of the city**
+> **38 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 30 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`).
-- **Events** — dated events appear as their own category with their fixed date, timed programme and venue. The current listing is **Gurudev’s Masterclass: The Power of Inner Peace** at the Sheraton Grand Warsaw on Wednesday 6 January 2027; adding it to the plan pre-fills the 11:00 start and keeps the fixed date visible on the timeline.
+- **Explore** — a curated shortlist of 38 places across Sights, Museums, Events, Food & drink, Outdoors and Offbeat. Filter by category, free entry or favourites, and search without worrying about Polish diacritics (`paczki` finds `pączki`). Each place detail links to its official page where one exists and to a navigation link: Google Maps on desktop, Apple Maps on iOS and the phone’s default maps app (`geo:`) on Android, plus OpenStreetMap.
+- **Events** — dated events appear as their own category with their fixed date, timed programme and venue. The listings are **Gurudev’s Masterclass** (6 Jan 2027, Sheraton Grand Warsaw), **Warszawska Orkiestra Sentymentalna’s New Year’s Concert** (4 Jan, Teatr Roma), **Męskie Brzmienia** (5 Jan, Teatr Roma) and **Orszak Trzech Króli** (6 Jan, 12:00 from the Copernicus Monument). Adding an event to the plan pre-fills its suggested start and keeps the fixed date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
 - **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the Old Town, a vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula; Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
+- **Złoty or euros** — the header toggle switches every price (badges, price notes, plan totals, transport fares) between PLN and EUR. Amounts stay stored once, in PLN; a single stored EUR→PLN rate converts them at display time. The rate refreshes at most once per day from a keyless public API (see [Currency conversion](#currency-conversion)) and keeps working offline from the last stored rate.
 - **Trip tab — hotel & flights** — hotel and flight management live together in their own tab. Pin a hotel by searching for a Warsaw address, using your current location or dropping a pin on the map; see the closest places to your base; and add incoming and outgoing flights with flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or airport, date, local departure/arrival times and optional notes. Edit, delete (with Undo) and everything persists locally.
 - **Airport autocomplete** — the From/To field suggests from **622 European airports** (including Cyprus and Turkey) with IATA code, airport name, city and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just the list) and supports popular hubs on focus, IATA/city/name/country search without diacritics, and manual free-text fallback. The airport index loads lazily in its own chunk only when a flight dialog opens: **38.3 kB raw / 13.2 kB gzip**, still precached for offline use — negligible vs. the main bundle.
 - **Interactive map** — OpenStreetMap tiles, custom category pins, marker clustering for the dense Old Town, a hotel pin with a permanent label, filters, a synced place list and quick add-to-plan/details actions. Hotel management lives in the Trip tab; the map and plan link back to it.
@@ -44,8 +45,8 @@ To see the PWA behaviour (install prompt, offline reload), use `npm run preview`
 
 ```bash
 npm run typecheck  # tsc --noEmit
-npm test           # 35 unit tests (schedule, cost totals, walking, flights, airports, geocoding)
-npm run test:e2e   # 10 Playwright tests (Chromium)
+npm test           # 59 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps)
+npm run test:e2e   # 11 Playwright tests (Chromium)
 ```
 
 The Playwright suite covers:
@@ -54,12 +55,13 @@ The Playwright suite covers:
 2. Adding, moving, conflict-warning, persisting and undoing/removing a planned stop
 3. Trip tab: hotel search (empty/error states), closest places, estimates, map picking and persistence
 4. Trip tab: adding, validating, editing, persisting, undoing and deleting incoming/outgoing flights, including airport autocomplete (Escape, arrow/Enter selection, popular list, diacritic-insensitive search)
-5. Map clusters, list selection, detail/schedule dialogs and empty filter state
+5. Map clusters, list selection, detail/schedule dialogs, navigation links and empty filter state
 6. Essentials content and in-page navigation
-7. Gurudev’s 6 Jan masterclass: event card, venue, full schedule, suggested 11:00 slot, conflict warnings and map selection
+7. Dated events: Gurudev’s 6 Jan masterclass event card, venue, full schedule, suggested 11:00 slot, conflict warnings and map selection
 8. Automated WCAG A/AA checks with axe on every tab and the hotel, flight, schedule and detail dialogs
 9. Manifest/icon checks, service-worker control and a full offline reload + deep link
 10. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop nav switching
+11. Currency toggle: switching to EUR converts badges, plan totals and fares from the one stored rate, persists across reloads, and switching back restores PLN
 
 `npm run test:e2e` builds and previews the app automatically. If a preview server is already running on port 4173 it is reused.
 
@@ -103,7 +105,7 @@ VITE_BASE_PATH=/warsaw-otter/ npx vite preview --host 127.0.0.1 --port 4174 --by
 ## PWA notes
 
 - The service worker is registered in production builds only (`src/lib/pwa.ts`, `virtual:pwa-register`).
-- App shell, local fonts, icons and screenshots are precached. OpenStreetMap tiles are cached at runtime (`CacheFirst`, max 400 tiles, 30 days) as you browse.
+- App shell, local fonts, icons and screenshots are precached. OpenStreetMap tiles are cached at runtime (`CacheFirst`, max 400 tiles, 30 days) as you browse. The daily exchange-rate response is cached at runtime (`NetworkFirst`, 7-day fallback) on top of the rate persisted in `localStorage`.
 - Offline, the guide, favourites, plan, hotel and previously viewed map area remain available. Searching for a new hotel address and loading never-viewed map tiles need a connection; the UI explains this instead of failing silently.
 - User data lives in `localStorage` under `warsaw-otter:v1:*`. Nothing is sent to a server. Clearing site data resets the guide.
 - The manifest uses `display: standalone`, `start_url`/`scope` set to the deploy base, and hash-based tab routing (`#explore`, `#map`, `#trip`, `#plan`, `#essentials`), so deep links and offline reloads work on any static host without rewrite rules.
@@ -124,12 +126,14 @@ The starter plan remains **5 + 7 = 12 stops**, with **4 always-free stops**, **3
 
 ### Food & drink curation (reviewed 18 December 2026)
 
-The seven Food & drink entries are curated around strict vegetarian and vegan kitchens, with two allowed mixed-venue categories:
+The ten Food & drink entries are curated around strict vegetarian and vegan kitchens, with two allowed mixed-venue categories:
 
-- **Strict vegetarian or vegan (4):** Manna 2 (fully vegan), Lokal Vegan Bistro (fully vegan), Vege Kitchen (fully vegan) and Wegetariański Bar Mleczny (strictly vegetarian — no meat or fish, with dairy and eggs in some dishes).
+- **Strict vegetarian or vegan (7):** Manna 2 (fully vegan), Lokal Vegan Bistro (fully vegan), Vege Kitchen (fully vegan), Vege Miasto (fully vegan), Veganda (fully vegan), RAU & LA Vegan (fully vegan) and Wegetariański Bar Mleczny (strictly vegetarian — no meat or fish, with dairy and eggs in some dishes).
 - **One non-vegetarian-venue exception:** Blikle pączki, explicitly recommended for vegetarians because its pączki are vegetarian/meat-free. It is a traditional confectionery, not a veg restaurant.
 - **Food market and food hall (2):** Hala Mirowska (mixed market hall with a large selection of produce, bread, cheese and snacks) and Nocny Market (seasonal mixed street-food market with many vendors, including vegetarian/vegan stalls). These are mixed venues rather than strict vegetarian kitchens, included because their large selection makes them useful for vegetarians and mixed groups.
 - **Removed:** Zapiecek (generic pierogi chain serving meat) and Bar Mleczny Prasowy (generic milk bar serving breaded pork and other meat dishes). Generic restaurants that merely offer vegetarian options were left out.
+
+The three newer restaurants were checked against their published menus and map listings: Vege Miasto (Aleja Solidarności 60A, lunch sets), Veganda (Plac Zbawiciela 5, Wolt menu — its opening time is shown as 12:00–21:00 on Wolt but 12:00–22:00 on Google Maps, so the guide flags the discrepancy) and RAU & LA Vegan (Hoża 58/60, Vietnamese menu, closed Thursdays).
 
 **Considered but not added:**
 
@@ -149,6 +153,23 @@ The seven Food & drink entries are curated around strict vegetarian and vegan ki
 | Source | [masterclass.artofliving.pl](https://masterclass.artofliving.pl/en) (checked 18 December 2026) |
 
 The event is listed in the app under **Events** and on the map at the Sheraton Grand Warsaw. Plan estimates use roughly 1,300–2,830 zł per person for the EUR ticket tiers.
+
+### Other events, museums and winter places (checked 18 December 2026)
+
+| Place | Type | Verified details | Source |
+| --- | --- | --- | --- |
+| Museum of Modern Art (MSN) | Museum | “In the Very Bowels of Changes: Surrealism and Antifascism” until 10 Jan 2027. Tue–Thu 11:00–19:00, Fri 11:00–20:00, Sat 11:00–19:00, Sun 11:00–18:00, closed Mon and 1 Jan. Standard 40 zł / reduced 30 zł; after 18:00 25/15 zł. Gallery A on the ground floor is free. | [artmuseum.pl](https://artmuseum.pl/en/exhibitions/in-the-very-bowels-of-changes-surrealism-and-antifascism) |
+| Vege Miasto | Food | 100% plant-based Polish kitchen, Aleja Solidarności 60A. Mon 12:00–18:00, Tue–Sun 12:00–21:00. Lunch set 36 zł with soup or 28 zł without (takeaway +4 zł); mains 38–42 zł; pierogi 35–37 zł. No English page. | [vegemiasto.pl](https://vegemiasto.pl/) |
+| Veganda | Food | Vegan comfort food on Plac Zbawiciela 5; dishes roughly 29–48 zł on Wolt (Korean fried cauliflower 32 zł, pho 36 zł, crispy tofu burger 44 zł, poké bowl 48 zł). Opening hours differ between Wolt (12:00–21:00) and Google Maps (12:00–22:00). | [Wolt menu (English)](https://wolt.com/en/pol/warsaw/restaurant/veganda) |
+| RAU & LA Vegan | Food | Vietnamese vegan kitchen at Hoża 58/60; Mon–Wed and Fri–Sun 12:00–22:00, closed Thu. Mains and noodle soups 39–43 zł, starters 17–19 zł; phở chay and bún Huế recommended, ask for “non-spicy, please” if needed. | [Official Facebook](https://www.facebook.com/profile.php?id=61586007540912) |
+| Warszawska Orkiestra Sentymentalna — New Year’s Concert | Event | Mon 4 Jan 2027, 19:00, Teatr Muzyczny Roma, Nowogrodzka 49; New Year’s concert with Gabriela Mościcka. Tickets via Eventim. | [orchestra event page](https://orkiestrasentymentalna.pl/4-stycznia-2027-warszawa-teatr-muzyczny-roma-koncert-noworoczny/) · [Eventim listing](https://www.eventim.pl/en/event/warszawska-orkiestra-sentymentalna-i-gabriela-moscicka-koncert-noworoczny-teatr-roma-22381775/) |
+| Męskie Brzmienia | Event | Tue 5 Jan 2027, 19:00, Teatr Muzyczny Roma, Nowogrodzka 49. New “Mocne Uderzenie” repertoire; doors 18:15, 1 h 40 min with no interval, no age restriction. Tickets via Music Everywhere. | [meskiebrzmienia.pl](https://www.meskiebrzmienia.pl/koncert/warszawa-roma) |
+| Orszak Trzech Króli | Event | Wed 6 Jan 2027, **12:00** start at the Copernicus Monument (the trip site’s 11:45 was wrong), finale 13:20 at Plac Zamkowy, carols until 20:00. Free outdoor event. | [orszak.org](https://orszak.org/orszak-2027/orszak-w-warszawie-2027) |
+| MagicznyBotaniczny: Barwy Egzotyki | Outdoors | University of Warsaw Botanical Garden, Aleje Ujazdowskie 4. Closed Thursdays; 7 Nov 2026–6 Jan 2027 16:00–21:00, 8 Jan–14 Feb 2027 17:00–20:00. Regular 47 zł / reduced 35 zł, four-person “Bilet 4 strony świata” 140 zł, under-6s free; the 20% presale ended 4 Nov 2026. | [ogrod.uw.edu.pl](https://www.ogrod.uw.edu.pl/magicznybotaniczny-powraca-z-zupelnie-nowa-iluminacja/) · [lumagica.pl tickets](https://lumagica.pl/bilety/) |
+
+The ticket pages for the two Roma concerts could not be loaded when checked on 18 December 2026, so the app labels their plan ranges (roughly 120–260 zł per person) as estimates and links to the official pages so prices can be confirmed before booking. All other prices and hours above come from the official pages; coordinates were checked against OpenStreetMap and Google Maps.
+
+### Free days and worthwhile paid sights (checked 18 December 2026)
 
 | Place | Free window | Current source |
 | --- | --- | --- |
@@ -171,7 +192,7 @@ The two paid viewpoints (Palace of Culture terrace and Highline Warsaw) are both
 
 Transit fares, airport routes, Veturilo prices and practical tourist information come from the official Warsaw tourism site: [Getting around](https://go2warsaw.pl/en/getting-around-warsaw/), [Getting to Warsaw](https://go2warsaw.pl/en/getting-to-warsaw/), [Good to know](https://go2warsaw.pl/en/good-to-know/), [Veturilo](https://go2warsaw.pl/en/warsaw-public-bike-veturilo/) and [Tourist information](https://go2warsaw.pl/en/warsaw-tourist-information/).
 
-Food and snack prices for Manna 2, Wegetariański Bar Mleczny, Lokal Vegan Bistro, Vege Kitchen, Blikle, Hala Mirowska and Nocny Market are deliberately marked as estimates (`~`) based on their current menus or typical spend; confirm on the day. Admission prices, transit fares and free days are from official pages.
+Food and snack prices for Manna 2, Wegetariański Bar Mleczny, Lokal Vegan Bistro, Vege Kitchen, Vege Miasto, Veganda, RAU & LA Vegan, Blikle, Hala Mirowska and Nocny Market are deliberately marked as estimates (`~`) based on their current menus or typical spend; confirm on the day. Admission prices, transit fares and free days are from official pages.
 
 ## Project structure
 
@@ -188,7 +209,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 30 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ places.ts              # 38 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
@@ -201,6 +222,8 @@ warsaw-otter/
 │  │  ├─ geocoding.ts           # Nominatim search/reverse (user-triggered)
 │  │  ├─ storage.ts             # safe localStorage helpers
 │  │  ├─ format.ts              # PLN/duration formatting + Polish-aware search
+│  │  ├─ currency.ts            # PLN↔EUR display conversion, stored rate, daily NBP/ECB refresh
+│  │  ├─ maps.ts                # platform-aware navigation links (Google Maps / Apple Maps / geo:)
 │  │  ├─ categories.ts          # category metadata and colours
 │  │  └─ pwa.ts                 # service-worker registration
 │  ├─ hooks/                    # usePersistentState, useOnlineStatus, useTabRoute
@@ -220,13 +243,14 @@ warsaw-otter/
 
 ### How the estimates work
 
-- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food); the walking tour is `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price note show the EUR tiers. The plan shows a range so free-day picks are not silently treated as free on the wrong day.
+- **Costs**: each place has `minCost`/`maxCost` per person. Always-free places are `0/0`; free-day places are `0/regular price`; paid places use their listed price (or a clearly marked estimate for food and for the two concerts whose ticketing pages blocked automated price checks); the walking tour is `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price note show the EUR tiers. The plan shows a range so free-day picks are not silently treated as free on the wrong day.
+- **Currency**: `minCost`/`maxCost` (and every złoty amount in badges, price notes and the fare table) are stored once in PLN. EUR mode divides those amounts by the single stored rate at display time (`src/lib/currency.ts`) — no EUR amounts are duplicated in the data. The masterclass's native € tiers are left as written in both modes.
 - **Walking**: straight-line haversine distance × 1.3 route factor at 4.8 km/h. Legs up to 2 km straight-line count as walking; longer legs are treated as transit hops and excluded from the walking total. If a hotel is pinned, nearby hotel↔first/last-stop legs are included. Park wandering and transit time are not included.
 - **Clashes**: stops are checked for time-window overlap on the same day. A candidate touching the exact end/start of another stop is not a clash. Overlaps are allowed with a warning and are flagged on the plan.
 
 ## Data model & editing places
 
-All guide content lives in `src/data/places.ts`. To add or change a place, update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`, `area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`, `freeDay`, `lat`/`lng`, `tags` and optional `website`. The Explore counts, filters, map pins, plan summaries and tests read from that list.
+All guide content lives in `src/data/places.ts`. To add or change a place, update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`, `area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`, `freeDay`, `eventDate`/`eventSchedule`/`eventNote`/`suggestedTime` for events, `lat`/`lng`, `tags` and optional `website`. The Explore counts, filters, map pins, plan summaries and tests read from that list. Detail views build their navigation link for the current platform in `src/lib/maps.ts` (Google Maps on desktop, Apple Maps on iOS, `geo:` on Android).
 
 Stored favourites, plan entries and the hotel are sanitised on read (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or hand-edited localStorage cannot crash the app.
 
@@ -241,10 +265,20 @@ There is no dependable, fully open (keyless) flight-search API that a static PWA
 
 Because of that, Warsaw Otter keeps flights **manual**: no API key is required, entries work offline, and there are no CORS or exposed-secret issues. The From/To field does include local **airport autocomplete** from a bundled index of 622 scheduled-service European airports (IATA code, name, city, country) generated from the public-domain [OurAirports](https://ourairports.com/data/) dataset by `scripts/generate-airports.mjs`; no network request is made while typing. For live fare search later, add a small serverless proxy (Cloudflare Worker, Netlify/Vercel function, or similar) holding an Amadeus or Duffel key, and call it from the Trip tab.
 
+## Currency conversion
+
+Yes — there are keyless, CORS-enabled APIs a static PWA can call directly, refreshing daily:
+
+- **[National Bank of Poland (NBP)](https://api.nbp.pl/api/exchangerates/rates/A/EUR/today/)** — primary source. Table A EUR mid rate as JSON (`rates[0].mid`, `effectiveDate`), published each business day; no API key, `Access-Control-Allow-Origin: *` (verified Dec 2026).
+- **[Frankfurter](https://www.frankfurter.dev/)** — fallback. ECB reference rates with CORS enabled and no key (the ECB's own XML feed sends no CORS header, so a browser cannot call it directly).
+
+The app stores only `{ plnPerEur, date, source, fetchedAt }` in `localStorage` (`warsaw-otter:v1:exchange-rate`) plus the display preference (`warsaw-otter:v1:currency`). When EUR display is selected and the stored rate was fetched on an earlier calendar day, it refetches once; on failure it silently keeps the last rate, so EUR prices still work offline. A bundled fallback rate (NBP, 18 Dec 2026) covers a first visit that starts offline. Publishers only update on business days, so a Friday rate correctly serves the weekend.
+
 ## Privacy & third parties
 
 - **OpenStreetMap tiles** (`tile.openstreetmap.org`) render the map. Attribution is always visible in the map corner.
 - **Nominatim** (`nominatim.openstreetmap.org`) is called only when the user submits a hotel search, taps “Use my location” or drops a pin for reverse geocoding — never for autocomplete. Results are requested inside a Warsaw bounding box.
+- **NBP / Frankfurter exchange rate** (`api.nbp.pl`, `api.frankfurter.dev`) is called at most once per calendar day, and only when euro display is selected and the stored rate is stale. The request carries no personal data; the rate and its source/date are shown in the plan summary and the header toggle's tooltip.
 - Your hotel label, favourites and plan are stored only on your device in this browser.
 - When adding a new place, check that coordinates are accurate: the map is © OpenStreetMap contributors (ODbL).
 

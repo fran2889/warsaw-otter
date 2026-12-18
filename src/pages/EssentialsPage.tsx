@@ -26,6 +26,17 @@ import {
   TOURIST_INFO,
   type InfoCard,
 } from '../data/essentials';
+import {
+  convertMoneyText,
+  formatExchangeRateDescription,
+  formatMoney,
+} from '../lib/currency';
+import type { Currency, ExchangeRate } from '../types';
+
+interface EssentialsPageProps {
+  currency: Currency;
+  exchangeRate: ExchangeRate;
+}
 
 const INFO_ICONS: Record<InfoCard['icon'], LucideIcon> = {
   footprints: Footprints,
@@ -59,7 +70,8 @@ function jumpTo(headingId: string) {
   target.focus({ preventScroll: true });
 }
 
-export function EssentialsPage() {
+export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) {
+  const money = (text: string) => convertMoneyText(text, currency, exchangeRate);
   return (
     <div className="page essentials-page">
       <header className="page-head">
@@ -106,7 +118,7 @@ export function EssentialsPage() {
                 </div>
                 <ul>
                   {card.points.map((point) => (
-                    <li key={point}>{point}</li>
+                    <li key={point}>{money(point)}</li>
                   ))}
                 </ul>
               </article>
@@ -124,6 +136,9 @@ export function EssentialsPage() {
           <p className="section-head__lede">
             All the sights in this guide sit in Zone 1. Prices below are standard and reduced fares,
             checked against Warsaw’s official tourist information in December 2026.
+            {currency === 'EUR'
+              ? ` Shown in euros at ${formatExchangeRateDescription(exchangeRate)}.`
+              : ''}
           </p>
         </div>
 
@@ -142,8 +157,16 @@ export function EssentialsPage() {
               {TICKETS.map((row) => (
                 <tr key={row.ticket}>
                   <th scope="row">{row.ticket}</th>
-                  <td className="ticket-table__price">{row.price}</td>
-                  <td>{row.reduced}</td>
+                  <td className="ticket-table__price">
+                    {formatMoney(row.pricePln, currency, exchangeRate, {
+                      alwaysTwoDecimals: true,
+                    })}
+                  </td>
+                  <td>
+                    {formatMoney(row.reducedPln, currency, exchangeRate, {
+                      alwaysTwoDecimals: true,
+                    })}
+                  </td>
                   <td className="ticket-table__note">{row.note}</td>
                 </tr>
               ))}
@@ -154,10 +177,10 @@ export function EssentialsPage() {
         <div className="callout callout--teal">
           <Ticket size={20} aria-hidden="true" />
           <div>
-            <strong>For this two-day plan:</strong> base yourself in Zone 1 and walk the Old Town. If
-            you’ll ride three or more times in one day, the 24-hour ticket (15 zł) pays for itself. A
-            72-hour ticket (36 zł) is good value if you’re staying three days. Validate paper tickets as
-            soon as you board, and remember the 266 zł fine for travelling without one.
+            <strong>For this two-day plan:</strong>{' '}
+            {money(
+              'base yourself in Zone 1 and walk the Old Town. If you’ll ride three or more times in one day, the 24-hour ticket (15 zł) pays for itself. A 72-hour ticket (36 zł) is good value if you’re staying three days. Validate paper tickets as soon as you board, and remember the 266 zł fine for travelling without one.',
+            )}
           </div>
         </div>
       </section>
@@ -178,7 +201,7 @@ export function EssentialsPage() {
               </div>
               <ul>
                 {airport.lines.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{money(line)}</li>
                 ))}
               </ul>
             </article>
@@ -204,7 +227,7 @@ export function EssentialsPage() {
               <span className="cheat-list__when">{row.when}</span>
               <div className="cheat-list__body">
                 <strong>{row.what}</strong>
-                <p>{row.detail}</p>
+                <p>{money(row.detail)}</p>
               </div>
             </li>
           ))}
@@ -242,7 +265,7 @@ export function EssentialsPage() {
                 </div>
                 <ul>
                   {card.points.map((point) => (
-                    <li key={point}>{point}</li>
+                    <li key={point}>{money(point)}</li>
                   ))}
                 </ul>
               </article>

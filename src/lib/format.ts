@@ -8,11 +8,6 @@ export function formatPln(amount: number): string {
   return `${text} zł`;
 }
 
-export function formatCostRange(min: number, max: number): string {
-  if (min === max) return formatPln(min);
-  return `${new Intl.NumberFormat('en-US').format(min)}–${max} zł`;
-}
-
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

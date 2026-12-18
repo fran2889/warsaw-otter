@@ -15,14 +15,17 @@ import { useMemo } from 'react';
 import { DayPlanColumn } from '../components/DayPlanColumn';
 import { isCuratedPlan } from '../data/defaultPlan';
 import { PLACES_BY_ID } from '../data/places';
-import { formatCostRange, formatDuration } from '../lib/format';
+import { formatCostRange, formatExchangeRateDescription } from '../lib/currency';
+import { formatDuration } from '../lib/format';
 import { summarizePlan } from '../lib/itinerary';
 import { DAY_IDS, findOverlappingEntryIds, sortSchedule } from '../lib/schedule';
-import type { DayId, Hotel, ScheduleEntry, TabId } from '../types';
+import type { Currency, DayId, ExchangeRate, Hotel, ScheduleEntry, TabId } from '../types';
 
 interface PlanPageProps {
   schedule: ScheduleEntry[];
   hotel: Hotel | null;
+  currency: Currency;
+  exchangeRate: ExchangeRate;
   onOpenSchedule: (placeId: string) => void;
   onRemoveEntry: (entryId: string) => void;
   onResetPlan: () => void;
@@ -33,6 +36,8 @@ interface PlanPageProps {
 export function PlanPage({
   schedule,
   hotel,
+  currency,
+  exchangeRate,
   onOpenSchedule,
   onRemoveEntry,
   onResetPlan,
@@ -96,8 +101,13 @@ export function PlanPage({
             <Wallet size={15} aria-hidden="true" />
             Food &amp; entries
           </p>
-          <p className="stat-card__value">{formatCostRange(summary.minCost, summary.maxCost)}</p>
-          <p className="stat-card__hint">per person · excludes transport</p>
+          <p className="stat-card__value">
+            {formatCostRange(summary.minCost, summary.maxCost, currency, exchangeRate)}
+          </p>
+          <p className="stat-card__hint">
+            per person · excludes transport
+            {currency === 'EUR' ? ` · converted at ${formatExchangeRateDescription(exchangeRate)}` : ''}
+          </p>
         </div>
         <div className="stat-card">
           <p className="stat-card__label">
@@ -168,6 +178,8 @@ export function PlanPage({
             entries={sortedEntries.filter((entry) => entry.day === day)}
             placesById={PLACES_BY_ID}
             hotel={hotel}
+            currency={currency}
+            exchangeRate={exchangeRate}
             overlapIds={overlapIdsByDay[day]}
             onOpenSchedule={onOpenSchedule}
             onRemoveEntry={onRemoveEntry}
