@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   favourites: 'warsaw-otter:v1:favourites',
   schedule: 'warsaw-otter:v1:schedule',
   hotel: 'warsaw-otter:v1:hotel',
+  flights: 'warsaw-otter:v1:flights',
 } as const;
 
 function getStorage(): Storage | null {

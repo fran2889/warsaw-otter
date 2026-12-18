@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AppHeader } from './components/AppHeader';
+import { FlightDialog } from './components/FlightDialog';
 import { HotelDialog } from './components/HotelDialog';
 import { PlaceDetailDialog } from './components/PlaceDetailDialog';
 import { ScheduleDialog } from './components/ScheduleDialog';
@@ -19,6 +20,13 @@ import { PLACES_BY_ID, getPlace } from './data/places';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePersistentState } from './hooks/usePersistentState';
 import { useTabRoute } from './hooks/useTabRoute';
+import {
+  DIRECTION_LABELS,
+  nextFlightId,
+  sanitizeFlights,
+  sortFlights,
+  type FlightDraft,
+} from './lib/flights';
 import { reverseGeocode } from './lib/geocoding';
 import { registerServiceWorker } from './lib/pwa';
 import {
@@ -31,9 +39,12 @@ import { STORAGE_KEYS, sanitizeHotel } from './lib/storage';
 import { EssentialsPage } from './pages/EssentialsPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { PlanPage } from './pages/PlanPage';
+import { TripPage } from './pages/TripPage';
 import type {
   DayId,
   ExploreFilters,
+  Flight,
+  FlightDirection,
   Hotel,
   ScheduleEntry,
   TabId,
@@ -71,11 +82,20 @@ export default function App() {
     null,
     sanitizeHotel,
   );
+  const [flights, setFlights] = usePersistentState<Flight[]>(
+    STORAGE_KEYS.flights,
+    [],
+    sanitizeFlights,
+  );
   const [filters, setFilters] = useState<ExploreFilters>(INITIAL_FILTERS);
 
   const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
   const [scheduleTargetId, setScheduleTargetId] = useState<string | null>(null);
   const [hotelDialogOpen, setHotelDialogOpen] = useState(false);
+  const [flightDialog, setFlightDialog] = useState<{
+    direction: FlightDirection;
+    flightId: string | null;
+  } | null>(null);
   const [pickHotelMode, setPickHotelMode] = useState(false);
   const [pinningHotel, setPinningHotel] = useState(false);
   const [mapFocusId, setMapFocusId] = useState<string | null>(null);
@@ -226,6 +246,45 @@ export default function App() {
       : undefined);
   }, [hotel, setHotel, showToast]);
 
+  const openFlightDialog = useCallback((direction: FlightDirection, flightId?: string) => {
+    setFlightDialog({ direction, flightId: flightId ?? null });
+  }, []);
+
+  const closeFlightDialog = useCallback(() => setFlightDialog(null), []);
+
+  const saveFlight = useCallback(
+    (draft: FlightDraft, flightId?: string) => {
+      if (flightId) {
+        setFlights(flights.map((flight) => (flight.id === flightId ? { ...draft, id: flightId } : flight)));
+        showToast(`${DIRECTION_LABELS[draft.direction]} flight ${draft.flightNumber} updated`);
+      } else {
+        setFlights(sortFlights([...flights, { ...draft, id: nextFlightId() }]));
+        showToast(`${DIRECTION_LABELS[draft.direction]} flight ${draft.flightNumber} saved`);
+      }
+      setFlightDialog(null);
+    },
+    [flights, setFlights, showToast],
+  );
+
+  const removeFlight = useCallback(
+    (flightId: string) => {
+      const existing = flights.find((flight) => flight.id === flightId);
+      if (!existing) return;
+      setFlights(flights.filter((flight) => flight.id !== flightId));
+      setFlightDialog((current) => (current?.flightId === flightId ? null : current));
+      showToast(`Removed flight ${existing.flightNumber}`, {
+        label: 'Undo',
+        onClick: () =>
+          setFlights((previous) =>
+            previous.some((flight) => flight.id === existing.id)
+              ? previous
+              : sortFlights([...previous, existing]),
+          ),
+      });
+    },
+    [flights, setFlights, showToast],
+  );
+
   const startPickOnMap = useCallback(() => {
     pickSessionRef.current += 1;
     setHotelDialogOpen(false);
@@ -281,6 +340,9 @@ export default function App() {
   const scheduleTargetEntry = scheduleTarget
     ? schedule.find((entry) => entry.placeId === scheduleTarget.id) ?? null
     : null;
+  const editingFlight = flightDialog?.flightId
+    ? flights.find((flight) => flight.id === flightDialog.flightId) ?? null
+    : null;
 
   const skipToContent = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -311,12 +373,25 @@ export default function App() {
           onToggleFavourite={toggleFavourite}
           onSchedule={openSchedule}
           onOpenDetails={openDetails}
-          onOpenHotelDialog={openHotelDialog}
-          onPickOnMap={startPickOnMap}
+          onOpenTrip={() => navigate('trip')}
           onCancelPick={cancelPickOnMap}
           onPickCoordinate={pickCoordinate}
         />
       </Suspense>
+    );
+  } else if (tab === 'trip') {
+    page = (
+      <TripPage
+        hotel={hotel}
+        flights={flights}
+        onOpenHotelDialog={openHotelDialog}
+        onPickOnMap={startPickOnMap}
+        onAddFlight={(direction) => openFlightDialog(direction)}
+        onEditFlight={(flight) => openFlightDialog(flight.direction, flight.id)}
+        onRemoveFlight={removeFlight}
+        onOpenPlaceDetails={openDetails}
+        navigate={navigate}
+      />
     );
   } else if (tab === 'plan') {
     page = (
@@ -326,8 +401,6 @@ export default function App() {
         onOpenSchedule={openSchedule}
         onRemoveEntry={removeEntry}
         onResetPlan={resetPlan}
-        onOpenHotelDialog={openHotelDialog}
-        onPickOnMap={startPickOnMap}
         onOpenDetails={openDetails}
         navigate={navigate}
       />
@@ -345,8 +418,6 @@ export default function App() {
         onToggleFavourite={toggleFavourite}
         onSchedule={openSchedule}
         onOpenDetails={openDetails}
-        onOpenHotelDialog={openHotelDialog}
-        onPickOnMap={startPickOnMap}
         navigate={navigate}
       />
     );
@@ -415,6 +486,17 @@ export default function App() {
         onRemove={removeHotel}
         onPickOnMap={startPickOnMap}
       />
+
+      {flightDialog ? (
+        <FlightDialog
+          key={`${flightDialog.flightId ?? 'new'}-${flightDialog.direction}`}
+          initialDirection={flightDialog.direction}
+          flight={editingFlight}
+          onClose={closeFlightDialog}
+          onSave={saveFlight}
+          onDelete={removeFlight}
+        />
+      ) : null}
 
       <Toast toast={toast} onDismiss={dismissToast} />
     </div>

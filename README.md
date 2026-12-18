@@ -11,10 +11,10 @@ A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places,
 - **Favourites** — save any place with the heart button, review them with the Favourites filter, and keep them across visits.
 - **Two-day plan** — start from a curated 12-stop itinerary, add any place to Day 1 or Day 2, pick a start time, and get a warning when stops overlap. Every stop can be moved, removed (with Undo) or reset back to the curated plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with free-day picks flagged), counts no-ticket stops, estimates walking distance and flags longer hops for transit.
-- **Hotel location** — search for a hotel or address in Warsaw, use your current location, or drop a pin on the map. The hotel is stored locally, shown on the map, and used to estimate door-to-door walking legs and distances on every card.
-- **Interactive map** — OpenStreetMap tiles, custom category pins, marker clustering for the dense Old Town, a hotel pin with a permanent label, filters, a synced place list and quick add-to-plan/details actions.
+- **Trip tab — hotel & flights** — hotel and flight management live together in their own tab. Pin a hotel by searching for a Warsaw address, using your current location or dropping a pin on the map; see the closest places to your base; and add incoming and outgoing flights with flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or airport, date, local departure/arrival times and optional notes. Edit, delete (with Undo) and everything persists locally.
+- **Interactive map** — OpenStreetMap tiles, custom category pins, marker clustering for the dense Old Town, a hotel pin with a permanent label, filters, a synced place list and quick add-to-plan/details actions. Hotel management lives in the Trip tab; the map and plan link back to it.
 - **Essentials** — getting around (walking, trams, buses, metro, tickets, Veturilo bikes, taxis), Chopin and Modlin airport arrivals, ticket prices, a free-day cheat sheet, closure traps, money, Sundays and holidays, alcohol rules, safety, plug/water info, Polish phrases and linked sources.
-- **Installable PWA** — app manifest, icons, install screenshots, precached app shell/fonts/icons and runtime-cached map tiles. The guide, favourites, hotel and plan all work offline after the first visit.
+- **Installable PWA** — app manifest, icons, install screenshots, precached app shell/fonts/icons and runtime-cached map tiles. The guide, favourites, hotel, flights and plan all work offline after the first visit.
 
 ## Tech stack
 
@@ -43,21 +43,22 @@ To see the PWA behaviour (install prompt, offline reload), use `npm run preview`
 
 ```bash
 npm run typecheck  # tsc --noEmit
-npm test           # 22 unit tests (schedule logic, conflicts, cost totals, walking, geocoding)
-npm run test:e2e   # 9 Playwright tests (Chromium)
+npm test           # 28 unit tests (schedule, cost totals, walking, flights, geocoding)
+npm run test:e2e   # 10 Playwright tests (Chromium)
 ```
 
 The Playwright suite covers:
 
 1. Explore filters, diacritic-insensitive search and persisted favourites
 2. Adding, moving, conflict-warning, persisting and undoing/removing a planned stop
-3. Hotel search (including empty/error states), estimates, map picking and persistence
-4. Map clusters, list selection, detail/schedule dialogs and empty filter state
-5. Essentials content and in-page navigation
-6. Gurudev’s 6 Jan masterclass: event card, venue, full schedule, suggested 11:00 slot, conflict warnings and map selection
-7. Automated WCAG A/AA checks with axe on every tab and the three dialogs
-8. Manifest/icon checks, service-worker control and a full offline reload + deep link
-9. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop nav switching
+3. Trip tab: hotel search (empty/error states), closest places, estimates, map picking and persistence
+4. Trip tab: adding, validating, editing, persisting, undoing and deleting incoming/outgoing flights
+5. Map clusters, list selection, detail/schedule dialogs and empty filter state
+6. Essentials content and in-page navigation
+7. Gurudev’s 6 Jan masterclass: event card, venue, full schedule, suggested 11:00 slot, conflict warnings and map selection
+8. Automated WCAG A/AA checks with axe on every tab and the hotel, flight, schedule and detail dialogs
+9. Manifest/icon checks, service-worker control and a full offline reload + deep link
+10. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop nav switching
 
 `npm run test:e2e` builds and previews the app automatically. If a preview server is already running on port 4173 it is reused.
 
@@ -103,7 +104,7 @@ VITE_BASE_PATH=/warsaw-otter/ npx vite preview --host 127.0.0.1 --port 4174 --by
 - App shell, local fonts, icons and screenshots are precached. OpenStreetMap tiles are cached at runtime (`CacheFirst`, max 400 tiles, 30 days) as you browse.
 - Offline, the guide, favourites, plan, hotel and previously viewed map area remain available. Searching for a new hotel address and loading never-viewed map tiles need a connection; the UI explains this instead of failing silently.
 - User data lives in `localStorage` under `warsaw-otter:v1:*`. Nothing is sent to a server. Clearing site data resets the guide.
-- The manifest uses `display: standalone`, `start_url: "/"` and hash-based tab routing (`#explore`, `#map`, `#plan`, `#essentials`), so deep links and offline reloads work on any static host without rewrite rules.
+- The manifest uses `display: standalone`, `start_url`/`scope` set to the deploy base, and hash-based tab routing (`#explore`, `#map`, `#trip`, `#plan`, `#essentials`), so deep links and offline reloads work on any static host without rewrite rules.
 - Deploy the contents of `dist/` to any HTTPS static host. Set `VITE_BASE_PATH` when building for a sub-path (see [Deploying to GitHub Pages](#deploying-to-github-pages)); the default `/` targets the domain root.
 
 ## Content & verification
@@ -157,6 +158,7 @@ warsaw-otter/
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
 │  ├─ lib/
 │  │  ├─ schedule.ts            # time parsing, conflicts, suggested slots, sanitising
+│  │  ├─ flights.ts             # flight types/helpers, validation & localStorage sanitising
 │  │  ├─ itinerary.ts           # cost + walking summaries and hotel distances
 │  │  ├─ geo.ts                 # haversine + walking leg logic
 │  │  ├─ geocoding.ts           # Nominatim search/reverse (user-triggered)
@@ -167,8 +169,9 @@ warsaw-otter/
 │  ├─ hooks/                    # usePersistentState, useOnlineStatus, useTabRoute
 │  ├─ components/               # Header, HeroIllustration, PlaceCard, HotelCard,
 │  │                            # ScheduleDialog, HotelDialog, PlaceDetailDialog,
-│  │                            # MapView (Leaflet + clusters), DayPlanColumn, Modal, Toast
-│  ├─ pages/                    # Explore, Map, Plan, Essentials
+│  │                            # FlightDialog, FlightGroup, MapView (Leaflet + clusters),
+│  │                            # DayPlanColumn, Modal, Toast
+│  ├─ pages/                    # Explore, Map, Trip, Plan, Essentials
 │  ├─ App.tsx                   # state, handlers, dialogs and page switching
 │  ├─ styles.css                # design tokens + responsive UI
 │  └─ main.tsx
@@ -189,6 +192,17 @@ warsaw-otter/
 All guide content lives in `src/data/places.ts`. To add or change a place, update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`, `area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`, `freeDay`, `lat`/`lng`, `tags` and optional `website`. The Explore counts, filters, map pins, plan summaries and tests read from that list.
 
 Stored favourites, plan entries and the hotel are sanitised on read (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or hand-edited localStorage cannot crash the app.
+
+## Flight search APIs
+
+There is no dependable, fully open (keyless) flight-search API that a static PWA can call directly from the browser. The practical options as of December 2026 are credential-based and/or need a server-side proxy:
+
+- **Amadeus Self-Service (Flight Offers Search)** — OAuth client ID + secret. A free test environment offers a monthly request quota with limited/cached data; production gives real-time data with a free quota and pay-as-you-go beyond it. Secrets belong on a server, not in front-end code.
+- **Duffel Flights** — test and live access tokens; supports offer search and booking. Tokens are server-side credentials.
+- **AviationStack / AeroDataBox** — API key; flight status and timetable data rather than fare search (AviationStack supports HTTPS on all plans).
+- **OpenSky Network** — open air-traffic data, not itinerary/fare search.
+
+Because of that, Warsaw Otter keeps flights **manual**: no API key is required, entries work offline, and there are no CORS or exposed-secret issues. For live search later, add a small serverless proxy (Cloudflare Worker, Netlify/Vercel function, or similar) holding an Amadeus or Duffel key, and call it from the Trip tab.
 
 ## Privacy & third parties
 
