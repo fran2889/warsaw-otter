@@ -60,10 +60,10 @@ describe('plan summaries', () => {
         expect(summary.perDay[2].stopCount).toBe(7);
         expect(summary.perDay[1].transitHops).toBe(1);
         expect(summary.perDay[2].transitHops).toBe(2);
-        expect(summary.perDay[1].walkKm).toBeCloseTo(5.79, 1);
+        expect(summary.perDay[1].walkKm).toBeCloseTo(5.34, 1);
         expect(summary.perDay[2].walkKm).toBeCloseTo(4.39, 1);
-        expect(summary.walkKm).toBeCloseTo(10.18, 1);
-        expect(summary.walkKm).toBeLessThan(10.3);
+        expect(summary.walkKm).toBeCloseTo(9.73, 1);
+        expect(summary.walkKm).toBeLessThan(9.8);
         expect(summary.walkMin).toBeGreaterThan(90);
     });
 

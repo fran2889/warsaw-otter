@@ -310,7 +310,7 @@ event.
 
 The starter plan remains **5 + 7 = 12 stops**, with **4 always-free stops**, **3
 free-day picks** (Royal Castle Wed, POLIN Thu, Fotoplastikon Thu) and **3
-transit hops**; walking totals about **10.2 km** between nearby stops (about 5.8
+transit hops**; walking totals about **9.7 km** between nearby stops (about 5.3
 km on Day 1 and 4.4 km on Day 2). Because it includes venues closed on Mondays,
 Tuesdays and 6 January, check the calendar before following it on those dates
 and swap stops where needed. Wilanów Palace, Copernicus Science Centre, the
