@@ -449,9 +449,9 @@ export const PLACES: Place[] = [
         summary:
             'Poland’s leading hands-on science centre, on the Vistula riverfront, with hundreds of experiments, a high-voltage theatre and a planetarium.',
         why: 'Test your balance, freeze your shadow, build things and watch lightning demos in a huge interactive exhibition. It is Warsaw’s best rainy-day or family stop, and the rooftop garden (May–October) adds a river view.',
-        tip: 'Book a timed entry slot online in advance — weekends and school holidays sell out. The Exhibitions ticket includes all permanent and temporary exhibitions, the Robotic Theatre, the High Voltage Theatre and Thinkatorium; the Planetarium needs a separate ticket. From January 2027 hours are Mon 09:00–15:30, Tue–Wed 09:00–18:30, Thu 09:00–20:00, Fri–Sat 10:00–20:00, Sun 10:00–19:30.',
+        tip: 'Book a timed entry slot online in advance — weekends and school holidays sell out. The Exhibitions ticket includes all permanent and temporary exhibitions, the Robotic Theatre, the High Voltage Theatre and Thinkatorium; the Planetarium needs a separate ticket. From January 2027 regular hours are Mon 09:00–15:30, Tue–Wed 09:00–18:30, Thu 09:00–20:00, Fri–Sat 10:00–20:00, Sun 10:00–19:30; exception: on 4–6 January 2027 it opens 09:00–19:00.',
         address: 'Wybrzeże Kościuszkowskie 20, 00-390 Warszawa',
-        hours: 'Mon 09:00–15:30 · Tue–Wed 09:00–18:30 · Thu 09:00–20:00 · Fri–Sat 10:00–20:00 · Sun 10:00–19:30 (from Jan 2027)',
+        hours: '4–6 Jan 2027: 09:00–19:00 · regular from Jan 2027: Mon 09:00–15:30 · Tue–Wed 09:00–18:30 · Thu 09:00–20:00 · Fri–Sat 10:00–20:00 · Sun 10:00–19:30',
         lat: 52.241776,
         lng: 21.0286002,
         tags: ['science', 'family', 'kids', 'interactive', 'rainy day', 'planetarium', 'hands-on', 'modern'],
