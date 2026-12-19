@@ -356,17 +356,17 @@ Vegan (Hoża 58/60, Vietnamese menu, closed Thursdays).
 
 ### Featured event — Gurudev’s Masterclass: The Power of Inner Peace
 
-| Detail   | Information                                                                                                                                                                                               |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date     | Wednesday, 6 January 2027                                                                                                                                                                                 |
-| Venue    | Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa                                                                                                                                                 |
-| Schedule | Session 1 with Gurudev 11:00–13:00 · Session 2 with Gurudev 16:00–18:00 · Satsang with Gurudev 19:00–21:00                                                                                                |
-| Language | English with live Polish translation                                                                                                                                                                      |
-| Tickets  | Early bird until 25 December 2026, 23:59 Warsaw time: Silver €300 · Gold €430 · Platinum €566. Regular prices: €350 / €520 / €657. One ticket covers the full day, both sessions and the evening Satsang. |
-| Source   | [masterclass.artofliving.pl](https://masterclass.artofliving.pl/en) (checked 18 December 2026)                                                                                                            |
+| Detail   | Information                                                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date     | Wednesday, 6 January 2027                                                                                                                                                                             |
+| Venue    | Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa                                                                                                                                             |
+| Schedule | Session 1 with Gurudev 11:00–13:00 · Session 2 with Gurudev 16:00–18:00 · Satsang with Gurudev 19:00–21:00                                                                                            |
+| Language | English with live Polish translation                                                                                                                                                                  |
+| Tickets  | Early-bird pricing ended 15 December 2026, 23:59 Warsaw time. Current regular prices: Silver €350 · Gold €520 · Platinum €657. One ticket covers the full day, both sessions and the evening Satsang. |
+| Source   | [masterclass.artofliving.pl](https://masterclass.artofliving.pl/en) (checked 19 December 2026)                                                                                                        |
 
 The event is listed in the app under **Events** and on the map at the Sheraton
-Grand Warsaw. Plan estimates use roughly 1,300–2,830 zł per person for the EUR
+Grand Warsaw. Plan estimates use roughly 1,560–2,920 zł per person for the EUR
 ticket tiers.
 
 ### Other events, museums and winter places (checked 18 December 2026)
@@ -482,7 +482,7 @@ warsaw-otter/
   price (or a clearly marked estimate for food and for the two concerts whose
   ticketing pages blocked automated price checks); the two walking tours are
   `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan
-  uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price
+  uses a rough PLN equivalent range (1,560–2,920 zł) while the badge and price
   note show the EUR tiers. The plan shows a range so free-day picks are not
   silently treated as free on the wrong day.
 - **Currency**: `minCost`/`maxCost` (and every złoty amount in badges, price

@@ -640,7 +640,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
         .filter({ has: page.getByRole('heading', { name: /Gurudev’s Masterclass/ }) });
     await expect(eventCard).toBeVisible();
     await expect(eventCard.locator('.badge--category')).toHaveText('Events');
-    await expect(eventCard).toContainText('Ticketed · from €300');
+    await expect(eventCard).toContainText('Ticketed · from €350');
     await expect(eventCard).toContainText('Sheraton Grand Warsaw');
     await expect(eventCard).toContainText('Wed 6 Jan 2027');
     await expect(eventCard).toContainText('11:00–13:00 Session 1 with Gurudev');
@@ -671,7 +671,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(detailDialog).toContainText('19:00–21:00');
     await expect(detailDialog).toContainText('Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa');
     await expect(detailDialog).toContainText('live Polish translation');
-    await expect(detailDialog).toContainText('Silver €300');
+    await expect(detailDialog).toContainText('Silver €350');
     await expect(detailDialog).toContainText('One ticket covers the whole day, including the evening Satsang.');
     await expect(detailDialog.locator('a[href="https://masterclass.artofliving.pl/en"]')).toHaveCount(1);
 
@@ -695,7 +695,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     const eventTimelineCard = page.locator('.day-plan--1 .timeline__card').filter({ hasText: 'Gurudev’s Masterclass' });
     await expect(eventTimelineCard).toContainText('11:00–21:00');
     await expect(eventTimelineCard).toContainText('Fixed date: Wed 6 Jan 2027');
-    await expect(eventTimelineCard).toContainText('Ticketed · from €300');
+    await expect(eventTimelineCard).toContainText('Ticketed · from €350');
     await expect(page.locator('.timeline__item')).toHaveCount(13);
 
     // The map lists and selects the event under the Events filter.
