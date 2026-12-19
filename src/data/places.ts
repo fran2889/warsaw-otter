@@ -710,7 +710,7 @@ export const PLACES: Place[] = [
         durationMin: 30,
         summary:
             'A Warsaw confectionery institution from 1869, famous for rose-jam pączki and old-fashioned sweets on Nowy Świat.',
-        why: 'A warm pączek from Blikle is a classic taste of old Warsaw, and the shop’s tiled interior and glass cases feel like a small museum of Polish sweets. It is the one non-vegetarian-venue exception on this list, kept explicitly for vegetarians: the pączki are meat-free, even though the shop is a traditional confectionery rather than a veg restaurant. It is a perfect mid-walk treat on the Royal Route.',
+        why: 'A warm pączek from Blikle is a classic taste of old Warsaw, and the shop’s tiled interior and glass cases feel like a small museum of Polish sweets. It is a non-vegetarian-venue food pick (alongside the two mixed markets), kept explicitly for vegetarians: the pączki are meat-free, even though the shop is a traditional confectionery rather than a veg restaurant. It is a perfect mid-walk treat on the Royal Route.',
         tip: 'Ask for a pączek with róża (rose) filling and eat it while it is warm. Take it to go and walk five minutes toward Łazienki — the bus 116/180 stop is close by. Check labels or ask staff if you avoid eggs or dairy.',
         address: 'Nowy Świat 33, 00-029 Warszawa',
         hours: 'Daily 09:00–21:00',
