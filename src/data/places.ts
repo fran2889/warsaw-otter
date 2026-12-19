@@ -152,7 +152,7 @@ export const PLACES: Place[] = [
         costKind: 'paid',
         costLabel: 'Terrace 30/25 zł',
         priceNote:
-            'The main hall and exterior are free to visit. The 30th-floor viewing terrace costs 30 zł regular / 25 zł reduced (free with Warsaw Pass). Open daily 10:00–20:00; shortened hours on 24 and 31 December, opens at 12:00 on 1 January.',
+            'The main hall and exterior are free to visit. The 30th-floor viewing terrace costs 30 zł regular / 25 zł reduced (free with Warsaw Pass). Open daily 10:00–20:00; closed 24–25 December, 12:00–20:00 on 26 December and 1 January, and 10:00–15:00 on 31 December (on 26 December and 1 January tickets are online or from ticket machines only, cashless).',
         minCost: 30,
         maxCost: 30,
         durationMin: 60,
@@ -161,7 +161,7 @@ export const PLACES: Place[] = [
         why: 'A “gift” from Stalin that Varsovians turned into their own landmark: theatres, cinemas, bars and a university share the building. The terrace gives you the classic view over the Old Town spires, the Vistula and the modern skyline.',
         tip: 'Go up in the late afternoon or after dark for the lights, and come at opening time or in the evening to dodge queues. If you only want one paid viewpoint, compare this classic panorama (30 zł) with Highline Warsaw’s newer, higher deck.',
         address: 'Plac Defilad 1, 00-901 Warszawa',
-        hours: 'Viewing terrace daily 10:00–20:00 (shortened hours 24 & 31 Dec; opens 12:00 on 1 Jan)',
+        hours: 'Viewing terrace daily 10:00–20:00 · closed 24–25 Dec · 26 Dec & 1 Jan 12:00–20:00 · 31 Dec 10:00–15:00',
         lat: 52.2317657,
         lng: 21.0057979,
         tags: [
