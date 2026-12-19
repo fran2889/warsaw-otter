@@ -70,7 +70,7 @@ make a short trip easy.
 - [React 19](https://react.dev/) +
   [TypeScript](https://www.typescriptlang.org/) + [Vite 8](https://vite.dev/)
 - [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox `generateSW`,
-  auto-update, precache + runtime caching)
+  prompted update, precache + runtime caching)
 - [Leaflet](https://leafletjs.com/) +
   [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster)
 - [lucide-react](https://lucide.dev/) icons
@@ -106,7 +106,7 @@ npm run check:full     # adds repo/audit/build/coverage/e2e checks
 npm run format         # apply Prettier formatting
 npm run lint:fix       # apply ESLint fixes
 npm run type-check     # tsc --noEmit
-npm test               # 60 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps)
+npm test               # 72 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps, PWA, release)
 npm run test:coverage  # unit tests with coverage thresholds
 npm run test:e2e       # 11 Playwright tests (Chromium)
 npm run audit          # fail on moderate or higher npm advisories
@@ -134,8 +134,8 @@ The Playwright suite covers:
    suggested 11:00 slot, conflict warnings and map selection
 8. Automated WCAG A/AA checks with axe on every tab and the hotel, flight,
    schedule and detail dialogs
-9. Manifest/icon checks, service-worker control and a full offline reload + deep
-   link
+9. Version display, manifest/icon checks, service-worker control and a full
+   offline reload + deep link
 10. No horizontal overflow at 320, 768, 1024 and 1440 px, plus mobile/desktop
     nav switching
 11. Currency toggle: switching to EUR converts badges, plan totals and fares
@@ -164,9 +164,14 @@ included at `.github/workflows/deploy.yml`.
 1. Push the repo to GitHub with `main` as the default branch.
 2. In the repository, open **Settings → Pages → Build and deployment** and set
    **Source** to **GitHub Actions**.
-3. Push to `main`, or run **Deploy to GitHub Pages** manually from the Actions
-   tab.
-4. Open the deployed URL shown by the workflow:
+3. Cut a release from **Actions → Release → Run workflow** (see
+   [Releasing](#releasing)). The workflow verifies CI on `main`, bumps the
+   version, updates `CHANGELOG.md`, creates the `vX.Y.Z` tag + GitHub Release,
+   then deploys that tag.
+4. To roll back, run **Actions → Deploy to GitHub Pages → Run workflow** and
+   enter the previous release tag (for example `v1.2.3`). It re-verifies CI on
+   that tag and deploys it.
+5. Open the deployed URL shown by the workflow:
     - **Project site:** `https://<owner>.github.io/<repo>/` — the workflow
       passes `VITE_BASE_PATH=/<repo>/` automatically.
     - **User/org site:** `https://<owner>.github.io/` — if the repo is named
@@ -183,8 +188,14 @@ How it works:
 - `index.html` asset URLs are rewritten by Vite for the base path; the header
   logo uses `import.meta.env.BASE_URL`; Workbox precaches assets relative to the
   service-worker scope.
+- `package.json`'s `version` is injected at build time as `__APP_VERSION__` and
+  displayed in the footer. The deploy workflow refuses a tag that does not match
+  `v<package.json version>`.
 - `npm run build` writes a static `dist/`; the workflow uploads it with
   `actions/upload-pages-artifact` and deploys it with `actions/deploy-pages`.
+- Deploys only run from a verified release tag, never directly from an
+  unreviewed push. The deploy and release workflows call `ci.yml` as a reusable
+  workflow so the full check suite runs on the exact commit being shipped.
 
 To test a project-site build locally (for example if your repo will be called
 `warsaw-otter`):
@@ -199,10 +210,69 @@ VITE_BASE_PATH=/warsaw-otter/ npx vite preview --host 127.0.0.1 --port 4174 --by
 is already running. An unset `VITE_BASE_PATH` (the default for `npm run dev` /
 `npm run preview`) builds for the root `/`.
 
+## Releasing
+
+Releases are cut from `main` with **Actions → Release → Run workflow** (or
+`gh workflow run release.yml -f bump=auto`). The `bump` input is `auto`,
+`patch`, `minor` or `major`.
+
+1. **Verify** — the release workflow runs the full `ci.yml` gate (type-check,
+   lint, format, audit, actionlint/zizmor/lychee, build, coverage and
+   Playwright) on the exact `main` commit. Nothing is tagged unless it is green.
+2. **Bump + changelog** — `scripts/release.mjs` reads Conventional Commits since
+   the last `v*` tag and picks the SemVer bump: `feat` → minor,
+   `fix`/`perf`/`revert` → patch, and `!` or `BREAKING CHANGE:` → major.
+   `chore`, `docs`, `ci`, `build`, `test` and `style` commits do not trigger an
+   automatic release on their own (pass an explicit bump to force one). The
+   script updates `package.json` + `package-lock.json`, prepends `CHANGELOG.md`
+   using the project's Prettier config, commits `chore(release): vX.Y.Z` and
+   creates the annotated tag `vX.Y.Z`. On the first run (no tags yet) it
+   releases the current `package.json` version as-is, so existing history
+   becomes `0.1.0`.
+3. **Publish** — the workflow pushes the release commit and tag atomically to
+   `main`, then creates a GitHub Release for the tag with generated notes. If
+   `main` moved while the release ran, the push is rejected and the release must
+   be re-run — a stale commit is never tagged.
+4. **Deploy** — the release workflow calls `deploy.yml` for that tag. Deploy
+   re-runs `ci.yml` on the tag, checks that the tag equals
+   `v<package.json version>`, builds with the version injected and deploys
+   GitHub Pages. Manual runs of **Deploy to GitHub Pages** take an existing tag
+   and perform the same verification, which is the rollback path.
+
+Local dry run: `npm run release -- auto --dry-run` prints the next version and
+changelog entry without changing files. To cut a release locally, run
+`npm run release -- <bump>`, push the release commit and tag, then create the
+GitHub Release; the workflow path above is preferred because it enforces CI. The
+release job pushes its commit to `main` with the workflow token, so if `main`
+has branch protection, allow GitHub Actions to bypass the pull-request rule (or
+run releases from an unprotected release branch).
+
+### Versioning rules
+
+- **App**: SemVer in `package.json` and `v*` git tags; the running build shows
+  its version in the footer. Only the release script changes the version.
+- **Static assets / precache**: Vite content hashes and Workbox precache
+  revisions change automatically with the build. `cleanupOutdatedCaches: true`
+  removes stale precache entries on activation.
+- **Runtime caches**: `osm-map-tiles` and `exchange-rates` are deliberately
+  unversioned because both are external data with `ExpirationPlugin` limits (30
+  days / 7 days). Bump their cache names only if the response shape changes.
+- **Local data**: `localStorage` keys live under `warsaw-otter:v1:*` and are
+  validated/sanitised on read. A breaking schema change needs a new namespace
+  and migration before release.
+- **Old clients**: open tabs keep their precached chunks until the user clicks
+  **Reload** in the update toast, so a release never breaks a session that is
+  already running. A rollback deploys an older tag, which the browser then
+  offers as an update in the normal way.
+
 ## PWA notes
 
 - The service worker is registered in production builds only (`src/lib/pwa.ts`,
-  `virtual:pwa-register`).
+  `virtual:pwa-register`). It uses `registerType: 'prompt'`: a new release
+  installs and waits, the app shows a persistent "A new version is available."
+  toast with a **Reload** action, and `updateSW(true)` activates the waiting
+  worker and reloads when the user confirms. The page also checks for updates
+  hourly and whenever the tab becomes visible again.
 - App shell, local fonts, icons and screenshots are precached. OpenStreetMap
   tiles are cached at runtime (`CacheFirst`, max 400 tiles, 30 days) as you
   browse. The daily exchange-rate response is cached at runtime (`NetworkFirst`,

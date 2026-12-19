@@ -4,6 +4,13 @@ on:
     push:
         branches: [main]
     pull_request:
+    workflow_call:
+        inputs:
+            ref:
+                description: Git ref to check out and verify
+                required: false
+                type: string
+                default: ''
 
 permissions:
     contents: read
@@ -20,6 +27,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ inputs.ref }}
                   persist-credentials: false
             - uses: $/.github/actions/setup
             - run: npm run type-check
@@ -30,6 +38,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ inputs.ref }}
                   persist-credentials: false
             - name: Lint workflows
               uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
@@ -55,6 +64,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ inputs.ref }}
                   persist-credentials: false
             - name: Check documentation links
               uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
@@ -70,6 +80,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ inputs.ref }}
                   persist-credentials: false
             - uses: $/.github/actions/setup
             - run: npm run build
@@ -80,6 +91,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ inputs.ref }}
                   persist-credentials: false
             - uses: $/.github/actions/setup
             - run: npm run test:coverage
@@ -96,6 +108,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ inputs.ref }}
                   persist-credentials: false
             - uses: $/.github/actions/setup
             - run: npx playwright install --with-deps chromium

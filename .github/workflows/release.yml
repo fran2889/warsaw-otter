@@ -1,0 +1,80 @@
+name: Release
+
+on:
+    workflow_dispatch:
+        inputs:
+            bump:
+                description: Version bump — auto derives it from Conventional Commits since the last tag
+                required: true
+                default: auto
+                type: choice
+                options:
+                    - auto
+                    - patch
+                    - minor
+                    - major
+
+permissions: {}
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    # Never tag code that has not passed the exact same gate as a pull request.
+    verify:
+        if: github.ref == 'refs/heads/main'
+        uses: $/.github/workflows/ci.yml
+        with:
+            ref: ${{ github.sha }}
+        permissions:
+            contents: read
+
+    release:
+        needs: verify
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        outputs:
+            version: ${{ steps.release.outputs.version }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.sha }}
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - uses: $/.github/actions/setup
+
+            - name: Create release commit and tag
+              id: release
+              env:
+                  BUMP: ${{ inputs.bump }}
+              run: node scripts/release.mjs "$BUMP"
+
+            - name: Push release commit and tag
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.release.outputs.version }}
+              run: |
+                  git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+                  git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v${VERSION}"
+
+            - name: Publish GitHub release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.release.outputs.version }}
+              run: |
+                  gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes --latest --verify-tag
+
+    deploy:
+        needs: release
+        uses: $/.github/workflows/deploy.yml
+        with:
+            tag: v${{ needs.release.outputs.version }}
+        permissions:
+            contents: read
+            pages: write
+            id-token: write

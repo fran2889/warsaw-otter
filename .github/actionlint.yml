@@ -3,4 +3,5 @@ paths:
     .github/workflows/**/*.yml:
         ignore:
             - 'specifying action "\$/.github/actions/setup" in invalid format'
+            - 'reusable workflow call "\$/\.github/workflows/[^"]+" at "uses" is not following the format'
             - 'unexpected key "cache-mode" for "job" section'
