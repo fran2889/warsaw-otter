@@ -4,11 +4,11 @@ A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places,
 unique local experiences, an editable itinerary, and the practical bits that
 make a short trip easy.
 
-> **39 handpicked places · 2 flexible days · 6 sides of the city**
+> **40 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 39 places across Sights, Museums, Events,
+- **Explore** — a curated shortlist of 40 places across Sights, Museums, Events,
   Food & drink, Outdoors and Offbeat. Filter by category, free entry or
   favourites, and search without worrying about Polish diacritics (`paczki`
   finds `pączki`). Each place detail links to its official page where one exists
@@ -445,7 +445,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 39 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ places.ts              # 40 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
