@@ -120,6 +120,8 @@ export interface ToastMessage {
         label: string;
         onClick: () => void;
     };
+    /** Keep the toast visible until the user acts or dismisses it. */
+    persistent?: boolean;
 }
 
 export interface DayMeta {

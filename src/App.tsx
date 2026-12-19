@@ -24,6 +24,7 @@ import { reverseGeocode } from './lib/geocoding';
 import { registerServiceWorker } from './lib/pwa';
 import { nextEntryId, sanitizeFavourites, sanitizeSchedule, sortSchedule } from './lib/schedule';
 import { sanitizeHotel, STORAGE_KEYS } from './lib/storage';
+import { APP_VERSION } from './lib/version';
 import { EssentialsPage } from './pages/EssentialsPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { PlanPage } from './pages/PlanPage';
@@ -85,17 +86,23 @@ export default function App() {
     const toastCounter = useRef(0);
     const pickSessionRef = useRef(0);
 
-    const showToast = useCallback((text: string, action?: ToastMessage['action']) => {
+    const showToast = useCallback((text: string, action?: ToastMessage['action'], persistent = false) => {
         toastCounter.current += 1;
-        setToast({ id: toastCounter.current, text, action });
+        setToast({ id: toastCounter.current, text, action, persistent });
     }, []);
 
     const dismissToast = useCallback(() => setToast(null), []);
 
     // Register the service worker once in production so the app works offline.
+    // New releases wait for the user to reload instead of taking over silently.
     useEffect(() => {
-        registerServiceWorker(() => {
-            showToast('Offline ready — this guide and your plan now work without a signal.');
+        registerServiceWorker({
+            onOfflineReady() {
+                showToast('Offline ready — this guide and your plan now work without a signal.');
+            },
+            onUpdateAvailable(reload) {
+                showToast('A new version is available.', { label: 'Reload', onClick: reload }, true);
+            },
         });
     }, [showToast]);
 
@@ -449,7 +456,8 @@ export default function App() {
                         <span>Two slow days in the Old Town — history, food and a little offbeat.</span>
                     </div>
                     <p className="site-footer__meta">
-                        Prices &amp; hours checked December 2026 · Map data © OpenStreetMap contributors ·{' '}
+                        Prices &amp; hours checked December 2026 · App v{APP_VERSION} · Map data © OpenStreetMap
+                        contributors ·{' '}
                         <button type="button" className="footer-link" onClick={() => navigate('essentials')}>
                             Sources &amp; verification
                         </button>

@@ -10,7 +10,7 @@ interface ToastProps {
 
 export function Toast({ toast, onDismiss }: ToastProps) {
     useEffect(() => {
-        if (!toast) return undefined;
+        if (!toast || toast.persistent) return undefined;
         const duration = toast.action ? 7000 : 4200;
         const timer = window.setTimeout(onDismiss, duration);
         return () => window.clearTimeout(timer);

@@ -2,6 +2,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+import packageJson from './package.json' with { type: 'json' };
+
 /**
  * Normalise the deploy base so the same build works at the domain root (`/`) and on a
  * GitHub Pages project site (`/warsaw-otter/`). Set VITE_BASE_PATH to override.
@@ -20,10 +22,16 @@ export default defineConfig(({ mode }) => {
 
     return {
         base,
+        define: {
+            __APP_VERSION__: JSON.stringify(packageJson.version),
+        },
         plugins: [
             react(),
             VitePWA({
-                registerType: 'autoUpdate',
+                // Prompt before activating a new service worker: this app keeps a
+                // plan, hotel and flights in localStorage, so a silent takeover
+                // mid-session is avoided. App shows a Reload toast instead.
+                registerType: 'prompt',
                 injectRegister: 'auto',
                 includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
                 manifest: {

@@ -799,6 +799,9 @@ test.describe('PWA', () => {
             })
             .toBe(true);
 
+        // The release version is injected from package.json and shown in the footer.
+        await expect(page.locator('.site-footer__meta')).toContainText(/App v\d+\.\d+\.\d+/);
+
         // Manifest and its assets are reachable and well-formed.
         await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
         const manifestResponse = await request.get('/manifest.webmanifest');
