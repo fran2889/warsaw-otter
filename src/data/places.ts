@@ -218,9 +218,9 @@ export const PLACES: Place[] = [
         costKind: 'free-day',
         costLabel: 'Free Thu',
         priceNote:
-            'Thursdays: free admission to the Palace, historic gardens and park — collect tickets at the ticket office; Palace tickets are limited. Other days: Palace 60 zł regular / 30 zł reduced (includes park); park only 15 zł / 5 zł. Closed Tuesdays. The Palace is closed 21 Dec 2026–31 Jan 2027; the park stays open.',
+            'Thursdays: free admission to the Palace, historic gardens and park — collect tickets at the ticket office; Palace tickets are limited. Other days: Palace 60 zł regular / 30 zł reduced in Jan–Mar and Nov–Dec, or 70 / 35 zł in Apr–Oct (includes park); park only 15 zł / 5 zł. Closed Tuesdays. The Palace is closed 21 Dec 2026–31 Jan 2027; the park stays open.',
         minCost: 0,
-        maxCost: 60,
+        maxCost: 70,
         durationMin: 180,
         freeDay: 'Thursday',
         summary:
