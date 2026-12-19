@@ -638,7 +638,7 @@ export const PLACES: Place[] = [
         summary:
             'Warsaw’s colourful Three Kings parade follows the Royal Route from the Copernicus Monument to Castle Square, led by the three kings, angels, drummers and carol singers.',
         why: 'The Orszak is one of Warsaw’s biggest and most joyful Epiphany traditions: a long procession of costumed families, school groups, drummers and performers, ending with a nativity scene and carol singing on Castle Square. It is free, open to everyone and a very different way to see the Royal Route.',
-        tip: 'The official start is 12:00 at the Copernicus Monument — not 11:45 — with the finale at Castle Square around 13:20 and carols until 20:00. Get there by 11:30 for a good view, and expect crowds along Krakowskie Przedmieście. It is January in Warsaw, so wear warm layers and sturdy shoes.',
+        tip: 'The official start is 12:00 at the Copernicus Monument, with the finale at Castle Square around 13:20 and carols until 20:00. Get there by 11:30 for a good view, and expect crowds along Krakowskie Przedmieście. It is January in Warsaw, so wear warm layers and sturdy shoes.',
         address: 'Starts at the Copernicus Monument, Krakowskie Przedmieście / Nowy Świat 72, Warszawa',
         mapQuery: 'Copernicus Monument, Krakowskie Przedmieście, Warsaw',
         hours: 'Wed 6 Jan 2027 · 12:00 start at the Copernicus Monument · finale 13:20 at Castle Square · carols until 20:00',
