@@ -277,7 +277,7 @@ export const SOURCES = [
     },
     { label: 'Fotoplastikon Warszawski — hours & prices', url: 'https://fotoplastikonwarszawski.pl/' },
     { label: 'Warsaw Rising Museum — hours & tickets', url: 'https://www.1944.pl/en/' },
-    { label: 'Neon Museum — hours & tickets', url: 'https://neonmuzeum.org/en/' },
+    { label: 'Neon Museum — hours & tickets', url: 'https://www.neonmuzeum.org/english' },
     {
         label: 'POLIN Museum — opening hours & admission',
         url: 'https://polin.pl/en/planning-your-visit/basic-information',

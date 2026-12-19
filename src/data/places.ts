@@ -351,7 +351,7 @@ export const PLACES: Place[] = [
         lat: 52.23188,
         lng: 21.00611,
         tags: ['neon', 'design', 'retro', 'cold war', 'rainy day', 'palace of culture'],
-        website: { label: 'neonmuzeum.org', url: 'https://neonmuzeum.org/en/' },
+        website: { label: 'neonmuzeum.org', url: 'https://www.neonmuzeum.org/english' },
     },
     {
         id: 'uprising-museum',
