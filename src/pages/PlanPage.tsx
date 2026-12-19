@@ -240,6 +240,12 @@ export function PlanPage({
                                 are closed; Łazienki’s gardens stay open.
                             </li>
                             <li>
+                                <strong>Starter-plan weekdays:</strong> Day 1 includes the Royal Castle (closed Mondays
+                                and 6 Jan) and POLIN (closed Tuesdays); Day 2 includes Fotoplastikon (closed Tuesdays)
+                                and Łazienki’s buildings (closed Mondays and 6 Jan). Swap stops or shift days if your
+                                dates hit those closures.
+                            </li>
+                            <li>
                                 <strong>Booking:</strong> Walkative tours need an online reservation, and free POLIN
                                 Thursday slots, Copernicus and Highline tickets are best booked ahead in peak season.
                             </li>

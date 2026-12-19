@@ -3,6 +3,9 @@ import type { ScheduleEntry } from '../types';
 /**
  * A curated, realistic two-day starting itinerary.
  * Users can edit, move or clear every stop; the app stores their version locally.
+ * Day 1 and Day 2 are not tied to calendar weekdays, so several starter stops
+ * (Royal Castle, POLIN, Fotoplastikon, Łazienki buildings) can fall on closure
+ * days — the Plan page warns users to check the calendar and swap stops.
  */
 export const DEFAULT_SCHEDULE: ScheduleEntry[] = [
     // Day 1 — Old Town, properly
