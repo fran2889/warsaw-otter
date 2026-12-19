@@ -538,8 +538,9 @@ test('essentials: transit, tickets, free days, phrases and sources', async ({ pa
     await expect(cheatsheet).toContainText('Saxon Garden and the Tomb of the Unknown Soldier');
     await expect(cheatsheet).toContainText('Chopin concerts in Łazienki');
     await expect(page.locator('.essentials-page')).toContainText(
-        'Wilanów Palace is also closed 21 Dec 2026–31 Jan 2027'
+        'On 6 January (Epiphany) the Royal Castle and Łazienki’s museum buildings are also closed'
     );
+    await expect(page.locator('.essentials-page')).toContainText('Wilanów Palace is closed 21 Dec 2026–31 Jan 2027');
     await expect(page.locator('.essentials-page')).toContainText('112 — all emergencies');
     await expect(page.locator('.essentials-page')).toContainText('19115');
 
