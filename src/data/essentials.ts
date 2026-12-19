@@ -55,7 +55,7 @@ export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
     {
         when: 'Wednesday',
         what: 'Royal Castle',
-        detail: 'Free entry to the Royal Apartments and Lanckoroński Gallery on a special route; last entry 16:00.',
+        detail: 'Free entry to the Royal Apartments and Lanckoroński Gallery on a special route; last entry 16:00. Closed Mondays and 6 January (Epiphany).',
     },
     {
         when: 'Thursday',
@@ -70,7 +70,7 @@ export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
     {
         when: 'Friday',
         what: 'Łazienki museum buildings + National Museum happy hours',
-        detail: 'Free individual admission to Łazienki’s Palace on the Isle, Old Orangery and other buildings (gardens always free). At the National Museum, tickets are 50% off from 17:00 to 20:00.',
+        detail: 'Free individual admission to Łazienki’s Palace on the Isle, Old Orangery and other buildings (gardens always free); buildings are closed Mondays and 6 January (Epiphany), but the gardens stay open. At the National Museum, tickets are 50% off from 17:00 to 20:00.',
     },
     {
         when: 'Sunday (seasonal)',

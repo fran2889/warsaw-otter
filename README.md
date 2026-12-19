@@ -392,13 +392,13 @@ coordinates were checked against OpenStreetMap and Google Maps.
 
 | Place                          | Free window                                                                             | Current source                                                                              |
 | ------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Royal Castle                   | Wednesdays (special route; last entry 16:00)                                            | [zamek-krolewski.pl](https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow)     |
+| Royal Castle                   | Wednesdays (special route; last entry 16:00; closed 6 Jan)                              | [zamek-krolewski.pl](https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow)     |
 | POLIN Museum                   | Thursdays (core + temporary exhibitions; closed Tue)                                    | [polin.pl](https://polin.pl/en/planning-your-visit/basic-information)                       |
 | Wilanów Palace & Gardens       | Thursdays (Palace, gardens and park; closed Tue; Palace closed 21 Dec 2026–31 Jan 2027) | [wilanow-palac.pl](https://www.wilanow-palac.pl/en/opening-hours)                           |
 | National Museum in Warsaw      | Tuesdays (permanent galleries; 50% off Fri 17:00–20:00; closed Mon)                     | [mnw.art.pl](https://www.mnw.art.pl/en/visit/)                                              |
 | Museum of Warsaw               | Thursdays (permanent exhibition; temporary 1 zł)                                        | [muzeumwarszawy.pl](https://muzeumwarszawy.pl/en/visit/)                                    |
 | Fotoplastikon Warszawski       | Thursdays (otherwise 10/6 zł; closed Tue)                                               | [fotoplastikonwarszawski.pl](https://fotoplastikonwarszawski.pl/)                           |
-| Łazienki museum buildings      | Fridays (gardens always free)                                                           | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
+| Łazienki museum buildings      | Fridays (gardens always free; buildings closed 6 Jan)                                   | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
 | Chopin concerts in Łazienki    | Seasonal, usually Sun 12:00 & 16:00                                                     | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/)                            |
 | Walkative Historic Centre tour | Pay what you wish; booking required                                                     | [walkative.eu](https://walkative.eu/warsaw/warsaw-historic-centre/)                         |
 | Orange Umbrella Old Town tour  | Pay what you wish; booking required                                                     | [orangeumbrella.pl](https://orangeumbrella.pl/old-town/)                                    |

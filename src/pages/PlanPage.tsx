@@ -201,7 +201,8 @@ export function PlanPage({
                         </h3>
                         <ul>
                             <li>
-                                <strong>Wednesday:</strong> Royal Castle is free on a special route; last entry 16:00.
+                                <strong>Wednesday:</strong> Royal Castle is free on a special route; last entry 16:00
+                                (closed if 6 January falls on a Wednesday).
                             </li>
                             <li>
                                 <strong>Thursday:</strong> POLIN and Wilanów Palace &amp; Gardens are free, as are the
@@ -233,6 +234,10 @@ export function PlanPage({
                             <li>
                                 <strong>Tuesday:</strong> Fotoplastikon, POLIN, Wilanów Palace and the Warsaw Rising
                                 Museum are closed.
+                            </li>
+                            <li>
+                                <strong>6 January (Epiphany):</strong> the Royal Castle and Łazienki’s museum buildings
+                                are closed; Łazienki’s gardens stay open.
                             </li>
                             <li>
                                 <strong>Booking:</strong> Walkative tours need an online reservation, and free POLIN
