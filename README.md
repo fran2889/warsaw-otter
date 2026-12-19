@@ -106,7 +106,7 @@ npm run check:full     # adds repo/audit/build/coverage/e2e checks
 npm run format         # apply Prettier formatting
 npm run lint:fix       # apply ESLint fixes
 npm run type-check     # tsc --noEmit
-npm test               # 72 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps, PWA, release)
+npm test               # 65 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps, PWA)
 npm run test:coverage  # unit tests with coverage thresholds
 npm run test:e2e       # 11 Playwright tests (Chromium)
 npm run audit          # fail on moderate or higher npm advisories
@@ -164,10 +164,11 @@ included at `.github/workflows/deploy.yml`.
 1. Push the repo to GitHub with `main` as the default branch.
 2. In the repository, open **Settings → Pages → Build and deployment** and set
    **Source** to **GitHub Actions**.
-3. Cut a release from **Actions → Release → Run workflow** (see
-   [Releasing](#releasing)). The workflow verifies CI on `main`, bumps the
-   version, updates `CHANGELOG.md`, creates the `vX.Y.Z` tag + GitHub Release,
-   then deploys that tag.
+3. Configure the GitHub App secrets `RELEASE_APP_ID` and
+   `RELEASE_APP_PRIVATE_KEY` (the app needs contents, issues and pull requests
+   write permissions), then cut a release by merging the release-please PR (see
+   [Releasing](#releasing)). Merging it creates the `vX.Y.Z` tag + draft GitHub
+   Release, deploys that tag, then publishes the release.
 4. To roll back, run **Actions → Deploy to GitHub Pages → Run workflow** and
    enter the previous release tag (for example `v1.2.3`). It re-verifies CI on
    that tag and deploys it.
@@ -194,8 +195,9 @@ How it works:
 - `npm run build` writes a static `dist/`; the workflow uploads it with
   `actions/upload-pages-artifact` and deploys it with `actions/deploy-pages`.
 - Deploys only run from a verified release tag, never directly from an
-  unreviewed push. The deploy and release workflows call `ci.yml` as a reusable
-  workflow so the full check suite runs on the exact commit being shipped.
+  unreviewed push. The release-please and deploy workflows call `ci.yml` as a
+  reusable workflow so the full check suite runs on the exact commit being
+  shipped.
 
 To test a project-site build locally (for example if your repo will be called
 `warsaw-otter`):
@@ -212,45 +214,46 @@ is already running. An unset `VITE_BASE_PATH` (the default for `npm run dev` /
 
 ## Releasing
 
-Releases are cut from `main` with **Actions → Release → Run workflow** (or
-`gh workflow run release.yml -f bump=auto`). The `bump` input is `auto`,
-`patch`, `minor` or `major`.
+Releases are automated with
+[release-please](https://github.com/googleapis/release-please-action)
+(`.github/workflows/release-please.yml`, `release-please-config.json` and
+`.release-please-manifest.json`) on pushes to `main`. The repository needs a
+GitHub App (secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`) with
+contents, issues and pull requests write permissions. The app token is required
+so release PRs trigger CI and releases can trigger follow-up work;
+`GITHUB_TOKEN` alone would not.
 
-1. **Verify** — the release workflow runs the full `ci.yml` gate (type-check,
-   lint, format, audit, actionlint/zizmor/lychee, build, coverage and
-   Playwright) on the exact `main` commit. Nothing is tagged unless it is green.
-2. **Bump + changelog** — `scripts/release.mjs` reads Conventional Commits since
-   the last `v*` tag and picks the SemVer bump: `feat` → minor,
-   `fix`/`perf`/`revert` → patch, and `!` or `BREAKING CHANGE:` → major.
-   `chore`, `docs`, `ci`, `build`, `test` and `style` commits do not trigger an
-   automatic release on their own (pass an explicit bump to force one). The
-   script updates `package.json` + `package-lock.json`, prepends `CHANGELOG.md`
-   using the project's Prettier config, commits `chore(release): vX.Y.Z` and
-   creates the annotated tag `vX.Y.Z`. On the first run (no tags yet) it
-   releases the current `package.json` version as-is, so existing history
-   becomes `0.1.0`.
-3. **Publish** — the workflow pushes the release commit and tag atomically to
-   `main`, then creates a GitHub Release for the tag with generated notes. If
-   `main` moved while the release ran, the push is rejected and the release must
-   be re-run — a stale commit is never tagged.
-4. **Deploy** — the release workflow calls `deploy.yml` for that tag. Deploy
+1. **Release PR** — on every push to `main`, release-please opens or updates a
+   `chore(main): release X.Y.Z` pull request from Conventional Commits since the
+   last `v*` tag. `feat` → minor, `fix`/`perf`/`revert` → patch, and `!` or
+   `BREAKING CHANGE:` → major. `chore`, `docs`, `ci`, `build`, `test` and
+   `style` commits do not trigger a release on their own. The PR updates
+   `package.json`, `package-lock.json`, `CHANGELOG.md` and
+   `.release-please-manifest.json`. Because the manifest starts empty, the first
+   release is `0.1.0` and includes the existing history.
+2. **Merge the release PR** — normal CI and branch protection apply. Merging it
+   makes the push-to-`main` run create the `vX.Y.Z` tag (`force-tag-creation`
+   ensures a tag exists even for drafts), verify the tag points at that merge
+   commit, and create a **draft** GitHub Release. Drafts stay unpublished until
+   deployment succeeds, so a failed deploy never looks shipped.
+3. **Deploy** — the same workflow calls `deploy.yml` for that tag. Deploy
    re-runs `ci.yml` on the tag, checks that the tag equals
    `v<package.json version>`, builds with the version injected and deploys
-   GitHub Pages. Manual runs of **Deploy to GitHub Pages** take an existing tag
-   and perform the same verification, which is the rollback path.
+   GitHub Pages.
+4. **Publish** — only after deploy succeeds does the workflow publish the draft
+   GitHub Release. If deploy fails, the release stays a draft and deployment can
+   be retried or rolled back.
 
-Local dry run: `npm run release -- auto --dry-run` prints the next version and
-changelog entry without changing files. To cut a release locally, run
-`npm run release -- <bump>`, push the release commit and tag, then create the
-GitHub Release; the workflow path above is preferred because it enforces CI. The
-release job pushes its commit to `main` with the workflow token, so if `main`
-has branch protection, allow GitHub Actions to bypass the pull-request rule (or
-run releases from an unprotected release branch).
+Manual rollback: run **Actions → Deploy to GitHub Pages → Run workflow** with a
+previous release tag (for example `v0.1.0`). It re-verifies CI on that tag and
+deploys it. **Release Please** itself runs on pushes to `main`; there is no
+manual bump workflow.
 
 ### Versioning rules
 
 - **App**: SemVer in `package.json` and `v*` git tags; the running build shows
-  its version in the footer. Only the release script changes the version.
+  its version in the footer. release-please changes the version only through
+  release PRs.
 - **Static assets / precache**: Vite content hashes and Workbox precache
   revisions change automatically with the build. `cleanupOutdatedCaches: true`
   removes stale precache entries on activation.

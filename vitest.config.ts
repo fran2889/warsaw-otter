@@ -12,7 +12,7 @@ export default defineConfig({
         },
     },
     test: {
-        include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
+        include: ['src/**/*.test.ts'],
         environment: 'node',
         coverage: {
             thresholds: { branches: 70, statements: 80, functions: 85 },
