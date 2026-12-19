@@ -4,11 +4,11 @@ A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places,
 unique local experiences, an editable itinerary, and the practical bits that
 make a short trip easy.
 
-> **39 handpicked places · 2 flexible days · 6 sides of the city**
+> **40 handpicked places · 2 flexible days · 6 sides of the city**
 
 ## What it does
 
-- **Explore** — a curated shortlist of 39 places across Sights, Museums, Events,
+- **Explore** — a curated shortlist of 40 places across Sights, Museums, Events,
   Food & drink, Outdoors and Offbeat. Filter by category, free entry or
   favourites, and search without worrying about Polish diacritics (`paczki`
   finds `pączki`). Each place detail links to its official page where one exists
@@ -306,12 +306,14 @@ event.
 |                                     | Starter plan                                                                                                                                                                 | Why it is shaped this way                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Day 1 — Old Town, properly**      | 09:00 Walkative tour · 12:00 Wegetariański Bar Mleczny · 13:30 Royal Castle · 15:30 POLIN · 18:30 Vistula Boulevards                                                         | One orientation tour, then a strictly vegetarian milk-bar lunch and the two highest-impact sights on the same axis. The lunch stop is in the City Centre (about 15–30 minutes on foot or a short tram/bus ride from the Old Town); POLIN replaces the Museum of Warsaw in the default route as the city’s flagship history museum, while Museum of Warsaw remains an easy free-Thursday swap. Vistula is kept for the evening. |
-| **Day 2 — Gardens, skyline & neon** | 09:30 Kanonia · 10:20 Saxon Garden & Tomb of the Unknown Soldier · 11:30 Palace of Culture terrace · 12:45 Blikle · 14:00 Łazienki · 16:15 Fotoplastikon · 17:00 Neon Museum | Removes the Royal Route repeat (already walked on Day 1’s tour) and the optional BUW rooftop detour; adds the central Saxon Axis and the classic Palace of Culture panorama. Blikle, Łazienki, Fotoplastikon and Neon keep the afternoon playful and compact.                                                                                                                                                                  |
+| **Day 2 — Gardens, skyline & neon** | 09:00 Kanonia · 09:50 Saxon Garden & Tomb of the Unknown Soldier · 11:00 Palace of Culture terrace · 12:20 Blikle · 13:40 Łazienki · 16:10 Fotoplastikon · 17:00 Neon Museum | Removes the Royal Route repeat (already walked on Day 1’s tour) and the optional BUW rooftop detour; adds the central Saxon Axis and the classic Palace of Culture panorama. Blikle, Łazienki, Fotoplastikon and Neon keep the afternoon playful and compact, with 20–50 minute gaps for walking or transit.                                                                                                                   |
 
 The starter plan remains **5 + 7 = 12 stops**, with **4 always-free stops**, **3
 free-day picks** (Royal Castle Wed, POLIN Thu, Fotoplastikon Thu) and **3
-transit hops**; walking totals about **10.2 km** between nearby stops (about 5.8
-km on Day 1 and 4.4 km on Day 2). Wilanów Palace, Copernicus Science Centre, the
+transit hops**; walking totals about **9.7 km** between nearby stops (about 5.3
+km on Day 1 and 4.4 km on Day 2). Because it includes venues closed on Mondays,
+Tuesdays and 6 January, check the calendar before following it on those dates
+and swap stops where needed. Wilanów Palace, Copernicus Science Centre, the
 National Museum, Highline Warsaw, the Warsaw Rising Museum and the Museum of
 Warsaw are deliberate shortlist options rather than default stops, so the two
 days stay walkable.
@@ -356,17 +358,17 @@ Vegan (Hoża 58/60, Vietnamese menu, closed Thursdays).
 
 ### Featured event — Gurudev’s Masterclass: The Power of Inner Peace
 
-| Detail   | Information                                                                                                                                                                                               |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date     | Wednesday, 6 January 2027                                                                                                                                                                                 |
-| Venue    | Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa                                                                                                                                                 |
-| Schedule | Session 1 with Gurudev 11:00–13:00 · Session 2 with Gurudev 16:00–18:00 · Satsang with Gurudev 19:00–21:00                                                                                                |
-| Language | English with live Polish translation                                                                                                                                                                      |
-| Tickets  | Early bird until 25 December 2026, 23:59 Warsaw time: Silver €300 · Gold €430 · Platinum €566. Regular prices: €350 / €520 / €657. One ticket covers the full day, both sessions and the evening Satsang. |
-| Source   | [masterclass.artofliving.pl](https://masterclass.artofliving.pl/en) (checked 18 December 2026)                                                                                                            |
+| Detail   | Information                                                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date     | Wednesday, 6 January 2027                                                                                                                                                                             |
+| Venue    | Sheraton Grand Warsaw, Bolesława Prusa 2, 00-493 Warszawa                                                                                                                                             |
+| Schedule | Session 1 with Gurudev 11:00–13:00 · Session 2 with Gurudev 16:00–18:00 · Satsang with Gurudev 19:00–21:00                                                                                            |
+| Language | English with live Polish translation                                                                                                                                                                  |
+| Tickets  | Early-bird pricing ended 15 December 2026, 23:59 Warsaw time. Current regular prices: Silver €350 · Gold €520 · Platinum €657. One ticket covers the full day, both sessions and the evening Satsang. |
+| Source   | [masterclass.artofliving.pl](https://masterclass.artofliving.pl/en) (checked 19 December 2026)                                                                                                        |
 
 The event is listed in the app under **Events** and on the map at the Sheraton
-Grand Warsaw. Plan estimates use roughly 1,300–2,830 zł per person for the EUR
+Grand Warsaw. Plan estimates use roughly 1,560–2,920 zł per person for the EUR
 ticket tiers.
 
 ### Other events, museums and winter places (checked 18 December 2026)
@@ -392,18 +394,18 @@ coordinates were checked against OpenStreetMap and Google Maps.
 
 | Place                          | Free window                                                                             | Current source                                                                              |
 | ------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Royal Castle                   | Wednesdays (special route; last entry 16:00)                                            | [zamek-krolewski.pl](https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow)     |
+| Royal Castle                   | Wednesdays (special route; last entry 16:00; closed 6 Jan)                              | [zamek-krolewski.pl](https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow)     |
 | POLIN Museum                   | Thursdays (core + temporary exhibitions; closed Tue)                                    | [polin.pl](https://polin.pl/en/planning-your-visit/basic-information)                       |
 | Wilanów Palace & Gardens       | Thursdays (Palace, gardens and park; closed Tue; Palace closed 21 Dec 2026–31 Jan 2027) | [wilanow-palac.pl](https://www.wilanow-palac.pl/en/opening-hours)                           |
 | National Museum in Warsaw      | Tuesdays (permanent galleries; 50% off Fri 17:00–20:00; closed Mon)                     | [mnw.art.pl](https://www.mnw.art.pl/en/visit/)                                              |
 | Museum of Warsaw               | Thursdays (permanent exhibition; temporary 1 zł)                                        | [muzeumwarszawy.pl](https://muzeumwarszawy.pl/en/visit/)                                    |
 | Fotoplastikon Warszawski       | Thursdays (otherwise 10/6 zł; closed Tue)                                               | [fotoplastikonwarszawski.pl](https://fotoplastikonwarszawski.pl/)                           |
-| Łazienki museum buildings      | Fridays (gardens always free)                                                           | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
+| Łazienki museum buildings      | Fridays (gardens always free; buildings closed 6 Jan)                                   | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/zwiedzanie/godziny-otwarcia) |
 | Chopin concerts in Łazienki    | Seasonal, usually Sun 12:00 & 16:00                                                     | [lazienki-krolewskie.pl](https://www.lazienki-krolewskie.pl/en/)                            |
 | Walkative Historic Centre tour | Pay what you wish; booking required                                                     | [walkative.eu](https://walkative.eu/warsaw/warsaw-historic-centre/)                         |
 | Orange Umbrella Old Town tour  | Pay what you wish; booking required                                                     | [orangeumbrella.pl](https://orangeumbrella.pl/old-town/)                                    |
 | Warsaw Rising Museum           | Paid 35/30 zł; closed Tue                                                               | [1944.pl](https://www.1944.pl/en/)                                                          |
-| Neon Museum                    | Paid 28/18 zł; in the Palace of Culture                                                 | [neonmuzeum.org](https://neonmuzeum.org/en/)                                                |
+| Neon Museum                    | Paid 28/18 zł; in the Palace of Culture                                                 | [neonmuzeum.org](https://www.neonmuzeum.org/english)                                        |
 | Palace of Culture terrace      | Paid 30/25 zł; open daily 10:00–20:00                                                   | [pkin.pl](https://www.pkin.pl/en/viewing-terrace/)                                          |
 | Highline Warsaw (Varso Tower)  | Paid from 75/45 zł; open daily 10:00–22:00                                              | [highlinewarsaw.com](https://highlinewarsaw.com/en/tickets/)                                |
 | Copernicus Science Centre      | Paid 48–50 / 34–36 zł; timed tickets                                                    | [kopernik.org.pl](https://www.kopernik.org.pl/en/visit/opening-hours)                       |
@@ -443,7 +445,7 @@ warsaw-otter/
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
 │  ├─ data/
-│  │  ├─ places.ts              # 39 places & events: copy, prices, hours, schedule, coords, tags
+│  │  ├─ places.ts              # 40 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  │  ├─ defaultPlan.ts         # curated two-day starter plan
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
@@ -482,7 +484,7 @@ warsaw-otter/
   price (or a clearly marked estimate for food and for the two concerts whose
   ticketing pages blocked automated price checks); the two walking tours are
   `0/50` (suggested baseline tip). The masterclass is priced in EUR, so the plan
-  uses a rough PLN equivalent range (1,300–2,830 zł) while the badge and price
+  uses a rough PLN equivalent range (1,560–2,920 zł) while the badge and price
   note show the EUR tiers. The plan shows a range so free-day picks are not
   silently treated as free on the wrong day.
 - **Currency**: `minCost`/`maxCost` (and every złoty amount in badges, price

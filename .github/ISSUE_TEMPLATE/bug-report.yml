@@ -1,0 +1,69 @@
+name: Bug Report
+description: Report a bug or unexpected behavior
+labels: ['bug']
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Before submitting, check the [Known limits](https://github.com/fran2889/warsaw-otter#known-limits)
+              section first. Offline map tiles and live hotel search are expected to need a connection
+              the first time.
+
+              If you are reporting a security vulnerability, use the
+              [private report link](https://github.com/fran2889/warsaw-otter/security/advisories/new)
+              instead of opening a public issue.
+    - type: textarea
+      id: description
+      attributes:
+          label: Description
+          description: What goes wrong, and where in the app (for example the Explore tab, map, plan, or Trip tab)?
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to Reproduce
+          description: Start from a fresh page load, then list each step in order.
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: Expected Behavior
+    - type: textarea
+      id: actual
+      attributes:
+          label: Actual Behavior
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: Version
+          description: The version shown in the app footer.
+          placeholder: '0.1.0'
+      validations:
+          required: true
+    - type: input
+      id: browser
+      attributes:
+          label: Browser, device, and install mode
+          description: Include the browser version and whether the app is open in a tab or installed as a PWA.
+          placeholder: 'Chrome 143 on Android, installed PWA'
+      validations:
+          required: true
+    - type: textarea
+      id: diagnostics
+      attributes:
+          label: Console and Network Errors
+          description: Console output and failed requests from the Network tab.
+          render: shell
+    - type: upload
+      id: attachments
+      attributes:
+          label: Screenshots or recordings
+          description: >-
+              Drag in a capture that shows the problem. Paste console output
+              into Console and Network Errors instead.
+      validations:
+          required: false

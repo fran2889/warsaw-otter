@@ -238,9 +238,10 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                     <div>
                         <strong>Closure traps to dodge:</strong> the Royal Castle, the National Museum and Łazienki’s
                         museum buildings are closed on Mondays. Fotoplastikon, POLIN, Wilanów Palace and the Warsaw
-                        Rising Museum are closed on Tuesdays, and Wilanów Palace is also closed 21 Dec 2026–31 Jan 2027
-                        (the park stays open). Free days are busy — arrive at opening or late in the day, and check
-                        official sites before you go.
+                        Rising Museum are closed on Tuesdays. On 6 January (Epiphany) the Royal Castle and Łazienki’s
+                        museum buildings are also closed, though Łazienki’s gardens stay open. Wilanów Palace is closed
+                        21 Dec 2026–31 Jan 2027 (the park stays open). Free days are busy — arrive at opening or late in
+                        the day, and check official sites before you go.
                     </div>
                 </div>
             </section>
