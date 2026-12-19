@@ -295,7 +295,7 @@ export const PLACES: Place[] = [
         maxCost: 25,
         durationMin: 75,
         summary:
-            'Seven thousand original objects in 21 rooms across restored tenement houses on the Market Square — the story of Warsaw told through things.',
+            '7,352 original objects in 21 rooms across restored tenement houses on the Market Square — the story of Warsaw told through things.',
         why: 'It is the best primer on how this city actually works, from its medieval roots to its post-war rebuild, and the English audio guide is included. The museum’s home on the square is an exhibit in itself.',
         tip: 'Thursday is free, so come at opening or after 17:00 to dodge the busiest hours. Start on the top floor and work down. Check the museum’s site before going — some days have shorter hours or holiday closures.',
         address: 'Rynek Starego Miasta 28–42, 00-272 Warszawa',
