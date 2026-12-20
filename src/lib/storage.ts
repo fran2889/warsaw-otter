@@ -7,6 +7,7 @@ export const STORAGE_KEYS = {
     flights: 'warsaw-otter:v1:flights',
     currency: 'warsaw-otter:v1:currency',
     exchangeRate: 'warsaw-otter:v1:exchange-rate',
+    tripDates: 'warsaw-otter:v1:trip-dates',
 } as const;
 
 function getStorage(): Storage | null {

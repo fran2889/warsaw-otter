@@ -15,17 +15,18 @@ import { type CSSProperties, type MouseEvent, useMemo } from 'react';
 
 import { HeroIllustration } from '../components/HeroIllustration';
 import { PlaceCard } from '../components/PlaceCard';
-import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
+import { DEFAULT_SCHEDULE, OPTIONAL_IDEAS } from '../data/defaultPlan';
 import { CATEGORY_LABELS, DAY_META, PLACES } from '../data/places';
 import { CATEGORY_LIST } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { normalizeSearchText, pluralize } from '../lib/format';
-import { summarizePlan } from '../lib/itinerary';
-import type { Currency, ExchangeRate, ExploreFilters, Hotel, ScheduleEntry, TabId } from '../types';
+import { summarizeDay, summarizePlan } from '../lib/itinerary';
+import type { Currency, ExchangeRate, ExploreFilters, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
 
 interface ExplorePageProps {
     favourites: string[];
     schedule: ScheduleEntry[];
+    tripDates: TripDates | null;
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
@@ -45,6 +46,7 @@ const CURATED = summarizePlan(DEFAULT_SCHEDULE);
 export function ExplorePage({
     favourites,
     schedule,
+    tripDates,
     hotel,
     currency,
     exchangeRate,
@@ -113,14 +115,14 @@ export function ExplorePage({
                 <div className="hero__copy">
                     <p className="eyebrow">
                         <MapPin size={14} aria-hidden="true" />
-                        Warsaw, Poland · Two-day field guide
+                        Warsaw, Poland · City field guide
                     </p>
                     <h1 id="hero-heading">
-                        Warsaw, two days, <em>up close.</em>
+                        Warsaw, <em>up close.</em>
                     </h1>
                     <p className="hero__lede">
-                        Old Town at dawn, pierogi for lunch, a 1905 3D theatre and a room full of neon at dusk — a
-                        handpicked 48 hours of history, flavour and odd little corners.
+                        Old Town at dawn, pierogi for lunch, a 1905 3D theatre and a room full of neon at dusk —
+                        handpicked history, flavour and odd little corners for however long you stay.
                     </p>
                     <div className="hero__actions">
                         <a className="btn btn--primary btn--lg" href="#plan" onClick={goToPlan}>
@@ -142,8 +144,8 @@ export function ExplorePage({
                             <dd>{SIGHTS_AND_MUSEUMS_COUNT}</dd>
                         </div>
                         <div className="hero__stat">
-                            <dt>Days</dt>
-                            <dd>2</dd>
+                            <dt>Extra day ideas</dt>
+                            <dd>{OPTIONAL_IDEAS.length}</dd>
                         </div>
                     </dl>
                 </div>
@@ -151,8 +153,8 @@ export function ExplorePage({
                     <HeroIllustration />
                     <div className="hero__stamp" aria-hidden="true">
                         <div>
-                            <strong>48 h</strong>
-                            <span>in Warsaw</span>
+                            <strong>City</strong>
+                            <span>field guide</span>
                         </div>
                     </div>
                 </div>
@@ -160,19 +162,21 @@ export function ExplorePage({
 
             <section className="section" aria-labelledby="shape-heading">
                 <div className="section-head">
-                    <p className="eyebrow">The shape of your 48 hours</p>
-                    <h2 id="shape-heading">Two days, two very different rhythms</h2>
+                    <p className="eyebrow">The shape of your stay</p>
+                    <h2 id="shape-heading">Two starter days, room for more</h2>
                     <p className="section-head__lede">
-                        Day 1 covers the Old Town and Muranów, with a City Centre milk-bar lunch, then finishes by the
-                        Vistula. Day 2 crosses Saxon Garden, rides up the Palace of Culture terrace and unwinds in
-                        Łazienki before a stereoscopic theatre and a neon archive. Every stop is editable.
+                        The curated route begins with two very different rhythms: Day 1 covers the Old Town and Muranów,
+                        with a City Centre milk-bar lunch, then finishes by the Vistula; Day 2 crosses Saxon Garden,
+                        rides up the Palace of Culture terrace and unwinds in Łazienki before a stereoscopic theatre and
+                        a neon archive. Staying longer? Add extra ideas to Day 3 or any other date. Every stop is
+                        editable.
                     </p>
                 </div>
 
                 <div className="day-grid">
                     {([1, 2] as const).map(day => {
                         const meta = DAY_META[day];
-                        const stats = CURATED.perDay[day];
+                        const stats = CURATED.perDay[day] ?? summarizeDay(DEFAULT_SCHEDULE, day);
                         return (
                             <article key={day} className={`day-card day-card--${day}`}>
                                 <span className="day-card__number" aria-hidden="true" />
@@ -203,6 +207,30 @@ export function ExplorePage({
                             </article>
                         );
                     })}
+                    <article className="day-card day-card--extra">
+                        <span className="day-card__number" aria-hidden="true" />
+                        <p className="eyebrow">Day 3 and beyond · optional</p>
+                        <h3>Extra days, more Warsaw</h3>
+                        <p className="day-card__kicker">Wilanów, Praga, museums and viewpoints</p>
+                        <p className="day-card__summary">
+                            Staying longer? Pick from {OPTIONAL_IDEAS.length} extra ideas and add them to whichever date
+                            suits — or keep the two starter days exactly as they are.
+                        </p>
+                        <ul className="day-card__stats" aria-label="Extra day ideas at a glance">
+                            <li>
+                                <CalendarRange size={15} aria-hidden="true" />
+                                {pluralize(OPTIONAL_IDEAS.length, 'extra idea', 'extra ideas')}
+                            </li>
+                            <li>
+                                <Luggage size={15} aria-hidden="true" />
+                                Fits any trip length
+                            </li>
+                        </ul>
+                        <a className="day-card__link" href="#plan" onClick={goToPlan}>
+                            See extra ideas in my plan
+                            <ArrowRight size={16} aria-hidden="true" />
+                        </a>
+                    </article>
                 </div>
             </section>
 
@@ -212,7 +240,7 @@ export function ExplorePage({
                     <h2 id="shortlist-heading">The places we’d send a friend to</h2>
                     <p className="section-head__lede">
                         {PLACES.length} handpicked places, from market squares and milk bars to a 1905 3D theatre and a
-                        room full of neon. Tap the heart to save a favourite, or add a stop straight to Day 1 or Day 2 —
+                        room full of neon. Tap the heart to save a favourite, or add a stop straight to your plan —
                         we’ll suggest a time and warn you if it overlaps.
                     </p>
                 </div>
@@ -315,6 +343,7 @@ export function ExplorePage({
                                 place={place}
                                 isFavourite={favouriteSet.has(place.id)}
                                 scheduleEntry={scheduleByPlace.get(place.id)}
+                                tripDates={tripDates}
                                 hotel={hotel}
                                 currency={currency}
                                 exchangeRate={exchangeRate}

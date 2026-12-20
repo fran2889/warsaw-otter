@@ -62,7 +62,7 @@ export function AppHeader({
                         />
                         <span className="brand__text">
                             <span className="brand__name">Warsaw Otter</span>
-                            <span className="brand__tagline">Two days in the Old Town</span>
+                            <span className="brand__tagline">Warsaw at your own pace</span>
                         </span>
                     </a>
 

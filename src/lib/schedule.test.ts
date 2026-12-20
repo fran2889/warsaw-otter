@@ -104,6 +104,8 @@ describe('sanitising stored data', () => {
             { id: 'b', placeId: 'walks', day: 2, time: '10:00' }, // duplicate place
             { id: 'c', placeId: 'not-a-place', day: 1, time: '10:00' },
             { id: 'd', placeId: 'blikle', day: 3, time: '10:00' },
+            { id: 'g', placeId: 'vege-kitchen', day: 0, time: '10:00' },
+            { id: 'h', placeId: 'lokal-vegan-bistro', day: 32, time: '10:00' },
             { id: 'e', placeId: 'blikle', day: 2, time: '99:99' },
             null,
             'nope',
@@ -111,6 +113,7 @@ describe('sanitising stored data', () => {
         ];
         expect(sanitizeSchedule(stored, PLACES_BY_ID)).toEqual([
             { id: 'a', placeId: 'walks', day: 1, time: '09:00' },
+            { id: 'd', placeId: 'blikle', day: 3, time: '10:00' },
             { id: 'f', placeId: 'neon-museum', day: 2, time: '16:45' },
         ]);
         expect(sanitizeSchedule([], PLACES_BY_ID)).toEqual([]);
