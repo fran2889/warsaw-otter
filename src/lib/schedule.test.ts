@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
-import { PLACES_BY_ID } from '../data/places';
+import { warsaw } from '../cities/warsaw';
+
+const DEFAULT_SCHEDULE = warsaw.defaultSchedule;
+const PLACES_BY_ID = warsaw.placesById;
 import type { ScheduleEntry } from '../types';
 import { normalizeSearchText } from './format';
 import {
@@ -35,9 +37,9 @@ describe('time helpers', () => {
 
     it('formats ranges and marks ranges that cross midnight', () => {
         const castle = { id: 'x', placeId: 'royal-castle', day: 1 as const, time: '13:30' };
-        expect(formatTimeRange(castle)).toBe('13:30–15:00');
+        expect(formatTimeRange(castle, PLACES_BY_ID['royal-castle']!)).toBe('13:30–15:00');
         const lateNeon = { id: 'y', placeId: 'neon-museum', day: 2 as const, time: '23:30' };
-        expect(formatTimeRange(lateNeon)).toBe('23:30–00:15 (+1 day)');
+        expect(formatTimeRange(lateNeon, PLACES_BY_ID['neon-museum']!)).toBe('23:30–00:15 (+1 day)');
     });
 });
 
@@ -58,18 +60,20 @@ describe('sorting & conflicts', () => {
             { id: 'museum', placeId: 'museum-of-warsaw', day: 1, time: '15:30' }, // ends 16:45
         ];
 
-        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '13:45' }).map(e => e.id)).toEqual([
-            'castle',
-        ]);
+        expect(
+            findConflicts(entries, { placeId: 'barbican', day: 1, time: '13:45' }, PLACES_BY_ID).map(e => e.id)
+        ).toEqual(['castle']);
         // 15:00–15:30 slots exactly between the castle (ends 15:00) and museum (starts 15:30).
-        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:00' })).toEqual([]);
-        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:15' }).map(e => e.id)).toEqual([
-            'museum',
-        ]);
-        expect(findConflicts(entries, { placeId: 'barbican', day: 2, time: '13:45' })).toEqual([]);
+        expect(findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:00' }, PLACES_BY_ID)).toEqual([]);
+        expect(
+            findConflicts(entries, { placeId: 'barbican', day: 1, time: '15:15' }, PLACES_BY_ID).map(e => e.id)
+        ).toEqual(['museum']);
+        expect(findConflicts(entries, { placeId: 'barbican', day: 2, time: '13:45' }, PLACES_BY_ID)).toEqual([]);
 
         // Editing the castle itself should not conflict with its own old slot.
-        expect(findConflicts(entries, { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:45' })).toEqual([]);
+        expect(
+            findConflicts(entries, { id: 'castle', placeId: 'royal-castle', day: 1, time: '13:45' }, PLACES_BY_ID)
+        ).toEqual([]);
     });
 
     it('finds every entry that overlaps another stop on the same day', () => {

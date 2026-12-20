@@ -2,11 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route, test } from '@playwright/test';
 
 const STORAGE = {
-    favourites: 'warsaw-otter:v1:favourites',
-    schedule: 'warsaw-otter:v1:schedule',
-    hotel: 'warsaw-otter:v1:hotel',
-    flights: 'warsaw-otter:v1:flights',
-    tripDates: 'warsaw-otter:v1:trip-dates',
+    favourites: 'warsaw-otter:v1:warsaw:favourites',
+    schedule: 'warsaw-otter:v1:warsaw:schedule',
+    hotel: 'warsaw-otter:v1:warsaw:hotel',
+    flights: 'warsaw-otter:v1:warsaw:flights',
+    tripDates: 'warsaw-otter:v1:warsaw:trip-dates',
 };
 
 async function readStorage<T>(page: Page, key: string): Promise<T> {
@@ -132,7 +132,7 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
 });
 
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
-    await page.goto('/#plan');
+    await page.goto('/#/warsaw/plan');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
     await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
@@ -237,7 +237,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
 });
 
 test('dates: set a trip range, schedule by date, get closure hints and use extra-day ideas', async ({ page }) => {
-    await page.goto('/#plan');
+    await page.goto('/#/warsaw/plan');
     await expect(page.locator('.trip-date-card__title')).toHaveText('No trip dates set yet');
     await expect(page.locator('.day-plan')).toHaveCount(2);
 
@@ -317,7 +317,7 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
 test('trip: hotel search, door-to-door estimates, map pick and persistence', async ({ page }) => {
     const nominatim = await mockNominatim(page);
 
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stay & flights');
     await page.locator('.trip-panel').first().getByRole('button', { name: 'Add hotel' }).click();
     const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
@@ -410,7 +410,7 @@ test('trip: hotel search, door-to-door estimates, map pick and persistence', asy
 });
 
 test('trip: add, validate, edit, persist and remove incoming and outgoing flights', async ({ page }) => {
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await expect(page.locator('.flight-empty')).toHaveCount(2);
     await expect(page.locator('.trip-summary__item').first()).toContainText('0 flights');
 
@@ -548,7 +548,7 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
 });
 
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
-    await page.goto('/#map');
+    await page.goto('/#/warsaw/map');
     await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
     await expect(page.locator('.map-list-item')).toHaveCount(40);
     await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
@@ -599,7 +599,7 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
 });
 
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
-    await page.goto('/#essentials');
+    await page.goto('/#/warsaw/essentials');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Warsaw, decoded');
 
     const tickets = page.locator('.ticket-table');
@@ -809,19 +809,19 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     await page.waitForTimeout(700);
     await audit('Explore');
 
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await page.waitForTimeout(500);
     await audit('Trip');
 
-    await page.goto('/#plan');
+    await page.goto('/#/warsaw/plan');
     await page.waitForTimeout(500);
     await audit('Plan');
 
-    await page.goto('/#essentials');
+    await page.goto('/#/warsaw/essentials');
     await page.waitForTimeout(500);
     await audit('Essentials');
 
-    await page.goto('/#map');
+    await page.goto('/#/warsaw/map');
     await page.waitForSelector('.leaflet-container');
     await page.waitForTimeout(1600);
     await page.locator('.map-layout').scrollIntoViewIfNeeded();
@@ -829,7 +829,7 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     await audit('Map');
 
     // Hotel dialog (opened from the Trip tab).
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Add hotel' }).click();
     await page.waitForTimeout(350);
     await audit('Hotel dialog');
@@ -848,7 +848,7 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
         .click();
 
     // Schedule dialog.
-    await page.goto('/#explore');
+    await page.goto('/#/warsaw/explore');
     await card(page, 'Barbican & City Walls')
         .getByRole('button', { name: 'Add Barbican & City Walls to your plan' })
         .click();
@@ -939,10 +939,10 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
         const context = await browser.newContext({ viewport: { width, height: 900 } });
         const page = await context.newPage();
 
-        for (const hash of ['', '#trip', '#plan', '#essentials', '#map']) {
+        for (const hash of ['', '#/warsaw/trip', '#/warsaw/plan', '#/warsaw/essentials', '#/warsaw/map']) {
             await page.goto(`/${hash}`, { waitUntil: 'domcontentloaded' });
             await expect(page.locator('main')).toBeVisible();
-            if (hash === '#map') {
+            if (hash === '#/warsaw/map') {
                 await page.waitForSelector('.leaflet-container');
                 await page.waitForTimeout(500);
             }
@@ -952,7 +952,7 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
             }));
             expect(
                 overflow.scrollWidth,
-                `${hash || '#explore'} overflows by ${overflow.scrollWidth - overflow.innerWidth}px at ${width}px`
+                `${hash || '#/warsaw/explore'} overflows by ${overflow.scrollWidth - overflow.innerWidth}px at ${width}px`
             ).toBeLessThanOrEqual(overflow.innerWidth + 1);
         }
 

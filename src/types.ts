@@ -42,15 +42,13 @@ export interface ExchangeRate {
     fetchedAt: string;
 }
 
-export type WarsawAirportCode = 'WAW' | 'WMI';
-
 export interface Flight {
     id: string;
     direction: FlightDirection;
     /** Airline + number as typed, e.g. "LO 280". */
     flightNumber: string;
-    /** Warsaw-side airport: arrival airport for incoming flights, departure airport for outgoing. */
-    airport: WarsawAirportCode;
+    /** City-side airport code: arrival airport for incoming flights, departure airport for outgoing. */
+    airport: string;
     /** City or airport at the other end of the route, e.g. "London Heathrow (LHR)". */
     city: string;
     /** Local date at the origin airport, YYYY-MM-DD. */

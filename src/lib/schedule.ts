@@ -1,4 +1,3 @@
-import { PLACES_BY_ID } from '../data/places';
 import type { DayId, Place, ScheduleEntry } from '../types';
 import { MAX_TRIP_DAYS } from './dates';
 
@@ -31,14 +30,12 @@ export function entryStartMinutes(entry: ScheduleEntry): number {
     return timeToMinutes(entry.time);
 }
 
-export function entryEndMinutes(entry: ScheduleEntry, place?: Place): number {
-    const resolved = place ?? PLACES_BY_ID[entry.placeId];
-    return entryStartMinutes(entry) + (resolved?.durationMin ?? 0);
+export function entryEndMinutes(entry: ScheduleEntry, place: Place): number {
+    return entryStartMinutes(entry) + place.durationMin;
 }
 
-export function formatTimeRange(entry: ScheduleEntry, place?: Place): string {
-    const resolved = place ?? PLACES_BY_ID[entry.placeId];
-    const end = entryEndMinutes(entry, resolved);
+export function formatTimeRange(entry: ScheduleEntry, place: Place): string {
+    const end = entryEndMinutes(entry, place);
     const nextDay = end >= 1440 ? ' (+1 day)' : '';
     return `${entry.time}–${minutesToTime(end)}${nextDay}`;
 }
@@ -71,7 +68,7 @@ export interface ScheduleCandidate {
 export function findConflicts(
     entries: ScheduleEntry[],
     candidate: ScheduleCandidate,
-    placesById: Record<string, Place> = PLACES_BY_ID
+    placesById: Record<string, Place>
 ): ScheduleEntry[] {
     const candidatePlace = placesById[candidate.placeId];
     if (!candidatePlace || !isValidTime(candidate.time)) return [];
@@ -93,13 +90,18 @@ export function findConflicts(
 export function getSuggestedTime(
     entries: ScheduleEntry[],
     day: DayId,
-    placesById: Record<string, Place> = PLACES_BY_ID,
+    placesById: Record<string, Place>,
     ignoreId?: string
 ): string {
     const dayEntries = entriesForDay(entries, day).filter(entry => entry.id !== ignoreId);
     if (dayEntries.length === 0) return DEFAULT_START_TIME;
 
-    const latestEnd = Math.max(...dayEntries.map(entry => entryEndMinutes(entry, placesById[entry.placeId])));
+    const latestEnd = Math.max(
+        ...dayEntries.map(entry => {
+            const place = placesById[entry.placeId];
+            return place ? entryEndMinutes(entry, place) : entryStartMinutes(entry);
+        })
+    );
     const nextSlot = Math.ceil((latestEnd + 15) / 15) * 15;
     const earliest = timeToMinutes(DEFAULT_START_TIME);
     const latest = 21 * 60;
@@ -110,7 +112,7 @@ export function getSuggestedTime(
 export function findOverlappingEntryIds(
     entries: ScheduleEntry[],
     day: DayId,
-    placesById: Record<string, Place> = PLACES_BY_ID
+    placesById: Record<string, Place>
 ): Set<string> {
     const dayEntries = entriesForDay(entries, day).filter(entry => Boolean(placesById[entry.placeId]));
     const overlapping = new Set<string>();
@@ -152,10 +154,7 @@ export function nextEntryId(): string {
  * Validate schedule data coming from localStorage.
  * Returns null when the value is not a usable schedule at all.
  */
-export function sanitizeSchedule(
-    value: unknown,
-    placesById: Record<string, Place> = PLACES_BY_ID
-): ScheduleEntry[] | null {
+export function sanitizeSchedule(value: unknown, placesById: Record<string, Place>): ScheduleEntry[] | null {
     if (!Array.isArray(value)) return null;
     const seenIds = new Set<string>();
     const seenPlaces = new Set<string>();
@@ -190,7 +189,7 @@ export function sanitizeSchedule(
     return cleaned;
 }
 
-export function sanitizeFavourites(value: unknown, placesById: Record<string, Place> = PLACES_BY_ID): string[] | null {
+export function sanitizeFavourites(value: unknown, placesById: Record<string, Place>): string[] | null {
     if (!Array.isArray(value)) return null;
     const seen = new Set<string>();
     const cleaned: string[] = [];
@@ -201,4 +200,15 @@ export function sanitizeFavourites(value: unknown, placesById: Record<string, Pl
         }
     }
     return cleaned;
+}
+
+/** True when the user's schedule still matches a city's curated starting plan (ignoring ids/order). */
+export function isCuratedPlan(entries: ScheduleEntry[], defaultSchedule: ScheduleEntry[]): boolean {
+    if (entries.length !== defaultSchedule.length) return false;
+    const signature = (list: ScheduleEntry[]) =>
+        list
+            .map(entry => `${entry.placeId}|${entry.day}|${entry.time}`)
+            .sort()
+            .join(';');
+    return signature(entries) === signature(defaultSchedule);
 }

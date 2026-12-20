@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLACES_BY_ID } from '../data/places';
+import { warsaw } from '../cities/warsaw';
+
+const PLACES_BY_ID = warsaw.placesById;
 import { getPlaceDateStatus } from './dateStatus';
 
 describe('place date advice', () => {

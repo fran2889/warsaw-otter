@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
-import { PLACES_BY_ID } from '../data/places';
+import { warsaw } from '../cities/warsaw';
+
+const DEFAULT_SCHEDULE = warsaw.defaultSchedule;
+const PLACES_BY_ID = warsaw.placesById;
 import type { Hotel } from '../types';
 import { formatKm, getLeg, haversineKm } from './geo';
 import { distanceFromHotel, summarizeDay, summarizePlan } from './itinerary';

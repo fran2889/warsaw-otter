@@ -1,7 +1,7 @@
 import { AlertTriangle, CalendarCheck, CalendarDays, Clock, MapPin, Trash2, X } from 'lucide-react';
 import { type CSSProperties, type FormEvent, useState } from 'react';
 
-import { getDayMeta, PLACES_BY_ID } from '../data/places';
+import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { dayForDate, formatDayDate, getDayDate, getDayIds } from '../lib/dates';
@@ -31,8 +31,13 @@ function countEntriesByDay(entries: ScheduleEntry[]): Record<number, number> {
     return counts;
 }
 
-function pickInitialDay(allEntries: ScheduleEntry[], tripDates: TripDates | null, place: Place): DayId {
-    const days = getDayIds(tripDates, allEntries);
+function pickInitialDay(
+    allEntries: ScheduleEntry[],
+    tripDates: TripDates | null,
+    place: Place,
+    fallbackDays: number
+): DayId {
+    const days = getDayIds(tripDates, allEntries, fallbackDays);
     const fixedDay = place.eventIsoDate ? dayForDate(tripDates, place.eventIsoDate) : null;
     if (fixedDay) return fixedDay;
 
@@ -51,28 +56,34 @@ export function ScheduleDialog({
     onSave,
     onRemove,
 }: ScheduleDialogProps) {
-    const defaultDay = existingEntry?.day ?? pickInitialDay(allEntries, tripDates, place);
+    const city = useCity();
+    const { placesById } = city;
+    const defaultDay = existingEntry?.day ?? pickInitialDay(allEntries, tripDates, place, city.defaultDayCount);
     const [day, setDay] = useState<DayId>(defaultDay);
     const [time, setTime] = useState<string>(
         existingEntry?.time ??
             place.suggestedTime ??
-            getSuggestedTime(allEntries, defaultDay, PLACES_BY_ID, existingEntry?.id)
+            getSuggestedTime(allEntries, defaultDay, placesById, existingEntry?.id)
     );
 
     const meta = CATEGORY_META[place.category];
     const Icon = meta.icon;
     const valid = isValidTime(time);
     const conflicts = valid
-        ? findConflicts(allEntries, {
-              id: existingEntry?.id,
-              placeId: place.id,
-              day,
-              time,
-          })
+        ? findConflicts(
+              allEntries,
+              {
+                  id: existingEntry?.id,
+                  placeId: place.id,
+                  day,
+                  time,
+              },
+              placesById
+          )
         : [];
 
     const counts = countEntriesByDay(allEntries);
-    const baseDays = getDayIds(tripDates, allEntries);
+    const baseDays = getDayIds(tripDates, allEntries, city.defaultDayCount);
     const dayOptions =
         existingEntry && !baseDays.includes(existingEntry.day)
             ? [...baseDays, existingEntry.day].sort((a, b) => a - b)
@@ -97,7 +108,7 @@ export function ScheduleDialog({
 
     const handleDayChange = (nextDay: DayId) => {
         setDay(nextDay);
-        setTime(place.suggestedTime ?? getSuggestedTime(allEntries, nextDay, PLACES_BY_ID, existingEntry?.id));
+        setTime(place.suggestedTime ?? getSuggestedTime(allEntries, nextDay, placesById, existingEntry?.id));
     };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -170,7 +181,7 @@ export function ScheduleDialog({
                                                 ? `Day ${option} · ${count} ${count === 1 ? 'stop' : 'stops'}`
                                                 : outsideTrip
                                                   ? `Outside trip dates · ${count} ${count === 1 ? 'stop' : 'stops'}`
-                                                  : `${getDayMeta(option).title} · ${count} ${count === 1 ? 'stop' : 'stops'}`}
+                                                  : `${city.getDayMeta(option).title} · ${count} ${count === 1 ? 'stop' : 'stops'}`}
                                         </small>
                                     </span>
                                 </label>
@@ -241,10 +252,12 @@ export function ScheduleDialog({
                             </strong>
                             <ul>
                                 {conflicts.map(conflict => {
-                                    const conflictPlace = PLACES_BY_ID[conflict.placeId];
+                                    const conflictPlace = placesById[conflict.placeId];
                                     return (
                                         <li key={conflict.id}>
-                                            {conflictPlace?.name}: {formatTimeRange(conflict, conflictPlace)}
+                                            {conflictPlace
+                                                ? `${conflictPlace.name}: ${formatTimeRange(conflict, conflictPlace)}`
+                                                : conflict.placeId}
                                         </li>
                                     );
                                 })}

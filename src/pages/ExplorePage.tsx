@@ -13,11 +13,9 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, type MouseEvent, useMemo } from 'react';
 
-import { HeroIllustration } from '../components/HeroIllustration';
+import { useCity } from '../cities/CityContext';
 import { PlaceCard } from '../components/PlaceCard';
-import { DEFAULT_SCHEDULE, OPTIONAL_IDEAS } from '../data/defaultPlan';
-import { CATEGORY_LABELS, DAY_META, PLACES } from '../data/places';
-import { CATEGORY_LIST } from '../lib/categories';
+import { CATEGORY_LABELS, CATEGORY_LIST } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { normalizeSearchText, pluralize } from '../lib/format';
 import { summarizeDay, summarizePlan } from '../lib/itinerary';
@@ -38,11 +36,6 @@ interface ExplorePageProps {
     navigate: (tab: TabId) => void;
 }
 
-const SIGHTS_AND_MUSEUMS_COUNT = PLACES.filter(
-    place => place.category === 'sights' || place.category === 'museums'
-).length;
-const CURATED = summarizePlan(DEFAULT_SCHEDULE);
-
 export function ExplorePage({
     favourites,
     schedule,
@@ -57,12 +50,20 @@ export function ExplorePage({
     onOpenDetails,
     navigate,
 }: ExplorePageProps) {
+    const city = useCity();
+    const { places, defaultSchedule, optionalIdeas, placesById } = city;
+    const sightsAndMuseumsCount = useMemo(
+        () => places.filter(place => place.category === 'sights' || place.category === 'museums').length,
+        [places]
+    );
+    const curated = useMemo(() => summarizePlan(defaultSchedule, placesById), [defaultSchedule, placesById]);
+    const HeroArt = city.heroArt;
     const favouriteSet = useMemo(() => new Set(favourites), [favourites]);
     const scheduleByPlace = useMemo(() => new Map(schedule.map(entry => [entry.placeId, entry])), [schedule]);
 
     const filteredPlaces = useMemo(() => {
         const query = normalizeSearchText(filters.query.trim());
-        return PLACES.filter(place => {
+        return places.filter(place => {
             if (filters.category !== 'all' && place.category !== filters.category) return false;
             if (filters.freeOnly && place.minCost !== 0) return false;
             if (filters.favouritesOnly && !favouriteSet.has(place.id)) return false;
@@ -88,7 +89,7 @@ export function ExplorePage({
             }
             return true;
         });
-    }, [filters, favouriteSet, currency, exchangeRate]);
+    }, [filters, favouriteSet, currency, exchangeRate, places]);
 
     const activeFilterCount =
         (filters.category !== 'all' ? 1 : 0) +
@@ -115,17 +116,14 @@ export function ExplorePage({
                 <div className="hero__copy">
                     <p className="eyebrow">
                         <MapPin size={14} aria-hidden="true" />
-                        Warsaw, Poland · City field guide
+                        {city.name}, {city.country} · City field guide
                     </p>
                     <h1 id="hero-heading">
-                        Warsaw, <em>up close.</em>
+                        {city.name}, <em>up close.</em>
                     </h1>
-                    <p className="hero__lede">
-                        Old Town at dawn, pierogi for lunch, a 1905 3D theatre and a room full of neon at dusk —
-                        handpicked history, flavour and odd little corners for however long you stay.
-                    </p>
+                    <p className="hero__lede">{city.copy.heroLede}</p>
                     <div className="hero__actions">
-                        <a className="btn btn--primary btn--lg" href="#plan" onClick={goToPlan}>
+                        <a className="btn btn--primary btn--lg" href={`#/${city.id}/plan`} onClick={goToPlan}>
                             <CalendarRange size={18} aria-hidden="true" />
                             Open my plan
                         </a>
@@ -137,20 +135,20 @@ export function ExplorePage({
                     <dl className="hero__stats" aria-label="Guide at a glance">
                         <div className="hero__stat">
                             <dt>Handpicked places</dt>
-                            <dd>{PLACES.length}</dd>
+                            <dd>{places.length}</dd>
                         </div>
                         <div className="hero__stat">
                             <dt>Sights &amp; museums</dt>
-                            <dd>{SIGHTS_AND_MUSEUMS_COUNT}</dd>
+                            <dd>{sightsAndMuseumsCount}</dd>
                         </div>
                         <div className="hero__stat">
                             <dt>Extra day ideas</dt>
-                            <dd>{OPTIONAL_IDEAS.length}</dd>
+                            <dd>{optionalIdeas.length}</dd>
                         </div>
                     </dl>
                 </div>
                 <div className="hero__art">
-                    <HeroIllustration />
+                    <HeroArt label={city.heroArtAlt} />
                     <div className="hero__stamp" aria-hidden="true">
                         <div>
                             <strong>City</strong>
@@ -164,19 +162,13 @@ export function ExplorePage({
                 <div className="section-head">
                     <p className="eyebrow">The shape of your stay</p>
                     <h2 id="shape-heading">Two starter days, room for more</h2>
-                    <p className="section-head__lede">
-                        The curated route begins with two very different rhythms: Day 1 covers the Old Town and Muranów,
-                        with a City Centre milk-bar lunch, then finishes by the Vistula; Day 2 crosses Saxon Garden,
-                        rides up the Palace of Culture terrace and unwinds in Łazienki before a stereoscopic theatre and
-                        a neon archive. Staying longer? Add extra ideas to Day 3 or any other date. Every stop is
-                        editable.
-                    </p>
+                    <p className="section-head__lede">{city.copy.shapeLede}</p>
                 </div>
 
                 <div className="day-grid">
                     {([1, 2] as const).map(day => {
-                        const meta = DAY_META[day];
-                        const stats = CURATED.perDay[day] ?? summarizeDay(DEFAULT_SCHEDULE, day);
+                        const meta = city.getDayMeta(day);
+                        const stats = curated.perDay[day] ?? summarizeDay(defaultSchedule, day, placesById);
                         return (
                             <article key={day} className={`day-card day-card--${day}`}>
                                 <span className="day-card__number" aria-hidden="true" />
@@ -200,7 +192,7 @@ export function ExplorePage({
                                         </li>
                                     ) : null}
                                 </ul>
-                                <a className="day-card__link" href="#plan" onClick={goToPlan}>
+                                <a className="day-card__link" href={`#/${city.id}/plan`} onClick={goToPlan}>
                                     Open the day-by-day plan
                                     <ArrowRight size={16} aria-hidden="true" />
                                 </a>
@@ -210,23 +202,23 @@ export function ExplorePage({
                     <article className="day-card day-card--extra">
                         <span className="day-card__number" aria-hidden="true" />
                         <p className="eyebrow">Day 3 and beyond · optional</p>
-                        <h3>Extra days, more Warsaw</h3>
-                        <p className="day-card__kicker">Wilanów, Praga, museums and viewpoints</p>
+                        <h3>Extra days, more {city.name}</h3>
+                        <p className="day-card__kicker">{city.copy.extraDaysKicker}</p>
                         <p className="day-card__summary">
-                            Staying longer? Pick from {OPTIONAL_IDEAS.length} extra ideas and add them to whichever date
+                            Staying longer? Pick from {optionalIdeas.length} extra ideas and add them to whichever date
                             suits — or keep the two starter days exactly as they are.
                         </p>
                         <ul className="day-card__stats" aria-label="Extra day ideas at a glance">
                             <li>
                                 <CalendarRange size={15} aria-hidden="true" />
-                                {pluralize(OPTIONAL_IDEAS.length, 'extra idea', 'extra ideas')}
+                                {pluralize(optionalIdeas.length, 'extra idea', 'extra ideas')}
                             </li>
                             <li>
                                 <Luggage size={15} aria-hidden="true" />
                                 Fits any trip length
                             </li>
                         </ul>
-                        <a className="day-card__link" href="#plan" onClick={goToPlan}>
+                        <a className="day-card__link" href={`#/${city.id}/plan`} onClick={goToPlan}>
                             See extra ideas in my plan
                             <ArrowRight size={16} aria-hidden="true" />
                         </a>
@@ -239,9 +231,7 @@ export function ExplorePage({
                     <p className="eyebrow">The shortlist</p>
                     <h2 id="shortlist-heading">The places we’d send a friend to</h2>
                     <p className="section-head__lede">
-                        {PLACES.length} handpicked places, from market squares and milk bars to a 1905 3D theatre and a
-                        room full of neon. Tap the heart to save a favourite, or add a stop straight to your plan —
-                        we’ll suggest a time and warn you if it overlaps.
+                        {places.length} {city.copy.shortlistLede}
                     </p>
                 </div>
 
@@ -306,11 +296,11 @@ export function ExplorePage({
                                 onClick={() => patchFilters({ category: 'all' })}
                             >
                                 All
-                                <span className="chip__count">{PLACES.length}</span>
+                                <span className="chip__count">{places.length}</span>
                             </button>
                             {CATEGORY_LIST.map(meta => {
                                 const Icon = meta.icon;
-                                const count = PLACES.filter(place => place.category === meta.id).length;
+                                const count = places.filter(place => place.category === meta.id).length;
                                 const active = filters.category === meta.id;
                                 const style = { '--chip-color': meta.color } as CSSProperties;
                                 return (
@@ -330,7 +320,7 @@ export function ExplorePage({
                             })}
                         </div>
                         <p className="filter-count" role="status" aria-live="polite">
-                            Showing <strong>{filteredPlaces.length}</strong> of {PLACES.length} places
+                            Showing <strong>{filteredPlaces.length}</strong> of {places.length} places
                         </p>
                     </div>
                 </div>
