@@ -1,7 +1,7 @@
 import { PLACES_BY_ID } from '../data/places';
 import type { DayId, Place, ScheduleEntry } from '../types';
+import { MAX_TRIP_DAYS } from './dates';
 
-export const DAY_IDS: DayId[] = [1, 2];
 export const DEFAULT_START_TIME = '09:00';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -165,7 +165,14 @@ export function sanitizeSchedule(
         if (typeof item !== 'object' || item === null) continue;
         const candidate = item as Partial<ScheduleEntry>;
         if (typeof candidate.id !== 'string' || typeof candidate.placeId !== 'string') continue;
-        if (candidate.day !== 1 && candidate.day !== 2) continue;
+        if (
+            typeof candidate.day !== 'number' ||
+            !Number.isInteger(candidate.day) ||
+            candidate.day < 1 ||
+            candidate.day > MAX_TRIP_DAYS
+        ) {
+            continue;
+        }
         if (typeof candidate.time !== 'string' || !isValidTime(candidate.time)) continue;
         if (!placesById[candidate.placeId]) continue;
         if (seenIds.has(candidate.id) || seenPlaces.has(candidate.placeId)) continue;

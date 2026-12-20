@@ -30,6 +30,19 @@ export const DAY_META: Record<1 | 2, DayMeta> = {
     },
 };
 
+/** Curated metadata for the two starter days, with a neutral fallback for longer trips. */
+export function getDayMeta(day: number): DayMeta {
+    if (day === 1 || day === 2) return DAY_META[day];
+    return {
+        id: day,
+        label: `Day ${day}`,
+        title: 'Your day, your way',
+        kicker: 'Build it from the shortlist',
+        summary:
+            'A blank page for longer stays — add stops from the shortlist, pick one of the extra day ideas, or move something over from another day.',
+    };
+}
+
 export const PLACES: Place[] = [
     {
         id: 'old-town-market',
@@ -72,6 +85,9 @@ export const PLACES: Place[] = [
         address: 'Plac Zamkowy 4, 00-277 Warszawa',
         hours: 'Tue–Sun 10:00–17:00 (last entry 15:30; Wed last entry 16:00) · closed Mon & 6 Jan',
         freeDay: 'Wednesday',
+        closedWeekdays: ['mon'],
+        freeWeekdays: ['wed'],
+        closedRanges: [{ from: '2027-01-06', to: '2027-01-06', note: 'Closed on Epiphany (6 January).' }],
         lat: 52.2479,
         lng: 21.01528,
         tags: ['castle', 'museum', 'royal', 'free wednesday', 'unesco'],
@@ -162,6 +178,7 @@ export const PLACES: Place[] = [
         tip: 'Go up in the late afternoon or after dark for the lights, and come at opening time or in the evening to dodge queues. If you only want one paid viewpoint, compare this classic panorama (30 zł) with Highline Warsaw’s newer, higher deck.',
         address: 'Plac Defilad 1, 00-901 Warszawa',
         hours: 'Viewing terrace daily 10:00–20:00 · closed 24–25 Dec · 26 Dec & 1 Jan 12:00–20:00 · 31 Dec 10:00–15:00',
+        closedRanges: [{ from: '2026-12-24', to: '2026-12-25', note: 'Viewing terrace closed 24–25 December.' }],
         lat: 52.2317657,
         lng: 21.0057979,
         tags: [
@@ -229,6 +246,15 @@ export const PLACES: Place[] = [
         tip: 'Take bus 116 or 180 from Plac Zamkowy/Krakowskie Przedmieście (roughly 35–45 minutes) and check Palace hours before setting out: it is closed Tuesdays and closed 21 Dec 2026–31 Jan 2027, though the park stays open. On free Thursdays Palace tickets are limited and collected at the ticket office, so arrive early.',
         address: 'Stanisława Kostki Potockiego 10/16, 02-958 Warszawa',
         hours: 'Palace: daily except Tue, 10:00–16:00 (last entry 15:00; seasonal) · closed 21 Dec 2026–31 Jan 2027 · park open daily with seasonal hours',
+        closedWeekdays: ['tue'],
+        freeWeekdays: ['thu'],
+        closedRanges: [
+            {
+                from: '2026-12-21',
+                to: '2027-01-31',
+                note: 'Palace closed 21 Dec 2026–31 Jan 2027; the park stays open.',
+            },
+        ],
         lat: 52.1650986,
         lng: 21.090469,
         tags: ['wilanow', 'palace', 'baroque', 'gardens', 'park', 'half-day', 'day trip', 'free thursday', 'sobieski'],
@@ -301,6 +327,8 @@ export const PLACES: Place[] = [
         address: 'Rynek Starego Miasta 28–42, 00-272 Warszawa',
         hours: 'Tue, Wed, Fri 09:00–17:00 · Thu 09:00–19:00 · Sat–Sun 11:00–18:00 · closed Mon',
         freeDay: 'Thursday',
+        closedWeekdays: ['mon'],
+        freeWeekdays: ['thu'],
         lat: 52.24997,
         lng: 21.01139,
         tags: ['museum', 'free thursday', 'history', 'tenement', 'audioguide', 'rainy day'],
@@ -325,6 +353,8 @@ export const PLACES: Place[] = [
         address: 'Aleje Jerozolimskie 51, 00-697 Warszawa',
         hours: 'Sun–Mon 10:00–18:00 · Wed–Sat 10:00–18:00 · Tue closed',
         freeDay: 'Thursday',
+        closedWeekdays: ['tue'],
+        freeWeekdays: ['thu'],
         lat: 52.22859,
         lng: 21.00864,
         tags: ['unique', 'vintage', 'photography', 'stereoscopic', '3d', 'free thursday', 'quirky'],
@@ -370,6 +400,7 @@ export const PLACES: Place[] = [
         tip: 'Closed Tuesdays; weekday mornings are calmer than weekends. It is about 20–25 minutes on foot from the Old Town, or a short tram/Bolt ride. Not free, but worth the 35 zł if history is your thing.',
         address: 'Grzybowska 79, 00-844 Warszawa',
         hours: 'Mon 08:00–18:00 · Tue closed · Wed–Fri 08:00–18:00 · Sat–Sun 10:00–18:00',
+        closedWeekdays: ['tue'],
         lat: 52.2321,
         lng: 20.98138,
         tags: ['museum', 'history', 'wwii', 'uprising', 'immersive', 'rainy day'],
@@ -394,6 +425,8 @@ export const PLACES: Place[] = [
         tip: 'Book a time slot online for the free Thursday — it is the busiest day. Allow at least two hours, and remember last entry to the core exhibition is two hours before closing (16:00, or 18:00 on Saturdays). Outside, the Monument to the Ghetto Heroes is worth a few quiet minutes. It is a 15–20 minute walk from the Old Town, or a short tram/Bolt ride. Closed Tuesdays.',
         address: 'Anielewicza 6, 00-157 Warszawa',
         hours: 'Mon, Wed, Thu, Fri, Sun 10:00–18:00 · Sat 10:00–20:00 · Tue closed · last entry to core exhibition 2 h before closing',
+        closedWeekdays: ['tue'],
+        freeWeekdays: ['thu'],
         lat: 52.2493716,
         lng: 20.9931609,
         tags: [
@@ -429,6 +462,8 @@ export const PLACES: Place[] = [
         tip: 'Tuesday is free for the permanent galleries — walk straight in, no ticket needed. Friday evenings (17:00–20:00) are half price on regular and reduced tickets, including temporary shows. Closed Mondays.',
         address: 'Aleje Jerozolimskie 3, 00-495 Warszawa',
         hours: 'Tue–Thu, Sat–Sun 10:00–18:00 · Fri 10:00–20:00 · Mon closed',
+        closedWeekdays: ['mon'],
+        freeWeekdays: ['tue'],
         lat: 52.2316938,
         lng: 21.0247708,
         tags: ['museum', 'art', 'national museum', 'painting', 'ancient art', 'free tuesday', 'rainy day', 'gallery'],
@@ -475,6 +510,8 @@ export const PLACES: Place[] = [
         tip: 'The surrealism exhibition closes on 10 January 2027, so check the date before building a day around it. Tuesdays to Thursdays and weekends are calmer than Friday evenings, and tickets drop from 40/30 zł to 25/15 zł after 18:00. The museum is closed on Mondays and 1 January 2027, with last admission 30 minutes before closing.',
         address: 'Marszałkowska 103, 00-110 Warszawa',
         hours: 'Tue–Thu 11:00–19:00 · Fri 11:00–20:00 · Sat 11:00–19:00 · Sun 11:00–18:00 · closed Mon · closed 1 Jan 2027 · exhibition runs 26 Jun 2026–10 Jan 2027',
+        closedWeekdays: ['mon'],
+        closedRanges: [{ from: '2027-01-01', to: '2027-01-01', note: 'Closed on 1 January 2027.' }],
         lat: 52.2330946,
         lng: 21.0090039,
         tags: [
@@ -507,6 +544,7 @@ export const PLACES: Place[] = [
         maxCost: 2920,
         durationMin: 600,
         eventDate: 'Wed 6 Jan 2027',
+        eventIsoDate: '2027-01-06',
         suggestedTime: '11:00',
         eventSchedule: [
             { time: '11:00–13:00', label: 'Session 1 with Gurudev' },
@@ -551,6 +589,7 @@ export const PLACES: Place[] = [
         maxCost: 260,
         durationMin: 100,
         eventDate: 'Mon 4 Jan 2027',
+        eventIsoDate: '2027-01-04',
         suggestedTime: '19:00',
         eventSchedule: [{ time: '19:00', label: 'New Year’s Concert with Gabriela Mościcka' }],
         eventNote: 'Tickets are sold through Eventim; check the listing for seat categories and availability.',
@@ -593,6 +632,7 @@ export const PLACES: Place[] = [
         maxCost: 260,
         durationMin: 100,
         eventDate: 'Tue 5 Jan 2027',
+        eventIsoDate: '2027-01-05',
         suggestedTime: '19:00',
         eventSchedule: [
             { time: '18:15', label: 'Doors open' },
@@ -627,6 +667,7 @@ export const PLACES: Place[] = [
         maxCost: 0,
         durationMin: 80,
         eventDate: 'Wed 6 Jan 2027',
+        eventIsoDate: '2027-01-06',
         suggestedTime: '12:00',
         eventSchedule: [
             { time: '12:00', label: 'Procession starts at the Copernicus Monument' },
@@ -911,6 +952,7 @@ export const PLACES: Place[] = [
         tip: 'Try the phở chay or bún Huế and ask for “non-spicy, please” if you are sensitive to heat — the kitchen will tone it down. It is closed on Thursdays, and weekends can get busy, so arrive early or call ahead. The restaurant is at Hoża 58/60; the phone number is +48 739 621 524.',
         address: 'Hoża 58/60, 00-682 Warszawa',
         hours: 'Mon–Wed & Fri–Sun 12:00–22:00 · closed Thu',
+        closedWeekdays: ['thu'],
         lat: 52.2258573,
         lng: 21.011319,
         tags: [
@@ -1019,6 +1061,16 @@ export const PLACES: Place[] = [
         mapQuery: 'Łazienki Park, Warsaw',
         hours: 'Gardens daily 06:00–21:00 · museum buildings Tue–Sun, closed Mon & 6 Jan · free admission to buildings Fri',
         freeDay: 'Friday',
+        closedWeekdays: ['mon'],
+        closedNote: 'Łazienki’s museum buildings are closed on Mondays; the gardens stay open.',
+        freeWeekdays: ['fri'],
+        closedRanges: [
+            {
+                from: '2027-01-06',
+                to: '2027-01-06',
+                note: 'Łazienki’s museum buildings are closed on Epiphany (6 January); the gardens stay open.',
+            },
+        ],
         lat: 52.2147,
         lng: 21.0352,
         tags: ['park', 'chopin', 'free concert', 'palace', 'picnic', 'peacocks', 'sunday', 'summer'],
@@ -1068,6 +1120,7 @@ export const PLACES: Place[] = [
         address: 'University of Warsaw Botanical Garden, Aleje Ujazdowskie 4, 00-478 Warszawa',
         mapQuery: 'University of Warsaw Botanical Garden, Aleje Ujazdowskie 4, Warsaw',
         hours: '7 Nov 2026–6 Jan 2027: 16:00–21:00 · 8 Jan–14 Feb 2027: 17:00–20:00 · closed Thursdays',
+        closedWeekdays: ['thu'],
         lat: 52.2175835,
         lng: 21.0282076,
         tags: [

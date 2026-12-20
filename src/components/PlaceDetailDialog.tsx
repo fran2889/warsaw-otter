@@ -16,16 +16,18 @@ import type { CSSProperties } from 'react';
 
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
+import { formatDayReference } from '../lib/dates';
 import { formatDuration } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
 import { detectMapPlatform, getPlaceMapLink } from '../lib/maps';
-import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
+import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry, TripDates } from '../types';
 import { Modal } from './Modal';
 
 interface PlaceDetailDialogProps {
     place: Place;
     isFavourite: boolean;
     scheduleEntry: ScheduleEntry | null;
+    tripDates: TripDates | null;
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
@@ -39,6 +41,7 @@ export function PlaceDetailDialog({
     place,
     isFavourite,
     scheduleEntry,
+    tripDates,
     hotel,
     currency,
     exchangeRate,
@@ -216,7 +219,7 @@ export function PlaceDetailDialog({
                         <CalendarPlus size={17} aria-hidden="true" />
                     )}
                     {scheduleEntry
-                        ? `Edit schedule · Day ${scheduleEntry.day}, ${scheduleEntry.time}`
+                        ? `Edit schedule · ${formatDayReference(scheduleEntry.day, tripDates)}, ${scheduleEntry.time}`
                         : 'Add to my plan'}
                 </button>
                 <button

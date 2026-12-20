@@ -177,7 +177,7 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                 <div className="callout callout--teal">
                     <Ticket size={20} aria-hidden="true" />
                     <div>
-                        <strong>For this two-day plan:</strong>{' '}
+                        <strong>For your stay:</strong>{' '}
                         {money(
                             'base yourself in Zone 1 and walk the Old Town. If you’ll ride three or more times in one day, the 24-hour ticket (15 zł) pays for itself. A 72-hour ticket (36 zł) is good value if you’re staying three days. Validate paper tickets as soon as you board, and remember the 266 zł fine for travelling without one.'
                         )}
