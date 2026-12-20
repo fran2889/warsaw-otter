@@ -20,7 +20,7 @@ export interface DaySummary {
 }
 
 export interface PlanSummary extends Omit<DaySummary, 'day' | 'startLeg' | 'endLeg' | 'betweenLegs'> {
-    perDay: Record<DayId, DaySummary>;
+    perDay: Record<number, DaySummary>;
 }
 
 function emptyDay(day: DayId): DaySummary {
@@ -107,22 +107,27 @@ export function summarizeDay(
 export function summarizePlan(
     entries: ScheduleEntry[],
     placesById: Record<string, Place> = PLACES_BY_ID,
-    hotel: Hotel | null = null
+    hotel: Hotel | null = null,
+    dayIds: DayId[] = [1, 2]
 ): PlanSummary {
-    const day1 = summarizeDay(entries, 1, placesById, hotel);
-    const day2 = summarizeDay(entries, 2, placesById, hotel);
+    const ids = new Set<DayId>([1, 2, ...dayIds, ...entries.map(entry => entry.day)]);
+    const perDay: Record<number, DaySummary> = {};
+    for (const day of [...ids].sort((a, b) => a - b)) {
+        perDay[day] = summarizeDay(entries, day, placesById, hotel);
+    }
 
+    const days = Object.values(perDay);
     return {
-        stopCount: day1.stopCount + day2.stopCount,
-        minCost: day1.minCost + day2.minCost,
-        maxCost: day1.maxCost + day2.maxCost,
-        freeAlwaysCount: day1.freeAlwaysCount + day2.freeAlwaysCount,
-        freeDayCount: day1.freeDayCount + day2.freeDayCount,
-        tipCount: day1.tipCount + day2.tipCount,
-        walkKm: day1.walkKm + day2.walkKm,
-        walkMin: day1.walkMin + day2.walkMin,
-        transitHops: day1.transitHops + day2.transitHops,
-        perDay: { 1: day1, 2: day2 },
+        stopCount: days.reduce((sum, day) => sum + day.stopCount, 0),
+        minCost: days.reduce((sum, day) => sum + day.minCost, 0),
+        maxCost: days.reduce((sum, day) => sum + day.maxCost, 0),
+        freeAlwaysCount: days.reduce((sum, day) => sum + day.freeAlwaysCount, 0),
+        freeDayCount: days.reduce((sum, day) => sum + day.freeDayCount, 0),
+        tipCount: days.reduce((sum, day) => sum + day.tipCount, 0),
+        walkKm: days.reduce((sum, day) => sum + day.walkKm, 0),
+        walkMin: days.reduce((sum, day) => sum + day.walkMin, 0),
+        transitHops: days.reduce((sum, day) => sum + day.transitHops, 0),
+        perDay,
     };
 }
 

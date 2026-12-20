@@ -113,7 +113,7 @@ export const GETTING_AROUND: InfoCard[] = [
         icon: 'footprints',
         title: 'On foot first',
         points: [
-            'The Old Town is compact: every Day 1 stop is within about 15 minutes of the next, and the Royal Route is a straight, signposted walk.',
+            'The Old Town is compact: every Old Town stop is within about 15 minutes of the next, and the Royal Route is a straight, signposted walk.',
             'Cobblestones are charming but hard on thin soles — wear comfortable shoes, especially after rain or snow.',
             'Cross tram tracks carefully and look both ways: trams move quietly and do not stop for jaywalkers.',
         ],

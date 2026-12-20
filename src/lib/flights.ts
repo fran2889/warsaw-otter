@@ -1,5 +1,8 @@
 import type { Flight, FlightDirection, WarsawAirportCode } from '../types';
+import { formatFlightDate, isValidFlightDate } from './dates';
 import { isValidTime } from './schedule';
+
+export { formatFlightDate, isValidFlightDate };
 
 export const AIRPORTS: Record<
     WarsawAirportCode,
@@ -30,14 +33,6 @@ export const DIRECTION_LABELS: Record<FlightDirection, string> = {
 };
 
 export type FlightDraft = Omit<Flight, 'id'>;
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-export function isValidFlightDate(value: string): boolean {
-    if (!DATE_PATTERN.test(value)) return false;
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
 
 /** Validate flight data coming from localStorage. Returns null if the value is not a list. */
 export function sanitizeFlights(value: unknown): Flight[] | null {
@@ -94,21 +89,6 @@ export function sortFlights(flights: Flight[]): Flight[] {
         (a, b) =>
             a.date.localeCompare(b.date) || a.departureTime.localeCompare(b.departureTime) || a.id.localeCompare(b.id)
     );
-}
-
-/** "2027-01-06" → "Wed 6 Jan 2027" (UTC, so the calendar date never shifts). */
-export function formatFlightDate(date: string): string {
-    if (!isValidFlightDate(date)) return date;
-    const parsed = new Date(`${date}T12:00:00Z`);
-    const parts = new Intl.DateTimeFormat('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-    }).formatToParts(parsed);
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value ?? '';
-    return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`;
 }
 
 export function formatFlightRoute(flight: Pick<Flight, 'direction' | 'airport' | 'city'>): string {

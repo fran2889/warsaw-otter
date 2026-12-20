@@ -2,61 +2,96 @@ import {
     ArrowRight,
     BedDouble,
     CalendarDays,
+    CalendarRange,
+    Clock,
     Coins,
     Footprints,
     Info,
     Luggage,
+    MapPin,
+    Pencil,
+    Plus,
     RotateCcw,
     Sparkles,
     TriangleAlert,
     Wallet,
+    X,
 } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { DayPlanColumn } from '../components/DayPlanColumn';
-import { isCuratedPlan } from '../data/defaultPlan';
+import { DEFAULT_SCHEDULE, isCuratedPlan, OPTIONAL_IDEAS } from '../data/defaultPlan';
 import { PLACES_BY_ID } from '../data/places';
-import { formatCostRange, formatExchangeRateDescription } from '../lib/currency';
-import { formatDuration } from '../lib/format';
-import { summarizePlan } from '../lib/itinerary';
-import { DAY_IDS, findOverlappingEntryIds, sortSchedule } from '../lib/schedule';
-import type { Currency, DayId, ExchangeRate, Hotel, ScheduleEntry, TabId } from '../types';
+import { convertMoneyText, formatCostRange, formatExchangeRateDescription } from '../lib/currency';
+import { formatTripDateRange, formatTripLength, getDayDate, getDayIds } from '../lib/dates';
+import { formatDuration, pluralize } from '../lib/format';
+import { summarizeDay, summarizePlan } from '../lib/itinerary';
+import { findOverlappingEntryIds, sortSchedule } from '../lib/schedule';
+import type { Currency, DayId, ExchangeRate, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
 
 interface PlanPageProps {
     schedule: ScheduleEntry[];
+    tripDates: TripDates | null;
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
     onOpenSchedule: (placeId: string) => void;
     onRemoveEntry: (entryId: string) => void;
     onResetPlan: () => void;
+    onEditTripDates: () => void;
     onOpenDetails: (placeId: string) => void;
     navigate: (tab: TabId) => void;
 }
 
+const EMPTY_OVERLAP_IDS = new Set<string>();
+
 export function PlanPage({
     schedule,
+    tripDates,
     hotel,
     currency,
     exchangeRate,
     onOpenSchedule,
     onRemoveEntry,
     onResetPlan,
+    onEditTripDates,
     onOpenDetails,
     navigate,
 }: PlanPageProps) {
-    const summary = useMemo(() => summarizePlan(schedule, PLACES_BY_ID, hotel), [schedule, hotel]);
+    const dayIds = useMemo(() => getDayIds(tripDates, schedule), [tripDates, schedule]);
+    const summary = useMemo(() => summarizePlan(schedule, PLACES_BY_ID, hotel, dayIds), [schedule, hotel, dayIds]);
     const curated = isCuratedPlan(schedule);
 
-    const overlapIdsByDay = useMemo(() => {
-        const map: Record<DayId, Set<string>> = {
-            1: findOverlappingEntryIds(schedule, 1, PLACES_BY_ID),
-            2: findOverlappingEntryIds(schedule, 2, PLACES_BY_ID),
-        };
-        return map;
-    }, [schedule]);
-
     const sortedEntries = useMemo(() => sortSchedule(schedule), [schedule]);
+    const outOfRangeEntries = useMemo(
+        () => (tripDates ? sortedEntries.filter(entry => !dayIds.includes(entry.day)) : []),
+        [tripDates, sortedEntries, dayIds]
+    );
+
+    const overlapIdsByDay = useMemo(() => {
+        const map: Record<DayId, Set<string>> = {};
+        const allDays = new Set<DayId>([...dayIds, ...schedule.map(entry => entry.day)]);
+        for (const day of allDays) {
+            map[day] = findOverlappingEntryIds(schedule, day, PLACES_BY_ID);
+        }
+        return map;
+    }, [schedule, dayIds]);
+
+    const scheduledPlaceIds = useMemo(() => new Set(schedule.map(entry => entry.placeId)), [schedule]);
+    const extraIdeas = OPTIONAL_IDEAS.map(id => PLACES_BY_ID[id]).filter((place): place is NonNullable<typeof place> =>
+        Boolean(place)
+    );
+
+    const perDayHint = useMemo(() => {
+        const parts =
+            dayIds.length <= 4
+                ? dayIds.map(day => `Day ${day}: ${summary.perDay[day]?.stopCount ?? 0}`)
+                : [`${pluralize(dayIds.length, 'day', 'days')} in your trip`];
+        if (outOfRangeEntries.length > 0) {
+            parts.push(`${outOfRangeEntries.length} outside dates`);
+        }
+        return parts.join(' · ');
+    }, [dayIds, summary, outOfRangeEntries.length]);
 
     return (
         <div className="page plan-page">
@@ -66,10 +101,11 @@ export function PlanPage({
                         <CalendarDays size={14} aria-hidden="true" />
                         Your itinerary
                     </p>
-                    <h1>Two days, your way</h1>
+                    <h1>Your days, your way</h1>
                     <p className="page-head__lede">
-                        Start from the curated route, then swap, move or delete anything. Everything saves automatically
-                        on this device — even offline.
+                        Start from the curated two-day route, then shape the rest of your stay. Set your dates to see
+                        every day by calendar date, with weekday closures and free days flagged — or leave dates unset
+                        and plan by day. Everything saves automatically on this device, even offline.
                     </p>
                 </div>
                 <div className="plan-head__actions">
@@ -79,7 +115,9 @@ export function PlanPage({
                         onClick={onResetPlan}
                         disabled={curated}
                         title={
-                            curated ? 'You’re already using the curated two-day plan' : 'Restore the original 12 stops'
+                            curated
+                                ? 'You’re already using the curated two-day starter plan'
+                                : `Restore the original ${DEFAULT_SCHEDULE.length}-stop starter plan`
                         }
                     >
                         <RotateCcw size={16} aria-hidden="true" />
@@ -95,9 +133,7 @@ export function PlanPage({
                         Stops planned
                     </p>
                     <p className="stat-card__value">{summary.stopCount}</p>
-                    <p className="stat-card__hint">
-                        Day 1: {summary.perDay[1].stopCount} · Day 2: {summary.perDay[2].stopCount}
-                    </p>
+                    <p className="stat-card__hint">{perDayHint}</p>
                 </div>
                 <div className="stat-card">
                     <p className="stat-card__label">
@@ -148,6 +184,29 @@ export function PlanPage({
             </p>
 
             <div className="plan-base">
+                <div className="trip-date-card">
+                    <span className="base-link-card__icon base-link-card__icon--dates" aria-hidden="true">
+                        <CalendarRange size={20} />
+                    </span>
+                    <div className="base-link-card__text">
+                        <p className="eyebrow">Trip dates</p>
+                        <p className="trip-date-card__title">
+                            {tripDates
+                                ? `${formatTripDateRange(tripDates.startDate, tripDates.endDate)} · ${formatTripLength(tripDates)}`
+                                : 'No trip dates set yet'}
+                        </p>
+                        <p className="base-link-card__sub">
+                            {tripDates
+                                ? 'Days below use these calendar dates, with closures and free days checked per stop.'
+                                : 'Set your first and last day to schedule by date and unlock weekday closure and free-day hints.'}
+                        </p>
+                    </div>
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={onEditTripDates}>
+                        <CalendarRange size={15} aria-hidden="true" />
+                        {tripDates ? 'Edit dates' : 'Set dates'}
+                    </button>
+                </div>
+
                 <div className="base-link-card">
                     <span className="base-link-card__icon" aria-hidden="true">
                         <BedDouble size={20} />
@@ -169,17 +228,18 @@ export function PlanPage({
             </div>
 
             <div className="plan-days">
-                {DAY_IDS.map(day => (
+                {dayIds.map(day => (
                     <DayPlanColumn
                         key={day}
                         day={day}
-                        summary={summary.perDay[day]}
+                        date={getDayDate(tripDates, day)}
+                        summary={summary.perDay[day] ?? summarizeDay(schedule, day, PLACES_BY_ID, hotel)}
                         entries={sortedEntries.filter(entry => entry.day === day)}
                         placesById={PLACES_BY_ID}
                         hotel={hotel}
                         currency={currency}
                         exchangeRate={exchangeRate}
-                        overlapIds={overlapIdsByDay[day]}
+                        overlapIds={overlapIdsByDay[day] ?? EMPTY_OVERLAP_IDS}
                         onOpenSchedule={onOpenSchedule}
                         onRemoveEntry={onRemoveEntry}
                         onOpenDetails={onOpenDetails}
@@ -187,6 +247,103 @@ export function PlanPage({
                     />
                 ))}
             </div>
+
+            {outOfRangeEntries.length > 0 && tripDates ? (
+                <section className="outside-stops" aria-labelledby="outside-stops-heading">
+                    <div className="section-head section-head--compact">
+                        <p className="eyebrow">Saved beyond your dates</p>
+                        <h2 id="outside-stops-heading">Outside your trip dates</h2>
+                        <p className="section-head__lede">
+                            These stops are still saved but fall outside{' '}
+                            {formatTripDateRange(tripDates.startDate, tripDates.endDate)}. Move them to a day in your
+                            trip or remove them.
+                        </p>
+                    </div>
+                    <ul className="outside-stops__list">
+                        {outOfRangeEntries.map(entry => {
+                            const place = PLACES_BY_ID[entry.placeId];
+                            if (!place) return null;
+                            return (
+                                <li key={entry.id} className="outside-stop">
+                                    <div className="outside-stop__text">
+                                        <strong>{place.name}</strong>
+                                        <span>
+                                            <MapPin size={13} aria-hidden="true" />
+                                            {place.area} · Day {entry.day} at {entry.time}
+                                        </span>
+                                    </div>
+                                    <div className="outside-stop__actions">
+                                        <button
+                                            type="button"
+                                            className="btn btn--secondary btn--sm"
+                                            onClick={() => onOpenSchedule(place.id)}
+                                            aria-label={`Move ${place.name} from Day ${entry.day}`}
+                                        >
+                                            <Pencil size={14} aria-hidden="true" />
+                                            Move
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn btn--ghost btn--sm btn--danger"
+                                            onClick={() => onRemoveEntry(entry.id)}
+                                            aria-label={`Remove ${place.name} from your plan`}
+                                        >
+                                            <X size={15} aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            ) : null}
+
+            <section className="extra-ideas" aria-labelledby="extra-ideas-heading">
+                <div className="section-head section-head--compact">
+                    <p className="eyebrow">For a longer stay</p>
+                    <h2 id="extra-ideas-heading">Extra ideas for Day 3 and beyond</h2>
+                    <p className="section-head__lede">
+                        The starter route covers two days. If you’re staying longer, add these to any date in your trip
+                        — or any day if you haven’t set dates yet.
+                    </p>
+                </div>
+                <div className="extra-ideas__grid">
+                    {extraIdeas.map(place => {
+                        const scheduled = scheduledPlaceIds.has(place.id);
+                        return (
+                            <article key={place.id} className="extra-idea">
+                                <div className="extra-idea__body">
+                                    <p className="extra-idea__area">
+                                        <MapPin size={13} aria-hidden="true" />
+                                        {place.area}
+                                    </p>
+                                    <h3>{place.name}</h3>
+                                    <p className="extra-idea__meta">
+                                        <Clock size={13} aria-hidden="true" />
+                                        {formatDuration(place.durationMin)} ·{' '}
+                                        {convertMoneyText(place.costLabel, currency, exchangeRate)}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="btn btn--secondary btn--sm"
+                                    onClick={() => onOpenSchedule(place.id)}
+                                    aria-label={
+                                        scheduled ? `Edit schedule for ${place.name}` : `Add ${place.name} to your plan`
+                                    }
+                                >
+                                    {scheduled ? (
+                                        <Pencil size={14} aria-hidden="true" />
+                                    ) : (
+                                        <Plus size={14} aria-hidden="true" />
+                                    )}
+                                    {scheduled ? 'Edit in plan' : 'Add to plan'}
+                                </button>
+                            </article>
+                        );
+                    })}
+                </div>
+            </section>
 
             <section className="plan-notes" aria-labelledby="plan-notes-heading">
                 <div className="section-head section-head--compact">
@@ -242,8 +399,8 @@ export function PlanPage({
                             <li>
                                 <strong>Starter-plan weekdays:</strong> Day 1 includes the Royal Castle (closed Mondays
                                 and 6 Jan) and POLIN (closed Tuesdays); Day 2 includes Fotoplastikon (closed Tuesdays)
-                                and Łazienki’s buildings (closed Mondays and 6 Jan). Swap stops or shift days if your
-                                dates hit those closures.
+                                and Łazienki’s buildings (closed Mondays and 6 Jan). Once you set trip dates, each stop
+                                is checked against its actual weekday.
                             </li>
                             <li>
                                 <strong>Booking:</strong> Walkative tours need an online reservation, and free POLIN

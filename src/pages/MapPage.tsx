@@ -16,13 +16,15 @@ import { MapView } from '../components/MapView';
 import { PLACES } from '../data/places';
 import { CATEGORY_LIST, CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
+import { formatDayReference } from '../lib/dates';
 import { formatDuration, pluralize } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import type { Category, Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
+import type { Category, Currency, ExchangeRate, Hotel, Place, ScheduleEntry, TripDates } from '../types';
 
 interface MapPageProps {
     favourites: string[];
     schedule: ScheduleEntry[];
+    tripDates: TripDates | null;
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
@@ -40,6 +42,7 @@ interface MapPageProps {
 export function MapPage({
     favourites,
     schedule,
+    tripDates,
     hotel,
     currency,
     exchangeRate,
@@ -288,7 +291,8 @@ export function MapPage({
                             {selectedEntry ? (
                                 <p className="map-selected__planned">
                                     <CalendarCheck size={15} aria-hidden="true" />
-                                    Planned for Day {selectedEntry.day} at {selectedEntry.time}
+                                    Planned for {formatDayReference(selectedEntry.day, tripDates)} at{' '}
+                                    {selectedEntry.time}
                                 </p>
                             ) : null}
 
@@ -363,7 +367,9 @@ export function MapPage({
                                                             {place.area} ·{' '}
                                                             {place.eventDate ? `${place.eventDate} · ` : ''}
                                                             {convertMoneyText(place.costLabel, currency, exchangeRate)}
-                                                            {entry ? ` · Day ${entry.day}, ${entry.time}` : ''}
+                                                            {entry
+                                                                ? ` · ${formatDayReference(entry.day, tripDates)}, ${entry.time}`
+                                                                : ''}
                                                         </small>
                                                     </span>
                                                     {favourite ? (

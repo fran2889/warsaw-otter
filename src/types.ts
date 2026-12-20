@@ -4,7 +4,23 @@ export type CostKind = 'free' | 'free-day' | 'paid' | 'tip';
 
 export type TabId = 'explore' | 'map' | 'trip' | 'plan' | 'essentials';
 
-export type DayId = 1 | 2;
+/** Trip days are numbered from 1; calendar dates are derived from the trip range. */
+export type DayId = number;
+
+export type Weekday = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
+
+/** Inclusive calendar date range for a trip, stored as YYYY-MM-DD. */
+export interface TripDates {
+    startDate: string;
+    endDate: string;
+}
+
+/** A closed calendar span, both ends inclusive, stored as YYYY-MM-DD. */
+export interface ClosedRange {
+    from: string;
+    to: string;
+    note?: string;
+}
 
 export type FlightDirection = 'incoming' | 'outgoing';
 
@@ -75,6 +91,16 @@ export interface Place {
     freeDay?: string;
     /** Fixed calendar date for one-off events, e.g. "Wed 6 Jan 2027". */
     eventDate?: string;
+    /** Machine-readable fixed date (YYYY-MM-DD) for date-aware scheduling. */
+    eventIsoDate?: string;
+    /** Weekdays when the place is closed (or its ticketed buildings are closed). */
+    closedWeekdays?: Weekday[];
+    /** Optional wording for the closed-weekday warning, e.g. gardens staying open. */
+    closedNote?: string;
+    /** Weekdays when entry is free. */
+    freeWeekdays?: Weekday[];
+    /** Specific dates or date spans when the place is closed. */
+    closedRanges?: ClosedRange[];
     /** Timed programme for an event, shown on cards and in the detail dialog. */
     eventSchedule?: Array<{
         time: string;

@@ -1,19 +1,22 @@
-import { Info, Luggage, PlaneLanding, PlaneTakeoff } from 'lucide-react';
+import { CalendarRange, Info, Luggage, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { type CSSProperties, useMemo } from 'react';
 
 import { FlightGroup } from '../components/FlightGroup';
 import { HotelCard } from '../components/HotelCard';
 import { PLACES } from '../data/places';
 import { CATEGORY_META } from '../lib/categories';
+import { formatTripDateRange, formatTripLength } from '../lib/dates';
 import { pluralize } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import type { Flight, FlightDirection, Hotel, TabId } from '../types';
+import type { Flight, FlightDirection, Hotel, TabId, TripDates } from '../types';
 
 interface TripPageProps {
     hotel: Hotel | null;
     flights: Flight[];
+    tripDates: TripDates | null;
     onOpenHotelDialog: () => void;
     onPickOnMap: () => void;
+    onEditTripDates: () => void;
     onAddFlight: (direction: FlightDirection) => void;
     onEditFlight: (flight: Flight) => void;
     onRemoveFlight: (flightId: string) => void;
@@ -24,8 +27,10 @@ interface TripPageProps {
 export function TripPage({
     hotel,
     flights,
+    tripDates,
     onOpenHotelDialog,
     onPickOnMap,
+    onEditTripDates,
     onAddFlight,
     onEditFlight,
     onRemoveFlight,
@@ -87,6 +92,40 @@ export function TripPage({
                         <strong>{hotel ? 'Pinned' : 'Not added yet'}</strong>
                     </div>
                 </div>
+                <div className="trip-summary__item">
+                    <span className="trip-summary__icon trip-summary__icon--dates" aria-hidden="true">
+                        <CalendarRange size={17} />
+                    </span>
+                    <div>
+                        <span>Dates</span>
+                        <strong>
+                            {tripDates ? formatTripDateRange(tripDates.startDate, tripDates.endDate) : 'Not set yet'}
+                        </strong>
+                    </div>
+                </div>
+            </div>
+
+            <div className="trip-dates-card">
+                <span className="base-link-card__icon" aria-hidden="true">
+                    <CalendarRange size={20} />
+                </span>
+                <div className="base-link-card__text">
+                    <p className="eyebrow">Trip dates</p>
+                    <p className="base-link-card__title">
+                        {tripDates
+                            ? `${formatTripDateRange(tripDates.startDate, tripDates.endDate)} · ${formatTripLength(tripDates)}`
+                            : 'When are you in Warsaw?'}
+                    </p>
+                    <p className="base-link-card__sub">
+                        {tripDates
+                            ? 'Your Plan shows each day by calendar date, with weekday closure and free-entry hints.'
+                            : 'Set a first and last day to schedule stops by date and get weekday closure warnings.'}
+                    </p>
+                </div>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={onEditTripDates}>
+                    <CalendarRange size={15} aria-hidden="true" />
+                    {tripDates ? 'Edit dates' : 'Set dates'}
+                </button>
             </div>
 
             <div className="trip-layout">

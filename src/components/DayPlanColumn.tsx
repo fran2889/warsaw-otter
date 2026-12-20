@@ -1,6 +1,7 @@
 import {
     BedDouble,
     BusFront,
+    CalendarCheck,
     CalendarDays,
     CalendarRange,
     Clock,
@@ -13,9 +14,11 @@ import {
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
-import { DAY_META } from '../data/places';
+import { getDayMeta } from '../data/places';
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText, formatCostRange } from '../lib/currency';
+import { formatDayDate } from '../lib/dates';
+import { getPlaceDateStatus } from '../lib/dateStatus';
 import { formatDuration, pluralize } from '../lib/format';
 import { formatKm } from '../lib/geo';
 import type { DaySummary } from '../lib/itinerary';
@@ -24,6 +27,7 @@ import type { Currency, DayId, ExchangeRate, Hotel, Place, ScheduleEntry } from 
 
 interface DayPlanColumnProps {
     day: DayId;
+    date: string | null;
     summary: DaySummary;
     entries: ScheduleEntry[];
     placesById: Record<string, Place>;
@@ -39,6 +43,7 @@ interface DayPlanColumnProps {
 
 export function DayPlanColumn({
     day,
+    date,
     summary,
     entries,
     placesById,
@@ -51,14 +56,25 @@ export function DayPlanColumn({
     onOpenDetails,
     onExplore,
 }: DayPlanColumnProps) {
-    const meta = DAY_META[day];
+    const meta = getDayMeta(day);
     const dayEntries = entries.filter(entry => placesById[entry.placeId]);
     const legByTarget = new Map(summary.betweenLegs.map(item => [item.toPlaceId, item.leg]));
 
     return (
-        <section className={`day-plan day-plan--${day}`} aria-labelledby={`day-${day}-heading`}>
+        <section
+            className={`day-plan day-plan--${day}`}
+            aria-labelledby={`day-${day}-heading`}
+            style={
+                day > 2
+                    ? ({
+                          '--day-accent': 'var(--amber-ink)',
+                          '--day-soft': 'var(--amber-soft)',
+                      } as CSSProperties)
+                    : undefined
+            }
+        >
             <header className="day-plan__head">
-                <p className="eyebrow">{meta.label}</p>
+                <p className="eyebrow">{date ? `${meta.label} · ${formatDayDate(date)}` : meta.label}</p>
                 <h2 id={`day-${day}-heading`}>{meta.title}</h2>
                 <p className="day-plan__kicker">{meta.kicker}</p>
                 <p className="day-plan__summary">{meta.summary}</p>
@@ -90,8 +106,8 @@ export function DayPlanColumn({
                     <div className="day-empty__icon" aria-hidden="true">
                         <Plus size={22} />
                     </div>
-                    <h3>Day {day} is wide open</h3>
-                    <p>Add a stop from the shortlist or move something over from the other day.</p>
+                    <h3>{date ? `${formatDayDate(date)} is wide open` : `Day ${day} is wide open`}</h3>
+                    <p>Add a stop from the shortlist or move something over from another day.</p>
                     <button type="button" className="btn btn--primary btn--sm" onClick={onExplore}>
                         Find places to add
                     </button>
@@ -125,6 +141,7 @@ export function DayPlanColumn({
                         const leg = legByTarget.get(place.id);
                         const end = entryEndMinutes(entry, place);
                         const isOverlap = overlapIds.has(entry.id);
+                        const dateAdvice = getPlaceDateStatus(place, date);
 
                         return (
                             <li key={entry.id} className="timeline__group" style={style}>
@@ -211,6 +228,20 @@ export function DayPlanColumn({
                                                 Fixed date: {place.eventDate}
                                             </p>
                                         ) : null}
+
+                                        {dateAdvice.messages.map(message => (
+                                            <p
+                                                key={message}
+                                                className={`timeline__date-note timeline__date-note--${dateAdvice.status}`}
+                                            >
+                                                {dateAdvice.status === 'good' ? (
+                                                    <CalendarCheck size={13} aria-hidden="true" />
+                                                ) : (
+                                                    <TriangleAlert size={13} aria-hidden="true" />
+                                                )}
+                                                {message}
+                                            </p>
+                                        ))}
 
                                         {isOverlap ? (
                                             <p className="timeline__warning">

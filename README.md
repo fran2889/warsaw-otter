@@ -1,10 +1,10 @@
 # Warsaw Otter
 
-A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places,
-unique local experiences, an editable itinerary, and the practical bits that
-make a short trip easy.
+An offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique
+local experiences, a curated two-day starter itinerary that grows with your trip
+dates, and the practical bits that make a stay easy.
 
-> **40 handpicked places · 2 flexible days · 6 sides of the city**
+> **40 handpicked places · date-driven itinerary · 6 sides of the city**
 
 ## What it does
 
@@ -24,12 +24,18 @@ make a short trip easy.
   date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the
   Favourites filter, and keep them across visits.
-- **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the
-  Old Town, a vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula;
-  Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle,
-  Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2,
-  pick a start time, and get a warning when stops overlap. Every stop can be
-  moved, removed (with Undo) or reset back to the curated plan.
+- **Trip dates & plan** — set a first and last day in Trip (or from the Plan
+  page) and every date in between becomes a schedulable day. The curated 12-stop
+  starter itinerary maps onto the first two dates: Day 1 covers the Old Town, a
+  vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula; Day 2 covers
+  Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki,
+  Fotoplastikon and the Neon Museum. Add any place to any trip date, pick a
+  start time, and get warnings for overlaps, weekday closures, free-entry days
+  and fixed-date events. Shortening the trip never deletes stops — anything
+  outside the range stays in an “Outside your trip dates” tray. Extra curated
+  ideas for Day 3+ include Wilanów, the Rising Museum, Copernicus, Museum of
+  Warsaw, the BUW rooftop, Praga and Highline. Every stop can be moved, removed
+  (with Undo) or reset back to the curated starter plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with
   free-day picks flagged), counts no-ticket stops, estimates walking distance
   and flags longer hops for transit.
@@ -39,13 +45,13 @@ make a short trip easy.
   rate refreshes at most once per day from a keyless public API (see
   [Currency conversion](#currency-conversion)) and keeps working offline from
   the last stored rate.
-- **Trip tab — hotel & flights** — hotel and flight management live together in
-  their own tab. Pin a hotel by searching for a Warsaw address, using your
-  current location or dropping a pin on the map; see the closest places to your
-  base; and add incoming and outgoing flights with flight number, Warsaw airport
-  (Chopin WAW / Modlin WMI), the other city or airport, date, local
-  departure/arrival times and optional notes. Edit, delete (with Undo) and
-  everything persists locally.
+- **Trip tab — dates, hotel & flights** — trip dates, hotel and flight
+  management live together in their own tab. Pin a hotel by searching for a
+  Warsaw address, using your current location or dropping a pin on the map; see
+  the closest places to your base; and add incoming and outgoing flights with
+  flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or
+  airport, date, local departure/arrival times and optional notes. Edit, delete
+  (with Undo) and everything persists locally.
 - **Airport autocomplete** — the From/To field suggests from **622 European
   airports** (including Cyprus and Turkey) with IATA code, airport name, city
   and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just
@@ -447,9 +453,11 @@ warsaw-otter/
 │  ├─ data/
 │  │  ├─ places.ts              # 40 places & events: copy, prices, hours, schedule, coords, tags
 │  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
-│  │  ├─ defaultPlan.ts         # curated two-day starter plan
+│  │  ├─ defaultPlan.ts         # curated two-day starter plan + optional Day 3+ ideas
 │  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
 │  ├─ lib/
+│  │  ├─ dates.ts               # UTC-safe date range, weekday, trip-length & day helpers
+│  │  ├─ dateStatus.ts          # weekday/free-day/closed-range/event date advice
 │  │  ├─ schedule.ts            # time parsing, conflicts, suggested slots, sanitising
 │  │  ├─ flights.ts             # flight types/helpers, validation & localStorage sanitising
 │  │  ├─ airportSearch.ts       # lazy chunk: ranked airport autocomplete over the local index
@@ -464,7 +472,7 @@ warsaw-otter/
 │  │  └─ pwa.ts                 # service-worker registration
 │  ├─ hooks/                    # usePersistentState, useOnlineStatus, useTabRoute
 │  ├─ components/               # Header, HeroIllustration, PlaceCard, HotelCard,
-│  │                            # ScheduleDialog, HotelDialog, PlaceDetailDialog,
+│  │                            # ScheduleDialog, HotelDialog, TripDatesDialog, PlaceDetailDialog,
 │  │                            # FlightDialog, FlightGroup, MapView (Leaflet + clusters),
 │  │                            # DayPlanColumn, Modal, Toast
 │  ├─ pages/                    # Explore, Map, Trip, Plan, Essentials
@@ -507,11 +515,12 @@ All guide content lives in `src/data/places.ts`. To add or change a place,
 update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`,
 `area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`,
 `durationMin`, copy, `address`, `hours`, `freeDay`,
-`eventDate`/`eventSchedule`/`eventNote`/`suggestedTime` for events, `lat`/`lng`,
-`tags` and optional `website`. The Explore counts, filters, map pins, plan
-summaries and tests read from that list. Detail views build their navigation
-link for the current platform in `src/lib/maps.ts` (Google Maps on desktop,
-Apple Maps on iOS, `geo:` on Android).
+`eventDate`/`eventIsoDate`/`eventSchedule`/`eventNote`/`suggestedTime` for
+events, optional `closedWeekdays`/`closedNote`/`freeWeekdays`/`closedRanges` for
+date-aware warnings, `lat`/`lng`, `tags` and optional `website`. The Explore
+counts, filters, map pins, plan summaries and tests read from that list. Detail
+views build their navigation link for the current platform in `src/lib/maps.ts`
+(Google Maps on desktop, Apple Maps on iOS, `geo:` on Android).
 
 Stored favourites, plan entries and the hotel are sanitised on read
 (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or
@@ -586,9 +595,11 @@ weekend.
 ## Known limits
 
 - Data is local to one browser/device (no account or sync).
-- One schedule entry per place, and days are labelled Day 1/Day 2 rather than
-  calendar dates; free-day guidance is shown as advice, not enforced against
-  weekdays.
+- One schedule entry per place. Trip dates are optional: without them the plan
+  falls back to two numbered starter days; with them, stops are scheduled by
+  calendar date and get weekday closure/free-day and fixed-event warnings. The
+  structured date rules cover weekday closures, key seasonal ranges and listed
+  events; always reconfirm holiday exceptions and seasonal hours in the prose.
 - Map tiles and live geocoding need a connection the first time; offline caching
   covers previously viewed map tiles.
 - The default preview screenshots in `public/screenshots/` are generated locally
