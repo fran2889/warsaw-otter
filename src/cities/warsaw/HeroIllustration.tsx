@@ -2,13 +2,9 @@
  * Hand-drawn vector scene: the Palace of Culture on the horizon, the rebuilt Royal Castle,
  * Old Town burgher houses and an otter bobbing in the Vistula. Vector = crisp offline at any size.
  */
-export function HeroIllustration() {
+export function HeroIllustration({ label }: { label: string }) {
     return (
-        <svg
-            viewBox="0 0 600 480"
-            role="img"
-            aria-label="Illustration of Warsaw’s Old Town skyline with the Royal Castle, Palace of Culture and an otter swimming in the Vistula."
-        >
+        <svg viewBox="0 0 600 480" role="img" aria-label={label}>
             <defs>
                 <clipPath id="hero-art-clip">
                     <rect width="600" height="480" rx="28" />

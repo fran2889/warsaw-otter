@@ -1,9 +1,9 @@
 import { CalendarRange, Info, Luggage, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { type CSSProperties, useMemo } from 'react';
 
+import { useCity } from '../cities/CityContext';
 import { FlightGroup } from '../components/FlightGroup';
 import { HotelCard } from '../components/HotelCard';
-import { PLACES } from '../data/places';
 import { CATEGORY_META } from '../lib/categories';
 import { formatTripDateRange, formatTripLength } from '../lib/dates';
 import { pluralize } from '../lib/format';
@@ -37,15 +37,17 @@ export function TripPage({
     onOpenPlaceDetails,
     navigate,
 }: TripPageProps) {
+    const city = useCity();
     const nearPlaces = useMemo(() => {
         if (!hotel) return [];
-        return PLACES.flatMap(place => {
-            const distance = distanceFromHotel(hotel, place);
-            return distance ? [{ place, distance }] : [];
-        })
+        return city.places
+            .flatMap(place => {
+                const distance = distanceFromHotel(hotel, place);
+                return distance ? [{ place, distance }] : [];
+            })
             .sort((a, b) => a.distance.km - b.distance.km)
             .slice(0, 3);
-    }, [hotel]);
+    }, [hotel, city.places]);
 
     const incomingCount = flights.filter(flight => flight.direction === 'incoming').length;
     const outgoingCount = flights.filter(flight => flight.direction === 'outgoing').length;
@@ -114,7 +116,7 @@ export function TripPage({
                     <p className="base-link-card__title">
                         {tripDates
                             ? `${formatTripDateRange(tripDates.startDate, tripDates.endDate)} · ${formatTripLength(tripDates)}`
-                            : 'When are you in Warsaw?'}
+                            : `When are you in ${city.name}?`}
                     </p>
                     <p className="base-link-card__sub">
                         {tripDates
@@ -181,8 +183,8 @@ export function TripPage({
                         </div>
                     ) : (
                         <p className="trip-hint">
-                            Tip: pick a base near the Old Town or Krakowskie Przedmieście for the shortest walks. Your
-                            hotel pin appears on the map and every suggestion shows its distance from your door.
+                            Tip: {city.copy.hotelTip}. Your hotel pin appears on the map and every suggestion shows its
+                            distance from your door.
                         </p>
                     )}
                 </section>
@@ -214,8 +216,15 @@ export function TripPage({
                     <p className="trip-flight-note">
                         <Info size={15} aria-hidden="true" />
                         <span>
-                            Warsaw has two airports: <strong>Chopin (WAW)</strong> is about 10 km from the centre;{' '}
-                            <strong>Modlin (WMI)</strong> is about 35 km north-west.{' '}
+                            {city.name} has{' '}
+                            {city.airports.length === 1 ? 'one airport' : `${city.airports.length} airports`}:{' '}
+                            {city.airports.map((airport, index) => (
+                                <span key={airport.code}>
+                                    {index > 0 ? '; ' : ''}
+                                    <strong>{airport.shortName}</strong> {airport.blurb}
+                                </span>
+                            ))}
+                            .{' '}
                             <button type="button" className="text-link" onClick={() => navigate('essentials')}>
                                 Airport transfers
                             </button>

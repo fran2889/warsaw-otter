@@ -19,14 +19,13 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { useCity } from '../cities/CityContext';
 import { DayPlanColumn } from '../components/DayPlanColumn';
-import { DEFAULT_SCHEDULE, isCuratedPlan, OPTIONAL_IDEAS } from '../data/defaultPlan';
-import { PLACES_BY_ID } from '../data/places';
 import { convertMoneyText, formatCostRange, formatExchangeRateDescription } from '../lib/currency';
 import { formatTripDateRange, formatTripLength, getDayDate, getDayIds } from '../lib/dates';
 import { formatDuration, pluralize } from '../lib/format';
 import { summarizeDay, summarizePlan } from '../lib/itinerary';
-import { findOverlappingEntryIds, sortSchedule } from '../lib/schedule';
+import { findOverlappingEntryIds, isCuratedPlan, sortSchedule } from '../lib/schedule';
 import type { Currency, DayId, ExchangeRate, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
 
 interface PlanPageProps {
@@ -58,9 +57,17 @@ export function PlanPage({
     onOpenDetails,
     navigate,
 }: PlanPageProps) {
-    const dayIds = useMemo(() => getDayIds(tripDates, schedule), [tripDates, schedule]);
-    const summary = useMemo(() => summarizePlan(schedule, PLACES_BY_ID, hotel, dayIds), [schedule, hotel, dayIds]);
-    const curated = isCuratedPlan(schedule);
+    const city = useCity();
+    const placesById = city.placesById;
+    const dayIds = useMemo(
+        () => getDayIds(tripDates, schedule, city.defaultDayCount),
+        [tripDates, schedule, city.defaultDayCount]
+    );
+    const summary = useMemo(
+        () => summarizePlan(schedule, placesById, hotel, dayIds),
+        [schedule, placesById, hotel, dayIds]
+    );
+    const curated = isCuratedPlan(schedule, city.defaultSchedule);
 
     const sortedEntries = useMemo(() => sortSchedule(schedule), [schedule]);
     const outOfRangeEntries = useMemo(
@@ -72,15 +79,15 @@ export function PlanPage({
         const map: Record<DayId, Set<string>> = {};
         const allDays = new Set<DayId>([...dayIds, ...schedule.map(entry => entry.day)]);
         for (const day of allDays) {
-            map[day] = findOverlappingEntryIds(schedule, day, PLACES_BY_ID);
+            map[day] = findOverlappingEntryIds(schedule, day, placesById);
         }
         return map;
-    }, [schedule, dayIds]);
+    }, [schedule, dayIds, placesById]);
 
     const scheduledPlaceIds = useMemo(() => new Set(schedule.map(entry => entry.placeId)), [schedule]);
-    const extraIdeas = OPTIONAL_IDEAS.map(id => PLACES_BY_ID[id]).filter((place): place is NonNullable<typeof place> =>
-        Boolean(place)
-    );
+    const extraIdeas = city.optionalIdeas
+        .map(id => placesById[id])
+        .filter((place): place is NonNullable<typeof place> => Boolean(place));
 
     const perDayHint = useMemo(() => {
         const parts =
@@ -117,7 +124,7 @@ export function PlanPage({
                         title={
                             curated
                                 ? 'You’re already using the curated two-day starter plan'
-                                : `Restore the original ${DEFAULT_SCHEDULE.length}-stop starter plan`
+                                : `Restore the original ${city.defaultSchedule.length}-stop starter plan`
                         }
                     >
                         <RotateCcw size={16} aria-hidden="true" />
@@ -233,9 +240,9 @@ export function PlanPage({
                         key={day}
                         day={day}
                         date={getDayDate(tripDates, day)}
-                        summary={summary.perDay[day] ?? summarizeDay(schedule, day, PLACES_BY_ID, hotel)}
+                        summary={summary.perDay[day] ?? summarizeDay(schedule, day, placesById, hotel)}
                         entries={sortedEntries.filter(entry => entry.day === day)}
-                        placesById={PLACES_BY_ID}
+                        placesById={placesById}
                         hotel={hotel}
                         currency={currency}
                         exchangeRate={exchangeRate}
@@ -261,7 +268,7 @@ export function PlanPage({
                     </div>
                     <ul className="outside-stops__list">
                         {outOfRangeEntries.map(entry => {
-                            const place = PLACES_BY_ID[entry.placeId];
+                            const place = placesById[entry.placeId];
                             if (!place) return null;
                             return (
                                 <li key={entry.id} className="outside-stop">
@@ -357,25 +364,11 @@ export function PlanPage({
                             Free-day wins
                         </h3>
                         <ul>
-                            <li>
-                                <strong>Wednesday:</strong> Royal Castle is free on a special route; last entry 16:00
-                                (closed if 6 January falls on a Wednesday).
-                            </li>
-                            <li>
-                                <strong>Thursday:</strong> POLIN and Wilanów Palace &amp; Gardens are free, as are the
-                                Museum of Warsaw permanent exhibition and Fotoplastikon.
-                            </li>
-                            <li>
-                                <strong>Friday:</strong> Łazienki’s museum buildings are free; the National Museum runs
-                                half-price happy hours 17:00–20:00.
-                            </li>
-                            <li>
-                                <strong>Tuesday:</strong> the National Museum’s permanent galleries are free all day.
-                            </li>
-                            <li>
-                                <strong>Sunday, in season:</strong> free Chopin concerts at Łazienki, usually 12:00 and
-                                16:00.
-                            </li>
+                            {city.copy.planNotes.freeWins.map(item => (
+                                <li key={item.lead}>
+                                    <strong>{item.lead}</strong> {item.text}
+                                </li>
+                            ))}
                         </ul>
                     </div>
                     <div className="note-card note-card--warn">
@@ -384,32 +377,11 @@ export function PlanPage({
                             Closed-day traps
                         </h3>
                         <ul>
-                            <li>
-                                <strong>Monday:</strong> Royal Castle, the National Museum and Łazienki’s museum
-                                buildings are closed.
-                            </li>
-                            <li>
-                                <strong>Tuesday:</strong> Fotoplastikon, POLIN, Wilanów Palace and the Warsaw Rising
-                                Museum are closed.
-                            </li>
-                            <li>
-                                <strong>6 January (Epiphany):</strong> the Royal Castle and Łazienki’s museum buildings
-                                are closed; Łazienki’s gardens stay open.
-                            </li>
-                            <li>
-                                <strong>Starter-plan weekdays:</strong> Day 1 includes the Royal Castle (closed Mondays
-                                and 6 Jan) and POLIN (closed Tuesdays); Day 2 includes Fotoplastikon (closed Tuesdays)
-                                and Łazienki’s buildings (closed Mondays and 6 Jan). Once you set trip dates, each stop
-                                is checked against its actual weekday.
-                            </li>
-                            <li>
-                                <strong>Booking:</strong> Walkative tours need an online reservation, and free POLIN
-                                Thursday slots, Copernicus and Highline tickets are best booked ahead in peak season.
-                            </li>
-                            <li>
-                                <strong>Seasonal &amp; closures:</strong> BUW rooftop garden, Poniatówka beach bars and
-                                Nocny Market run in warm months; Wilanów Palace is closed 21 Dec 2026–31 Jan 2027.
-                            </li>
+                            {city.copy.planNotes.closedTraps.map(item => (
+                                <li key={item.lead}>
+                                    <strong>{item.lead}</strong> {item.text}
+                                </li>
+                            ))}
                         </ul>
                     </div>
                 </div>

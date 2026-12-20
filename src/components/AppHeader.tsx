@@ -1,6 +1,8 @@
-import { CalendarDays, Compass, Info, Luggage, Map as MapIcon, WifiOff } from 'lucide-react';
+import { CalendarDays, Compass, Info, Luggage, Map as MapIcon, MapPin, WifiOff } from 'lucide-react';
 import type { MouseEvent } from 'react';
 
+import { useCity } from '../cities/CityContext';
+import type { CityMeta } from '../cities/types';
 import { formatExchangeRateDescription } from '../lib/currency';
 import type { Currency, ExchangeRate, TabId } from '../types';
 
@@ -14,6 +16,8 @@ interface AppHeaderProps {
     currency: Currency;
     exchangeRate: ExchangeRate;
     onCurrencyChange: (currency: Currency) => void;
+    cityMetas: CityMeta[];
+    onSelectCity: (cityId: string) => void;
 }
 
 const CURRENCY_OPTIONS: Array<{ id: Currency; label: string; ariaLabel: string }> = [
@@ -37,7 +41,10 @@ export function AppHeader({
     currency,
     exchangeRate,
     onCurrencyChange,
+    cityMetas,
+    onSelectCity,
 }: AppHeaderProps) {
+    const city = useCity();
     const handleNav = (event: MouseEvent<HTMLAnchorElement>, target: TabId) => {
         event.preventDefault();
         navigate(target);
@@ -49,9 +56,9 @@ export function AppHeader({
                 <div className="site-header__inner">
                     <a
                         className="brand"
-                        href="#explore"
+                        href={`#/${city.id}/explore`}
                         onClick={event => handleNav(event, 'explore')}
-                        aria-label="Warsaw Otter — go to Explore"
+                        aria-label={`Warsaw Otter — ${city.name} guide, go to Explore`}
                     >
                         <img
                             className="brand__mark"
@@ -62,7 +69,7 @@ export function AppHeader({
                         />
                         <span className="brand__text">
                             <span className="brand__name">Warsaw Otter</span>
-                            <span className="brand__tagline">Warsaw at your own pace</span>
+                            <span className="brand__tagline">{city.copy.tagline}</span>
                         </span>
                     </a>
 
@@ -75,7 +82,7 @@ export function AppHeader({
                                     <a
                                         key={item.id}
                                         className={`nav-link${active ? ' is-active' : ''}`}
-                                        href={`#${item.id}`}
+                                        href={`#/${city.id}/${item.id}`}
                                         onClick={event => handleNav(event, item.id)}
                                         aria-current={active ? 'page' : undefined}
                                     >
@@ -93,6 +100,22 @@ export function AppHeader({
                                 );
                             })}
                         </nav>
+
+                        <label className="city-switcher">
+                            <MapPin size={14} aria-hidden="true" />
+                            <span className="sr-only">Choose city guide</span>
+                            <select
+                                className="city-switcher__select"
+                                value={city.id}
+                                onChange={event => onSelectCity(event.target.value)}
+                            >
+                                {cityMetas.map(meta => (
+                                    <option key={meta.id} value={meta.id}>
+                                        {meta.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
 
                         <div
                             className="currency-toggle"
@@ -134,7 +157,7 @@ export function AppHeader({
                         <a
                             key={item.id}
                             className={`mobile-nav__link${active ? ' is-active' : ''}`}
-                            href={`#${item.id}`}
+                            href={`#/${city.id}/${item.id}`}
                             onClick={event => handleNav(event, item.id)}
                             aria-current={active ? 'page' : undefined}
                         >

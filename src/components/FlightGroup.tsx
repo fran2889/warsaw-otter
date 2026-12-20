@@ -1,11 +1,12 @@
 import { CalendarDays, Clock, Info, Pencil, PlaneLanding, PlaneTakeoff, Plus, StickyNote, X } from 'lucide-react';
 
+import { useCity } from '../cities/CityContext';
 import {
-    AIRPORTS,
     DIRECTION_LABELS,
     formatFlightDate,
     formatFlightRoute,
     formatFlightTimes,
+    getAirport,
     sortFlights,
 } from '../lib/flights';
 import { pluralize } from '../lib/format';
@@ -20,10 +21,11 @@ interface FlightGroupProps {
 }
 
 export function FlightGroup({ direction, flights, onAdd, onEdit, onRemove }: FlightGroupProps) {
+    const city = useCity();
     const isIncoming = direction === 'incoming';
     const Icon = isIncoming ? PlaneLanding : PlaneTakeoff;
     const label = DIRECTION_LABELS[direction];
-    const heading = isIncoming ? 'Flights to Warsaw' : 'Flights from Warsaw';
+    const heading = isIncoming ? `Flights to ${city.name}` : `Flights from ${city.name}`;
     const sorted = sortFlights(flights.filter(flight => flight.direction === direction));
 
     return (
@@ -44,7 +46,7 @@ export function FlightGroup({ direction, flights, onAdd, onEdit, onRemove }: Fli
                             {sorted.length > 0
                                 ? `${pluralize(sorted.length, 'flight', 'flights')} saved`
                                 : isIncoming
-                                  ? 'Your arrival in Warsaw'
+                                  ? `Your arrival in ${city.name}`
                                   : 'Your flight home'}
                         </p>
                     </div>
@@ -101,11 +103,14 @@ export function FlightGroup({ direction, flights, onAdd, onEdit, onRemove }: Fli
 
                                 <div className="flight-card__main">
                                     <span className="flight-card__number">{flight.flightNumber}</span>
-                                    <span className="flight-card__airport" aria-label={AIRPORTS[flight.airport].name}>
+                                    <span
+                                        className="flight-card__airport"
+                                        aria-label={getAirport(city.airports, flight.airport)?.name ?? flight.airport}
+                                    >
                                         {flight.airport}
                                     </span>
                                 </div>
-                                <p className="flight-card__route">{formatFlightRoute(flight)}</p>
+                                <p className="flight-card__route">{formatFlightRoute(flight, city.airports)}</p>
                                 <p className="flight-card__times">
                                     <Clock size={14} aria-hidden="true" />
                                     <span>{formatFlightTimes(flight)}</span>
@@ -121,7 +126,7 @@ export function FlightGroup({ direction, flights, onAdd, onEdit, onRemove }: Fli
 
                                 <p className="flight-card__transfer">
                                     <Info size={13} aria-hidden="true" />
-                                    <span>{AIRPORTS[flight.airport].transfer}</span>
+                                    <span>{getAirport(city.airports, flight.airport)?.transfer ?? ''}</span>
                                 </p>
                             </article>
                         </li>

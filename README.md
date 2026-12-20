@@ -266,9 +266,10 @@ manual bump workflow.
 - **Runtime caches**: `osm-map-tiles` and `exchange-rates` are deliberately
   unversioned because both are external data with `ExpirationPlugin` limits (30
   days / 7 days). Bump their cache names only if the response shape changes.
-- **Local data**: `localStorage` keys live under `warsaw-otter:v1:*` and are
-  validated/sanitised on read. A breaking schema change needs a new namespace
-  and migration before release.
+- **Local data**: city-scoped `localStorage` keys use
+  `warsaw-otter:v1:<cityId>:*` (favourites, plan, hotel, flights, trip dates);
+  shared currency preferences stay under `warsaw-otter:v1:*`. Keys are
+  validated/sanitised on read. A breaking schema change needs a new namespace.
 - **Old clients**: open tabs keep their precached chunks until the user clicks
   **Reload** in the update toast, so a release never breaks a session that is
   already running. A rollback deploys an older tag, which the browser then
@@ -289,11 +290,13 @@ manual bump workflow.
 - Offline, the guide, favourites, plan, hotel and previously viewed map area
   remain available. Searching for a new hotel address and loading never-viewed
   map tiles need a connection; the UI explains this instead of failing silently.
-- User data lives in `localStorage` under `warsaw-otter:v1:*`. Nothing is sent
-  to a server. Clearing site data resets the guide.
+- User data lives in `localStorage` under city-scoped
+  `warsaw-otter:v1:<cityId>:*` keys (plus shared currency keys under
+  `warsaw-otter:v1:*`). Nothing is sent to a server. Clearing site data resets
+  the guide.
 - The manifest uses `display: standalone`, `start_url`/`scope` set to the deploy
-  base, and hash-based tab routing (`#explore`, `#map`, `#trip`, `#plan`,
-  `#essentials`), so deep links and offline reloads work on any static host
+  base, and hash-based routing (`#/<cityId>/<tab>`, e.g. `#/warsaw/explore`,
+  `#/warsaw/plan`), so deep links and offline reloads work on any static host
   without rewrite rules.
 - Deploy the contents of `dist/` to any HTTPS static host. Set `VITE_BASE_PATH`
   when building for a sub-path (see
@@ -450,11 +453,15 @@ warsaw-otter/
 │  ├─ generate-airports.mjs     # OurAirports CSV → src/data/airports.ts
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
+│  ├─ cities/
+│  │  ├─ types.ts               # City contract: places, plan, essentials, copy, map, airports
+│  │  ├─ defineCity.ts          # derived lookups + pack validation
+│  │  ├─ registry.ts            # city metadata + lazy loaders for the picker
+│  │  ├─ CityContext.tsx        # CityProvider / useCity
+│  │  └─ warsaw/                # Warsaw pack: places, defaultPlan, essentials, dayMeta,
+│  │                            # copy, airports, HeroIllustration
 │  ├─ data/
-│  │  ├─ places.ts              # 40 places & events: copy, prices, hours, schedule, coords, tags
-│  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
-│  │  ├─ defaultPlan.ts         # curated two-day starter plan + optional Day 3+ ideas
-│  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
+│  │  └─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  ├─ lib/
 │  │  ├─ dates.ts               # UTC-safe date range, weekday, trip-length & day helpers
 │  │  ├─ dateStatus.ts          # weekday/free-day/closed-range/event date advice
@@ -469,9 +476,10 @@ warsaw-otter/
 │  │  ├─ currency.ts            # PLN↔EUR display conversion, stored rate, daily NBP/ECB refresh
 │  │  ├─ maps.ts                # platform-aware navigation links (Google Maps / Apple Maps / geo:)
 │  │  ├─ categories.ts          # category metadata and colours
+│  │  ├─ routing.ts             # #/<cityId>/<tab> parsing and formatting
 │  │  └─ pwa.ts                 # service-worker registration
-│  ├─ hooks/                    # usePersistentState, useOnlineStatus, useTabRoute
-│  ├─ components/               # Header, HeroIllustration, PlaceCard, HotelCard,
+│  ├─ hooks/                    # usePersistentState, useOnlineStatus, useAppRoute
+│  ├─ components/               # Header, PlaceCard, HotelCard,
 │  │                            # ScheduleDialog, HotelDialog, TripDatesDialog, PlaceDetailDialog,
 │  │                            # FlightDialog, FlightGroup, MapView (Leaflet + clusters),
 │  │                            # DayPlanColumn, Modal, Toast
@@ -511,16 +519,29 @@ warsaw-otter/
 
 ## Data model & editing places
 
-All guide content lives in `src/data/places.ts`. To add or change a place,
-update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`,
-`area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`,
-`durationMin`, copy, `address`, `hours`, `freeDay`,
+Each city is a self-contained pack under `src/cities/<cityId>/` implementing the
+`City` contract (`src/cities/types.ts`). The Warsaw pack lives in
+`src/cities/warsaw/`; its content is in `places.ts`, `defaultPlan.ts`,
+`essentials.ts`, `dayMeta.ts`, `copy.ts` and `airports.ts`, assembled in
+`index.ts`. To add or change a place, update the `Place` fields (see
+`src/types.ts`): `id`, `name`, `category`, `area`, `costKind`, `costLabel`,
+price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`,
+`freeDay`,
 `eventDate`/`eventIsoDate`/`eventSchedule`/`eventNote`/`suggestedTime` for
 events, optional `closedWeekdays`/`closedNote`/`freeWeekdays`/`closedRanges` for
 date-aware warnings, `lat`/`lng`, `tags` and optional `website`. The Explore
 counts, filters, map pins, plan summaries and tests read from that list. Detail
 views build their navigation link for the current platform in `src/lib/maps.ts`
 (Google Maps on desktop, Apple Maps on iOS, `geo:` on Android).
+
+To add another city, create `src/cities/<cityId>/index.ts` exporting a pack
+built with `defineCity(...)`, then add its metadata and lazy `load` function to
+`CITY_REGISTRY` in `src/cities/registry.ts`. The registry metadata powers the
+header picker; the pack is loaded on selection in its own chunk. State is keyed
+by city id automatically (`src/lib/storage.ts`), and routes use
+`#/<cityId>/<tab>`. `src/cities/cities.test.ts` validates every registered pack
+(unique place ids, schedule references, coordinates inside map bounds and
+non-empty essentials).
 
 Stored favourites, plan entries and the hotel are sanitised on read
 (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or

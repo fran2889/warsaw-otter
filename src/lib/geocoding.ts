@@ -1,3 +1,5 @@
+import type { CityBounds } from '../cities/types';
+
 export interface GeocodeResult {
     name: string;
     address: string;
@@ -6,9 +8,6 @@ export interface GeocodeResult {
 }
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
-
-/** left,top,right,bottom — roughly greater Warsaw, biased toward the centre. */
-const WARSAW_VIEWBOX = '20.85,52.36,21.32,52.09';
 
 interface NominatimPlace {
     lat: string;
@@ -49,10 +48,10 @@ function toResult(item: NominatimPlace, fallbackName: string): GeocodeResult | n
 }
 
 /**
- * Search for hotels, addresses and landmarks inside Warsaw.
+ * Search for hotels, addresses and landmarks inside a city's bounding box.
  * Nominatim asks that requests are user-triggered (no autocomplete), so call this on submit.
  */
-export async function searchWarsaw(query: string, signal?: AbortSignal): Promise<GeocodeResult[]> {
+export async function searchCity(query: string, bounds: CityBounds, signal?: AbortSignal): Promise<GeocodeResult[]> {
     const trimmed = query.trim();
     if (trimmed.length < 2) return [];
 
@@ -62,7 +61,7 @@ export async function searchWarsaw(query: string, signal?: AbortSignal): Promise
         limit: '5',
         addressdetails: '1',
         namedetails: '1',
-        viewbox: WARSAW_VIEWBOX,
+        viewbox: `${bounds.west},${bounds.north},${bounds.east},${bounds.south}`,
         bounded: '1',
         'accept-language': 'en',
     });

@@ -1,7 +1,17 @@
 import { Building2, CalendarHeart, Landmark, type LucideIcon, Sparkles, Trees, UtensilsCrossed } from 'lucide-react';
 
-import { CATEGORY_LABELS, CATEGORY_ORDER } from '../data/places';
 import type { Category } from '../types';
+
+export const CATEGORY_ORDER: Category[] = ['sights', 'museums', 'events', 'food', 'outdoors', 'offbeat'];
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+    sights: 'Sights',
+    museums: 'Museums',
+    events: 'Events',
+    food: 'Food & drink',
+    outdoors: 'Outdoors',
+    offbeat: 'Offbeat',
+};
 
 export interface CategoryMeta {
     id: Category;

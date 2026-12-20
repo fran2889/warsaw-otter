@@ -1,47 +1,4 @@
-import type { Category, DayMeta, Place } from '../types';
-
-export const CATEGORY_ORDER: Category[] = ['sights', 'museums', 'events', 'food', 'outdoors', 'offbeat'];
-
-export const CATEGORY_LABELS: Record<Category, string> = {
-    sights: 'Sights',
-    museums: 'Museums',
-    events: 'Events',
-    food: 'Food & drink',
-    outdoors: 'Outdoors',
-    offbeat: 'Offbeat',
-};
-
-export const DAY_META: Record<1 | 2, DayMeta> = {
-    1: {
-        id: 1,
-        label: 'Day 1',
-        title: 'Old Town, properly',
-        kicker: 'Walk the walls, meet the mermaid',
-        summary:
-            'Start with a tip-based walking tour, then pierogi at a strictly vegetarian milk bar, see the Royal Castle and POLIN, and finish by the river. Old Town stops are minutes apart; the lunch stop, POLIN and the river add short walks or rides.',
-    },
-    2: {
-        id: 2,
-        label: 'Day 2',
-        title: 'Gardens, skyline & neon',
-        kicker: 'From Saxon Garden to a 1905 3D theatre',
-        summary:
-            'Cross Saxon Garden, ride up the Palace of Culture terrace, grab a pączek on Nowy Świat, then unwind in Łazienki before a stereoscopic theatre and a room full of Cold War neon.',
-    },
-};
-
-/** Curated metadata for the two starter days, with a neutral fallback for longer trips. */
-export function getDayMeta(day: number): DayMeta {
-    if (day === 1 || day === 2) return DAY_META[day];
-    return {
-        id: day,
-        label: `Day ${day}`,
-        title: 'Your day, your way',
-        kicker: 'Build it from the shortlist',
-        summary:
-            'A blank page for longer stays — add stops from the shortlist, pick one of the extra day ideas, or move something over from another day.',
-    };
-}
+import type { Place } from '../../types';
 
 export const PLACES: Place[] = [
     {
@@ -1263,9 +1220,3 @@ export const PLACES: Place[] = [
         tags: ['praga', 'street art', 'alternative', 'district', 'walk', 'offbeat', 'free'],
     },
 ];
-
-export const PLACES_BY_ID: Record<string, Place> = Object.fromEntries(PLACES.map(place => [place.id, place]));
-
-export function getPlace(id: string): Place | undefined {
-    return PLACES_BY_ID[id];
-}

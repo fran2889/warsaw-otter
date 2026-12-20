@@ -1,30 +1,17 @@
-import type { Flight, FlightDirection, WarsawAirportCode } from '../types';
+import type { CityAirport } from '../cities/types';
+import type { Flight, FlightDirection } from '../types';
 import { formatFlightDate, isValidFlightDate } from './dates';
 import { isValidTime } from './schedule';
 
 export { formatFlightDate, isValidFlightDate };
 
-export const AIRPORTS: Record<
-    WarsawAirportCode,
-    { code: WarsawAirportCode; name: string; shortName: string; transfer: string }
-> = {
-    WAW: {
-        code: 'WAW',
-        name: 'Warsaw Chopin Airport',
-        shortName: 'Chopin (WAW)',
-        transfer:
-            'Chopin (WAW) is about 10 km from the centre — bus 175 runs to the centre and Old Town; S2/S3 trains also head into the city.',
-    },
-    WMI: {
-        code: 'WMI',
-        name: 'Warsaw Modlin Airport',
-        shortName: 'Modlin (WMI)',
-        transfer:
-            'Modlin (WMI) is about 35 km north-west — allow around 1h15 by shuttle bus + train, or take a licensed taxi.',
-    },
-};
+export function airportCodes(airports: CityAirport[]): string[] {
+    return airports.map(airport => airport.code);
+}
 
-export const AIRPORT_CODES: WarsawAirportCode[] = ['WAW', 'WMI'];
+export function getAirport(airports: CityAirport[], code: string): CityAirport | undefined {
+    return airports.find(airport => airport.code === code);
+}
 export const FLIGHT_DIRECTIONS: FlightDirection[] = ['incoming', 'outgoing'];
 
 export const DIRECTION_LABELS: Record<FlightDirection, string> = {
@@ -35,7 +22,7 @@ export const DIRECTION_LABELS: Record<FlightDirection, string> = {
 export type FlightDraft = Omit<Flight, 'id'>;
 
 /** Validate flight data coming from localStorage. Returns null if the value is not a list. */
-export function sanitizeFlights(value: unknown): Flight[] | null {
+export function sanitizeFlights(value: unknown, airports: CityAirport[]): Flight[] | null {
     if (!Array.isArray(value)) return null;
     const seen = new Set<string>();
     const cleaned: Flight[] = [];
@@ -46,7 +33,8 @@ export function sanitizeFlights(value: unknown): Flight[] | null {
         if (typeof candidate.id !== 'string' || candidate.id === '' || seen.has(candidate.id)) continue;
         if (candidate.direction !== 'incoming' && candidate.direction !== 'outgoing') continue;
         if (typeof candidate.flightNumber !== 'string' || candidate.flightNumber.trim() === '') continue;
-        if (candidate.airport !== 'WAW' && candidate.airport !== 'WMI') continue;
+        if (typeof candidate.airport !== 'string' || !airports.some(airport => airport.code === candidate.airport))
+            continue;
         if (typeof candidate.city !== 'string' || candidate.city.trim() === '') continue;
         if (typeof candidate.date !== 'string' || !isValidFlightDate(candidate.date)) continue;
         if (typeof candidate.departureTime !== 'string' || !isValidTime(candidate.departureTime)) continue;
@@ -91,9 +79,13 @@ export function sortFlights(flights: Flight[]): Flight[] {
     );
 }
 
-export function formatFlightRoute(flight: Pick<Flight, 'direction' | 'airport' | 'city'>): string {
-    const airport = AIRPORTS[flight.airport];
-    return flight.direction === 'incoming' ? `${flight.city} → ${airport.name}` : `${airport.name} → ${flight.city}`;
+export function formatFlightRoute(
+    flight: Pick<Flight, 'direction' | 'airport' | 'city'>,
+    airports: CityAirport[]
+): string {
+    const airport = getAirport(airports, flight.airport);
+    const airportName = airport?.name ?? flight.airport;
+    return flight.direction === 'incoming' ? `${flight.city} → ${airportName}` : `${airportName} → ${flight.city}`;
 }
 
 export function formatFlightTimes(flight: Pick<Flight, 'departureTime' | 'arrivalTime'>): string {

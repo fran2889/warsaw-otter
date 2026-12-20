@@ -1,4 +1,3 @@
-import { PLACES_BY_ID } from '../data/places';
 import type { Coordinates, DayId, Hotel, Place, ScheduleEntry } from '../types';
 import { getLeg, type LegInfo } from './geo';
 import { entriesForDay } from './schedule';
@@ -49,7 +48,7 @@ function emptyDay(day: DayId): DaySummary {
 export function summarizeDay(
     entries: ScheduleEntry[],
     day: DayId,
-    placesById: Record<string, Place> = PLACES_BY_ID,
+    placesById: Record<string, Place>,
     hotel: Hotel | null = null
 ): DaySummary {
     const summary = emptyDay(day);
@@ -106,11 +105,11 @@ export function summarizeDay(
 
 export function summarizePlan(
     entries: ScheduleEntry[],
-    placesById: Record<string, Place> = PLACES_BY_ID,
+    placesById: Record<string, Place>,
     hotel: Hotel | null = null,
     dayIds: DayId[] = [1, 2]
 ): PlanSummary {
-    const ids = new Set<DayId>([1, 2, ...dayIds, ...entries.map(entry => entry.day)]);
+    const ids = new Set<DayId>([...dayIds, ...entries.map(entry => entry.day)]);
     const perDay: Record<number, DaySummary> = {};
     for (const day of [...ids].sort((a, b) => a - b)) {
         perDay[day] = summarizeDay(entries, day, placesById, hotel);
