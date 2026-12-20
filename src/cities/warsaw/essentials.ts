@@ -1,11 +1,4 @@
-export interface TicketRow {
-    ticket: string;
-    /** Standard fare in PLN — the single canonical amount converted for EUR display. */
-    pricePln: number;
-    /** Reduced fare in PLN. */
-    reducedPln: number;
-    note: string;
-}
+import type { AirportArrival, CityEssentials, CitySource, FreeDayRow, InfoCard, Phrase, TicketRow } from '../types';
 
 export const TICKETS: TicketRow[] = [
     {
@@ -39,12 +32,6 @@ export const TICKETS: TicketRow[] = [
         note: 'Only needed if you leave the city boundary; Zone 1 covers all the sights in this guide.',
     },
 ];
-
-export interface FreeDayRow {
-    when: string;
-    what: string;
-    detail: string;
-}
 
 export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
     {
@@ -89,31 +76,13 @@ export const FREE_DAY_CHEATSHEET: FreeDayRow[] = [
     },
 ];
 
-export interface InfoCard {
-    id: string;
-    icon:
-        | 'footprints'
-        | 'tram'
-        | 'metro'
-        | 'bike'
-        | 'phone'
-        | 'wallet'
-        | 'calendar'
-        | 'wine'
-        | 'shield'
-        | 'droplets'
-        | 'plug';
-    title: string;
-    points: string[];
-}
-
 export const GETTING_AROUND: InfoCard[] = [
     {
         id: 'walk',
         icon: 'footprints',
         title: 'On foot first',
         points: [
-            'The Old Town is compact: every Day 1 stop is within about 15 minutes of the next, and the Royal Route is a straight, signposted walk.',
+            'The Old Town is compact: every Old Town stop is within about 15 minutes of the next, and the Royal Route is a straight, signposted walk.',
             'Cobblestones are charming but hard on thin soles — wear comfortable shoes, especially after rain or snow.',
             'Cross tram tracks carefully and look both ways: trams move quietly and do not stop for jaywalkers.',
         ],
@@ -162,7 +131,7 @@ export const GETTING_AROUND: InfoCard[] = [
     },
 ];
 
-export const ARRIVALS = [
+export const ARRIVALS: AirportArrival[] = [
     {
         id: 'chopin',
         name: 'Chopin Airport (WAW)',
@@ -251,7 +220,7 @@ export const TOURIST_INFO: InfoCard[] = [
     },
 ];
 
-export const PHRASES = [
+export const PHRASES: Phrase[] = [
     { polish: 'Dzień dobry', say: 'jen DOH-brih', english: 'Hello / good day' },
     { polish: 'Dziękuję', say: 'jen-KOO-yeh', english: 'Thank you' },
     { polish: 'Poproszę', say: 'po-PRO-sheh', english: 'Please / I’ll have…' },
@@ -262,7 +231,7 @@ export const PHRASES = [
     { polish: 'Tak / Nie', say: 'tahk / nyeh', english: 'Yes / No' },
 ];
 
-export const SOURCES = [
+export const SOURCES: CitySource[] = [
     {
         label: 'Royal Castle — opening hours & ticket prices',
         url: 'https://www.zamek-krolewski.pl/en/godziny-otwarcia-i-ceny-biletow',
@@ -300,3 +269,13 @@ export const SOURCES = [
         url: 'https://api.nbp.pl/api/exchangerates/rates/A/EUR/today/',
     },
 ];
+
+export const WARSAW_ESSENTIALS: CityEssentials = {
+    tickets: TICKETS,
+    freeDays: FREE_DAY_CHEATSHEET,
+    gettingAround: GETTING_AROUND,
+    arrivals: ARRIVALS,
+    phrases: PHRASES,
+    touristInfo: TOURIST_INFO,
+    sources: SOURCES,
+};

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SCHEDULE } from '../data/defaultPlan';
-import { PLACES_BY_ID } from '../data/places';
+import { warsaw } from '../cities/warsaw';
+
+const DEFAULT_SCHEDULE = warsaw.defaultSchedule;
+const PLACES_BY_ID = warsaw.placesById;
 import type { Hotel } from '../types';
 import { formatKm, getLeg, haversineKm } from './geo';
 import { distanceFromHotel, summarizeDay, summarizePlan } from './itinerary';
@@ -56,12 +58,12 @@ describe('plan summaries', () => {
         expect(summary.minCost).toBe(85);
         expect(summary.maxCost).toBe(274);
 
-        expect(summary.perDay[1].stopCount).toBe(5);
-        expect(summary.perDay[2].stopCount).toBe(7);
-        expect(summary.perDay[1].transitHops).toBe(1);
-        expect(summary.perDay[2].transitHops).toBe(2);
-        expect(summary.perDay[1].walkKm).toBeCloseTo(5.34, 1);
-        expect(summary.perDay[2].walkKm).toBeCloseTo(4.39, 1);
+        expect(summary.perDay[1]!.stopCount).toBe(5);
+        expect(summary.perDay[2]!.stopCount).toBe(7);
+        expect(summary.perDay[1]!.transitHops).toBe(1);
+        expect(summary.perDay[2]!.transitHops).toBe(2);
+        expect(summary.perDay[1]!.walkKm).toBeCloseTo(5.34, 1);
+        expect(summary.perDay[2]!.walkKm).toBeCloseTo(4.39, 1);
         expect(summary.walkKm).toBeCloseTo(9.73, 1);
         expect(summary.walkKm).toBeLessThan(9.8);
         expect(summary.walkMin).toBeGreaterThan(90);
@@ -71,10 +73,10 @@ describe('plan summaries', () => {
         const withoutHotel = summarizePlan(DEFAULT_SCHEDULE, PLACES_BY_ID, null);
         const withHotel = summarizePlan(DEFAULT_SCHEDULE, PLACES_BY_ID, OLD_TOWN_HOTEL);
 
-        expect(withHotel.perDay[1].startLeg?.walkable).toBe(true);
-        expect(withHotel.perDay[1].endLeg?.walkable).toBe(true);
-        expect(withHotel.perDay[2].startLeg?.walkable).toBe(true);
-        expect(withHotel.perDay[2].endLeg?.walkable).toBe(true);
+        expect(withHotel.perDay[1]!.startLeg?.walkable).toBe(true);
+        expect(withHotel.perDay[1]!.endLeg?.walkable).toBe(true);
+        expect(withHotel.perDay[2]!.startLeg?.walkable).toBe(true);
+        expect(withHotel.perDay[2]!.endLeg?.walkable).toBe(true);
         expect(withHotel.walkKm).toBeGreaterThan(withoutHotel.walkKm + 3);
         expect(withHotel.stopCount).toBe(withoutHotel.stopCount);
         expect(withHotel.minCost).toBe(withoutHotel.minCost);
@@ -84,8 +86,8 @@ describe('plan summaries', () => {
         const withFarHotel = summarizePlan(DEFAULT_SCHEDULE, PLACES_BY_ID, LAZIENKI_HOTEL);
         const withoutHotel = summarizePlan(DEFAULT_SCHEDULE, PLACES_BY_ID, null);
 
-        expect(withFarHotel.perDay[1].startLeg?.walkable).toBe(false);
-        expect(withFarHotel.perDay[1].endLeg?.walkable).toBe(false);
+        expect(withFarHotel.perDay[1]!.startLeg?.walkable).toBe(false);
+        expect(withFarHotel.perDay[1]!.endLeg?.walkable).toBe(false);
         expect(withFarHotel.walkKm).toBeCloseTo(withoutHotel.walkKm, 5);
     });
 
@@ -94,7 +96,7 @@ describe('plan summaries', () => {
         expect(empty.stopCount).toBe(0);
         expect(empty.minCost).toBe(0);
         expect(empty.walkKm).toBe(0);
-        expect(empty.perDay[1].startLeg).toBeNull();
+        expect(empty.perDay[1]!.startLeg).toBeNull();
 
         const broken = summarizePlan(
             [{ id: 'ghost', placeId: 'does-not-exist', day: 1, time: '10:00' }],
@@ -103,6 +105,21 @@ describe('plan summaries', () => {
         );
         expect(broken.stopCount).toBe(0);
         expect(summarizeDay([], 2, PLACES_BY_ID, null).walkMin).toBe(0);
+    });
+
+    it('summarises extra days for longer trips', () => {
+        const entries = [
+            ...DEFAULT_SCHEDULE,
+            { id: 'extra-1', placeId: 'wilanow-palace', day: 3, time: '09:00' },
+            { id: 'extra-2', placeId: 'uprising-museum', day: 4, time: '10:00' },
+        ];
+        const summary = summarizePlan(entries, PLACES_BY_ID, OLD_TOWN_HOTEL, [1, 2, 3, 4]);
+
+        expect(summary.stopCount).toBe(14);
+        expect(summary.perDay[3]!.stopCount).toBe(1);
+        expect(summary.perDay[4]!.stopCount).toBe(1);
+        expect(summary.perDay[3]!.minCost).toBe(0);
+        expect(summary.perDay[4]!.minCost).toBe(35);
     });
 
     it('describes distance from a hotel for cards and detail views', () => {

@@ -1,11 +1,11 @@
-import type { ScheduleEntry } from '../types';
+import type { ScheduleEntry } from '../../types';
 
 /**
  * A curated, realistic two-day starting itinerary.
  * Users can edit, move or clear every stop; the app stores their version locally.
- * Day 1 and Day 2 are not tied to calendar weekdays, so several starter stops
- * (Royal Castle, POLIN, Fotoplastikon, Łazienki buildings) can fall on closure
- * days — the Plan page warns users to check the calendar and swap stops.
+ * Days 1–2 are not tied to calendar weekdays: once trip dates are set they map
+ * onto the first two dates, and the Plan page flags closures/free days for each
+ * stop. Extra curated ideas below are for Day 3+ or any other day.
  */
 export const DEFAULT_SCHEDULE: ScheduleEntry[] = [
     // Day 1 — Old Town, properly
@@ -25,13 +25,16 @@ export const DEFAULT_SCHEDULE: ScheduleEntry[] = [
     { id: 'seed-d2-neon', placeId: 'neon-museum', day: 2, time: '17:00' },
 ];
 
-/** True when the user's schedule still matches the curated starting plan (ignoring ids/order). */
-export function isCuratedPlan(entries: ScheduleEntry[]): boolean {
-    if (entries.length !== DEFAULT_SCHEDULE.length) return false;
-    const signature = (list: ScheduleEntry[]) =>
-        list
-            .map(entry => `${entry.placeId}|${entry.day}|${entry.time}`)
-            .sort()
-            .join(';');
-    return signature(entries) === signature(DEFAULT_SCHEDULE);
-}
+/**
+ * Curated shortlist for longer stays. These are deliberately not in the default
+ * two-day route; "Add to plan" lets the user choose any date in their trip.
+ */
+export const OPTIONAL_IDEAS: string[] = [
+    'wilanow-palace',
+    'uprising-museum',
+    'copernicus',
+    'museum-of-warsaw',
+    'buw-garden',
+    'praga-wander',
+    'highline-warsaw',
+];

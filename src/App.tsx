@@ -1,17 +1,19 @@
 import { LoaderCircle } from 'lucide-react';
 import { lazy, type MouseEvent, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
+import { CityProvider, useCity } from './cities/CityContext';
+import { CITY_META, loadCity } from './cities/registry';
+import type { City, CityMeta } from './cities/types';
 import { AppHeader } from './components/AppHeader';
 import { FlightDialog } from './components/FlightDialog';
 import { HotelDialog } from './components/HotelDialog';
 import { PlaceDetailDialog } from './components/PlaceDetailDialog';
 import { ScheduleDialog } from './components/ScheduleDialog';
 import { Toast } from './components/Toast';
-import { DEFAULT_SCHEDULE, isCuratedPlan } from './data/defaultPlan';
-import { getPlace, PLACES_BY_ID } from './data/places';
+import { TripDatesDialog } from './components/TripDatesDialog';
+import { useAppRoute } from './hooks/useAppRoute';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePersistentState } from './hooks/usePersistentState';
-import { useTabRoute } from './hooks/useTabRoute';
 import {
     DEFAULT_EXCHANGE_RATE,
     fetchLatestExchangeRate,
@@ -19,11 +21,12 @@ import {
     sanitizeCurrencyPref,
     sanitizeExchangeRate,
 } from './lib/currency';
+import { formatDayReference, formatTripDateRange, sanitizeTripDates } from './lib/dates';
 import { DIRECTION_LABELS, type FlightDraft, nextFlightId, sanitizeFlights, sortFlights } from './lib/flights';
 import { reverseGeocode } from './lib/geocoding';
 import { registerServiceWorker } from './lib/pwa';
-import { nextEntryId, sanitizeFavourites, sanitizeSchedule, sortSchedule } from './lib/schedule';
-import { sanitizeHotel, STORAGE_KEYS } from './lib/storage';
+import { isCuratedPlan, nextEntryId, sanitizeFavourites, sanitizeSchedule, sortSchedule } from './lib/schedule';
+import { cityStorageKeys, GLOBAL_STORAGE_KEYS, sanitizeHotel } from './lib/storage';
 import { APP_VERSION } from './lib/version';
 import { EssentialsPage } from './pages/EssentialsPage';
 import { ExplorePage } from './pages/ExplorePage';
@@ -38,7 +41,9 @@ import type {
     FlightDirection,
     Hotel,
     ScheduleEntry,
+    TabId,
     ToastMessage,
+    TripDates,
 } from './types';
 
 const INITIAL_FILTERS: ExploreFilters = {
@@ -51,21 +56,36 @@ const INITIAL_FILTERS: ExploreFilters = {
 // Leaflet, marker clustering and map logic load only when the Map tab is opened.
 const MapPage = lazy(async () => import('./pages/MapPage').then(module => ({ default: module.MapPage })));
 
-export default function App() {
-    const { tab, navigate } = useTabRoute();
+interface GuideAppProps {
+    tab: TabId;
+    navigate: (tab: TabId) => void;
+    cityMetas: CityMeta[];
+    onSelectCity: (cityId: string) => void;
+}
+
+function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
+    const city = useCity();
+    const keys = cityStorageKeys(city.id);
     const online = useOnlineStatus();
 
-    const [favourites, setFavourites] = usePersistentState<string[]>(STORAGE_KEYS.favourites, [], sanitizeFavourites);
-    const [schedule, setSchedule] = usePersistentState<ScheduleEntry[]>(
-        STORAGE_KEYS.schedule,
-        DEFAULT_SCHEDULE,
-        sanitizeSchedule
+    const [favourites, setFavourites] = usePersistentState<string[]>(keys.favourites, [], value =>
+        sanitizeFavourites(value, city.placesById)
     );
-    const [hotel, setHotel] = usePersistentState<Hotel | null>(STORAGE_KEYS.hotel, null, sanitizeHotel);
-    const [flights, setFlights] = usePersistentState<Flight[]>(STORAGE_KEYS.flights, [], sanitizeFlights);
-    const [currency, setCurrency] = usePersistentState<Currency>(STORAGE_KEYS.currency, 'PLN', sanitizeCurrencyPref);
+    const [schedule, setSchedule] = usePersistentState<ScheduleEntry[]>(keys.schedule, city.defaultSchedule, value =>
+        sanitizeSchedule(value, city.placesById)
+    );
+    const [hotel, setHotel] = usePersistentState<Hotel | null>(keys.hotel, null, sanitizeHotel);
+    const [flights, setFlights] = usePersistentState<Flight[]>(keys.flights, [], value =>
+        sanitizeFlights(value, city.airports)
+    );
+    const [tripDates, setTripDates] = usePersistentState<TripDates | null>(keys.tripDates, null, sanitizeTripDates);
+    const [currency, setCurrency] = usePersistentState<Currency>(
+        GLOBAL_STORAGE_KEYS.currency,
+        city.currency.code,
+        sanitizeCurrencyPref
+    );
     const [exchangeRate, setExchangeRate] = usePersistentState<ExchangeRate>(
-        STORAGE_KEYS.exchangeRate,
+        GLOBAL_STORAGE_KEYS.exchangeRate,
         DEFAULT_EXCHANGE_RATE,
         sanitizeExchangeRate
     );
@@ -74,6 +94,7 @@ export default function App() {
     const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
     const [scheduleTargetId, setScheduleTargetId] = useState<string | null>(null);
     const [hotelDialogOpen, setHotelDialogOpen] = useState(false);
+    const [tripDatesDialogOpen, setTripDatesDialogOpen] = useState(false);
     const [flightDialog, setFlightDialog] = useState<{
         direction: FlightDirection;
         flightId: string | null;
@@ -130,12 +151,14 @@ export default function App() {
 
     const openHotelDialog = useCallback(() => setHotelDialogOpen(true), []);
     const closeHotelDialog = useCallback(() => setHotelDialogOpen(false), []);
+    const openTripDatesDialog = useCallback(() => setTripDatesDialogOpen(true), []);
+    const closeTripDatesDialog = useCallback(() => setTripDatesDialogOpen(false), []);
     const openDetails = useCallback((placeId: string) => setDetailPlaceId(placeId), []);
     const closeDetails = useCallback(() => setDetailPlaceId(null), []);
 
     const toggleFavourite = useCallback(
         (placeId: string) => {
-            const place = getPlace(placeId);
+            const place = city.placesById[placeId];
             if (!place) return;
 
             if (favourites.includes(placeId)) {
@@ -171,34 +194,35 @@ export default function App() {
 
     const saveSchedule = useCallback(
         (placeId: string, day: DayId, time: string) => {
-            const place = getPlace(placeId);
+            const place = city.placesById[placeId];
             if (!place) return;
 
             const existing = schedule.find(entry => entry.placeId === placeId);
+            const dayReference = formatDayReference(day, tripDates);
             if (existing) {
                 setSchedule(schedule.map(entry => (entry.placeId === placeId ? { ...entry, day, time } : entry)));
-                showToast(`${place.name} moved to Day ${day} at ${time}`, {
+                showToast(`${place.name} moved to ${dayReference} at ${time}`, {
                     label: 'View plan',
                     onClick: () => navigate('plan'),
                 });
             } else {
                 const newEntry: ScheduleEntry = { id: nextEntryId(), placeId, day, time };
                 setSchedule(sortSchedule([...schedule, newEntry]));
-                showToast(`${place.name} added to Day ${day} at ${time}`, {
+                showToast(`${place.name} added to ${dayReference} at ${time}`, {
                     label: 'View plan',
                     onClick: () => navigate('plan'),
                 });
             }
             setScheduleTargetId(null);
         },
-        [navigate, schedule, setSchedule, showToast]
+        [navigate, schedule, setSchedule, showToast, tripDates]
     );
 
     const removeEntry = useCallback(
         (entryId: string) => {
             const entry = schedule.find(item => item.id === entryId);
             if (!entry) return;
-            const place = getPlace(entry.placeId);
+            const place = city.placesById[entry.placeId];
 
             setSchedule(schedule.filter(item => item.id !== entryId));
             setScheduleTargetId(current => (current === entry.placeId ? null : current));
@@ -214,14 +238,33 @@ export default function App() {
     );
 
     const resetPlan = useCallback(() => {
-        if (isCuratedPlan(schedule)) return;
+        if (isCuratedPlan(schedule, city.defaultSchedule)) return;
         const previous = schedule;
-        setSchedule(DEFAULT_SCHEDULE.map(entry => ({ ...entry })));
-        showToast('Plan reset to the curated two days', {
+        setSchedule(city.defaultSchedule.map(entry => ({ ...entry })));
+        showToast('Plan reset to the curated starter plan', {
             label: 'Undo',
             onClick: () => setSchedule(previous),
         });
-    }, [schedule, setSchedule, showToast]);
+    }, [city.defaultSchedule, schedule, setSchedule, showToast]);
+
+    const saveTripDates = useCallback(
+        (dates: TripDates) => {
+            setTripDates(dates);
+            setTripDatesDialogOpen(false);
+            showToast(`Trip dates set: ${formatTripDateRange(dates.startDate, dates.endDate)}`);
+        },
+        [setTripDates, showToast]
+    );
+
+    const clearTripDates = useCallback(() => {
+        const previous = tripDates;
+        setTripDates(null);
+        setTripDatesDialogOpen(false);
+        showToast(
+            'Trip dates cleared',
+            previous ? { label: 'Undo', onClick: () => setTripDates(previous) } : undefined
+        );
+    }, [setTripDates, showToast, tripDates]);
 
     const saveHotel = useCallback(
         (nextHotel: Hotel) => {
@@ -333,8 +376,8 @@ export default function App() {
         [navigate]
     );
 
-    const detailPlace = detailPlaceId ? PLACES_BY_ID[detailPlaceId] : undefined;
-    const scheduleTarget = scheduleTargetId ? PLACES_BY_ID[scheduleTargetId] : undefined;
+    const detailPlace = detailPlaceId ? city.placesById[detailPlaceId] : undefined;
+    const scheduleTarget = scheduleTargetId ? city.placesById[scheduleTargetId] : undefined;
     const scheduleTargetEntry = scheduleTarget
         ? (schedule.find(entry => entry.placeId === scheduleTarget.id) ?? null)
         : null;
@@ -364,6 +407,7 @@ export default function App() {
                 <MapPage
                     favourites={favourites}
                     schedule={schedule}
+                    tripDates={tripDates}
                     hotel={hotel}
                     currency={currency}
                     exchangeRate={exchangeRate}
@@ -386,8 +430,10 @@ export default function App() {
             <TripPage
                 hotel={hotel}
                 flights={flights}
+                tripDates={tripDates}
                 onOpenHotelDialog={openHotelDialog}
                 onPickOnMap={startPickOnMap}
+                onEditTripDates={openTripDatesDialog}
                 onAddFlight={direction => openFlightDialog(direction)}
                 onEditFlight={flight => openFlightDialog(flight.direction, flight.id)}
                 onRemoveFlight={removeFlight}
@@ -399,12 +445,14 @@ export default function App() {
         page = (
             <PlanPage
                 schedule={schedule}
+                tripDates={tripDates}
                 hotel={hotel}
                 currency={currency}
                 exchangeRate={exchangeRate}
                 onOpenSchedule={openSchedule}
                 onRemoveEntry={removeEntry}
                 onResetPlan={resetPlan}
+                onEditTripDates={openTripDatesDialog}
                 onOpenDetails={openDetails}
                 navigate={navigate}
             />
@@ -416,6 +464,7 @@ export default function App() {
             <ExplorePage
                 favourites={favourites}
                 schedule={schedule}
+                tripDates={tripDates}
                 hotel={hotel}
                 currency={currency}
                 exchangeRate={exchangeRate}
@@ -443,6 +492,8 @@ export default function App() {
                 currency={currency}
                 exchangeRate={exchangeRate}
                 onCurrencyChange={setCurrency}
+                cityMetas={cityMetas}
+                onSelectCity={onSelectCity}
             />
 
             <main id="main-content" className="site-main" tabIndex={-1}>
@@ -453,7 +504,7 @@ export default function App() {
                 <div className="site-footer__inner">
                     <div className="site-footer__brand">
                         <strong>Warsaw Otter</strong>
-                        <span>Two slow days in the Old Town — history, food and a little offbeat.</span>
+                        <span>{city.copy.footer}</span>
                     </div>
                     <p className="site-footer__meta">
                         Prices &amp; hours checked December 2026 · App v{APP_VERSION} · Map data © OpenStreetMap
@@ -471,6 +522,7 @@ export default function App() {
                     place={detailPlace}
                     isFavourite={favourites.includes(detailPlace.id)}
                     scheduleEntry={schedule.find(entry => entry.placeId === detailPlace.id) ?? null}
+                    tripDates={tripDates}
                     hotel={hotel}
                     currency={currency}
                     exchangeRate={exchangeRate}
@@ -487,6 +539,7 @@ export default function App() {
                     place={scheduleTarget}
                     existingEntry={scheduleTargetEntry}
                     allEntries={schedule}
+                    tripDates={tripDates}
                     currency={currency}
                     exchangeRate={exchangeRate}
                     onClose={() => setScheduleTargetId(null)}
@@ -506,6 +559,14 @@ export default function App() {
                 onPickOnMap={startPickOnMap}
             />
 
+            <TripDatesDialog
+                open={tripDatesDialogOpen}
+                tripDates={tripDates}
+                onClose={closeTripDatesDialog}
+                onSave={saveTripDates}
+                onClear={clearTripDates}
+            />
+
             {flightDialog ? (
                 <FlightDialog
                     key={`${flightDialog.flightId ?? 'new'}-${flightDialog.direction}`}
@@ -519,5 +580,54 @@ export default function App() {
 
             <Toast toast={toast} onDismiss={dismissToast} />
         </div>
+    );
+}
+
+export default function App() {
+    const { cityId, tab, navigate, selectCity } = useAppRoute();
+    const [city, setCity] = useState<City | null>(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        setCity(null);
+        setFailed(false);
+        loadCity(cityId)
+            .then(loaded => {
+                if (!cancelled) setCity(loaded);
+            })
+            .catch(() => {
+                if (!cancelled) setFailed(true);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [cityId]);
+
+    useEffect(() => {
+        if (city) document.title = `${city.name} guide · Warsaw Otter`;
+    }, [city]);
+
+    if (failed) {
+        return (
+            <div className="page-loading" role="alert">
+                Couldn’t load the city guide. Try reloading the page.
+            </div>
+        );
+    }
+
+    if (!city) {
+        return (
+            <div className="page-loading" role="status">
+                <LoaderCircle size={20} className="spin" aria-hidden="true" />
+                Loading the guide…
+            </div>
+        );
+    }
+
+    return (
+        <CityProvider city={city}>
+            <GuideApp key={city.id} tab={tab} navigate={navigate} cityMetas={CITY_META} onSelectCity={selectCity} />
+        </CityProvider>
     );
 }

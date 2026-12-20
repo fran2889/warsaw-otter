@@ -13,14 +13,16 @@ import type { CSSProperties } from 'react';
 
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
+import { formatDayReference } from '../lib/dates';
 import { formatDuration } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
+import type { Currency, ExchangeRate, Hotel, Place, ScheduleEntry, TripDates } from '../types';
 
 interface PlaceCardProps {
     place: Place;
     isFavourite: boolean;
     scheduleEntry?: ScheduleEntry;
+    tripDates: TripDates | null;
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
@@ -33,6 +35,7 @@ export function PlaceCard({
     place,
     isFavourite,
     scheduleEntry,
+    tripDates,
     hotel,
     currency,
     exchangeRate,
@@ -126,7 +129,7 @@ export function PlaceCard({
                     onClick={() => onSchedule(place.id)}
                     aria-label={
                         scheduleEntry
-                            ? `Edit schedule for ${place.name} — Day ${scheduleEntry.day} at ${scheduleEntry.time}`
+                            ? `Edit schedule for ${place.name} — ${formatDayReference(scheduleEntry.day, tripDates)} at ${scheduleEntry.time}`
                             : `Add ${place.name} to your plan`
                     }
                 >
@@ -135,7 +138,11 @@ export function PlaceCard({
                     ) : (
                         <CalendarPlus size={16} aria-hidden="true" />
                     )}
-                    <span>{scheduleEntry ? `Day ${scheduleEntry.day} · ${scheduleEntry.time}` : 'Add to plan'}</span>
+                    <span>
+                        {scheduleEntry
+                            ? `${formatDayReference(scheduleEntry.day, tripDates)} · ${scheduleEntry.time}`
+                            : 'Add to plan'}
+                    </span>
                     {scheduleEntry ? <Pencil size={12} aria-hidden="true" /> : null}
                 </button>
                 <button type="button" className="text-link" onClick={() => onOpenDetails(place.id)}>

@@ -12,17 +12,19 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 
+import { useCity } from '../cities/CityContext';
 import { MapView } from '../components/MapView';
-import { PLACES } from '../data/places';
 import { CATEGORY_LIST, CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
+import { formatDayReference } from '../lib/dates';
 import { formatDuration, pluralize } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
-import type { Category, Currency, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
+import type { Category, Currency, ExchangeRate, Hotel, Place, ScheduleEntry, TripDates } from '../types';
 
 interface MapPageProps {
     favourites: string[];
     schedule: ScheduleEntry[];
+    tripDates: TripDates | null;
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
@@ -40,6 +42,7 @@ interface MapPageProps {
 export function MapPage({
     favourites,
     schedule,
+    tripDates,
     hotel,
     currency,
     exchangeRate,
@@ -53,6 +56,8 @@ export function MapPage({
     onCancelPick,
     onPickCoordinate,
 }: MapPageProps) {
+    const city = useCity();
+    const places = city.places;
     const [category, setCategory] = useState<'all' | Category>('all');
     const [freeOnly, setFreeOnly] = useState(false);
     const [favouritesOnly, setFavouritesOnly] = useState(false);
@@ -71,13 +76,13 @@ export function MapPage({
 
     const visiblePlaces = useMemo(
         () =>
-            PLACES.filter(place => {
+            places.filter(place => {
                 if (category !== 'all' && place.category !== category) return false;
                 if (freeOnly && place.minCost !== 0) return false;
                 if (favouritesOnly && !favouriteSet.has(place.id)) return false;
                 return true;
             }),
-        [category, freeOnly, favouritesOnly, favouriteSet]
+        [category, freeOnly, favouritesOnly, favouriteSet, places]
     );
 
     useEffect(() => {
@@ -118,7 +123,7 @@ export function MapPage({
                 </p>
                 <h1>The map</h1>
                 <p className="page-head__lede">
-                    All {PLACES.length} places on one canvas, colour-coded by mood. Pin your hotel, tap a marker for
+                    All {places.length} places on one canvas, colour-coded by mood. Pin your hotel, tap a marker for
                     details and add stops to your plan without leaving the map.
                 </p>
             </header>
@@ -150,11 +155,11 @@ export function MapPage({
                             onClick={() => setCategory('all')}
                         >
                             All
-                            <span className="chip__count">{PLACES.length}</span>
+                            <span className="chip__count">{places.length}</span>
                         </button>
                         {CATEGORY_LIST.map(meta => {
                             const Icon = meta.icon;
-                            const count = PLACES.filter(place => place.category === meta.id).length;
+                            const count = places.filter(place => place.category === meta.id).length;
                             const active = category === meta.id;
                             const style = { '--chip-color': meta.color } as CSSProperties;
                             return (
@@ -197,9 +202,9 @@ export function MapPage({
                 </div>
                 <div className="filter-bar__row filter-bar__row--bottom">
                     <p className="filter-count" role="status" aria-live="polite">
-                        Showing <strong>{visiblePlaces.length}</strong> of {PLACES.length} places on the map
+                        Showing <strong>{visiblePlaces.length}</strong> of {places.length} places on the map
                     </p>
-                    {visiblePlaces.length < PLACES.length ? (
+                    {visiblePlaces.length < places.length ? (
                         <button type="button" className="text-link" onClick={clearMapFilters}>
                             Clear map filters
                         </button>
@@ -288,7 +293,8 @@ export function MapPage({
                             {selectedEntry ? (
                                 <p className="map-selected__planned">
                                     <CalendarCheck size={15} aria-hidden="true" />
-                                    Planned for Day {selectedEntry.day} at {selectedEntry.time}
+                                    Planned for {formatDayReference(selectedEntry.day, tripDates)} at{' '}
+                                    {selectedEntry.time}
                                 </p>
                             ) : null}
 
@@ -363,7 +369,9 @@ export function MapPage({
                                                             {place.area} ·{' '}
                                                             {place.eventDate ? `${place.eventDate} · ` : ''}
                                                             {convertMoneyText(place.costLabel, currency, exchangeRate)}
-                                                            {entry ? ` · Day ${entry.day}, ${entry.time}` : ''}
+                                                            {entry
+                                                                ? ` · ${formatDayReference(entry.day, tripDates)}, ${entry.time}`
+                                                                : ''}
                                                         </small>
                                                     </span>
                                                     {favourite ? (

@@ -36,10 +36,10 @@ export default defineConfig(({ mode }) => {
                 includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
                 manifest: {
                     id: base,
-                    name: 'Warsaw Otter — Two Days in Warsaw',
+                    name: 'Warsaw Otter — City Guide to Warsaw',
                     short_name: 'Warsaw Otter',
                     description:
-                        'A handpicked two-day guide to Warsaw’s Old Town: memorable places, unique local experiences, an editable itinerary, and an offline-ready map.',
+                        'A handpicked guide to Warsaw’s Old Town: memorable places, unique local experiences, an editable date-based itinerary, and an offline-ready map.',
                     lang: 'en',
                     dir: 'ltr',
                     start_url: base,
@@ -75,7 +75,7 @@ export default defineConfig(({ mode }) => {
                             sizes: '1280x720',
                             type: 'image/png',
                             form_factor: 'wide',
-                            label: 'Warsaw Otter: a two-day guide to Warsaw’s Old Town',
+                            label: 'Warsaw Otter: a handpicked city guide to Warsaw’s Old Town',
                         },
                         {
                             src: 'screenshots/mobile-narrow.png',

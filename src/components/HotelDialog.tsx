@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
-import { type GeocodeResult, reverseGeocode, searchWarsaw } from '../lib/geocoding';
+import { useCity } from '../cities/CityContext';
+import { type GeocodeResult, reverseGeocode, searchCity } from '../lib/geocoding';
 import type { Hotel } from '../types';
 import { Modal } from './Modal';
 
@@ -24,9 +25,8 @@ interface HotelDialogProps {
     onPickOnMap: () => void;
 }
 
-const QUICK_SEARCHES = ['Hotel Bristol', 'Krakowskie Przedmieście 42', 'Rynek Starego Miasta'];
-
 export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMap }: HotelDialogProps) {
+    const city = useCity();
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<GeocodeResult[]>([]);
     const [searching, setSearching] = useState(false);
@@ -70,7 +70,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         setSearchError(null);
 
         try {
-            const found = await searchWarsaw(trimmed, controller.signal);
+            const found = await searchCity(trimmed, city.map.bounds, controller.signal);
             if (controller.signal.aborted) return;
             setResults(found);
         } catch {
@@ -155,8 +155,8 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
             </div>
 
             <p className="modal__lede">
-                Search for a hotel or address in Warsaw, use your current location, or drop a pin on the map. We’ll use
-                it to estimate walking distances — nothing leaves this device.
+                Search for a hotel or address in {city.name}, use your current location, or drop a pin on the map. We’ll
+                use it to estimate walking distances — nothing leaves this device.
             </p>
 
             {hotel ? (
@@ -176,7 +176,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                 className="hotel-search"
                 onSubmit={handleSubmit}
                 role="search"
-                aria-label="Search for your hotel in Warsaw"
+                aria-label={`Search for your hotel in ${city.name}`}
             >
                 <label htmlFor="hotel-search-input" className="field-label">
                     Hotel name or address
@@ -190,7 +190,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                             type="search"
                             value={query}
                             onChange={event => setQuery(event.target.value)}
-                            placeholder="e.g. Hotel Bristol or Krakowskie Przedmieście 42"
+                            placeholder={city.copy.hotelSearchPlaceholder}
                             autoComplete="off"
                             enterKeyHint="search"
                         />
@@ -208,7 +208,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
 
             <div className="quick-searches" aria-label="Example searches">
                 <span className="quick-searches__label">Try:</span>
-                {QUICK_SEARCHES.map(term => (
+                {city.copy.hotelQuickSearches.map(term => (
                     <button
                         key={term}
                         type="button"
@@ -225,7 +225,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                 {searching ? (
                     <p className="hotel-status" role="status">
                         <LoaderCircle size={16} className="spin" aria-hidden="true" />
-                        Searching Warsaw…
+                        Searching {city.name}…
                     </p>
                 ) : null}
 
@@ -238,7 +238,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
 
                 {searched && !searching && !searchError && results.length === 0 ? (
                     <p className="hotel-empty" role="status">
-                        No matches inside Warsaw. Try a street address, or pick the spot on the map instead.
+                        No matches inside {city.name}. Try a street address, or pick the spot on the map instead.
                     </p>
                 ) : null}
 
@@ -300,7 +300,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
 
             <div className="hotel-preview">
                 <BedDouble size={18} aria-hidden="true" />
-                <span>Tip: pick a base near the Old Town or Krakowskie Przedmieście for the shortest walks.</span>
+                <span>Tip: {city.copy.hotelTip}.</span>
             </div>
         </Modal>
     );

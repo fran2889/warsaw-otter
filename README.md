@@ -1,10 +1,10 @@
 # Warsaw Otter
 
-A two-day, offline-ready PWA guide to Warsaw’s Old Town — handpicked places,
-unique local experiences, an editable itinerary, and the practical bits that
-make a short trip easy.
+An offline-ready PWA guide to Warsaw’s Old Town — handpicked places, unique
+local experiences, a curated two-day starter itinerary that grows with your trip
+dates, and the practical bits that make a stay easy.
 
-> **40 handpicked places · 2 flexible days · 6 sides of the city**
+> **40 handpicked places · date-driven itinerary · 6 sides of the city**
 
 ## What it does
 
@@ -24,12 +24,18 @@ make a short trip easy.
   date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the
   Favourites filter, and keep them across visits.
-- **Two-day plan** — start from a curated 12-stop itinerary: Day 1 covers the
-  Old Town, a vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula;
-  Day 2 covers Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle,
-  Łazienki, Fotoplastikon and the Neon Museum. Add any place to Day 1 or Day 2,
-  pick a start time, and get a warning when stops overlap. Every stop can be
-  moved, removed (with Undo) or reset back to the curated plan.
+- **Trip dates & plan** — set a first and last day in Trip (or from the Plan
+  page) and every date in between becomes a schedulable day. The curated 12-stop
+  starter itinerary maps onto the first two dates: Day 1 covers the Old Town, a
+  vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula; Day 2 covers
+  Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki,
+  Fotoplastikon and the Neon Museum. Add any place to any trip date, pick a
+  start time, and get warnings for overlaps, weekday closures, free-entry days
+  and fixed-date events. Shortening the trip never deletes stops — anything
+  outside the range stays in an “Outside your trip dates” tray. Extra curated
+  ideas for Day 3+ include Wilanów, the Rising Museum, Copernicus, Museum of
+  Warsaw, the BUW rooftop, Praga and Highline. Every stop can be moved, removed
+  (with Undo) or reset back to the curated starter plan.
 - **Spend & walking estimates** — the plan totals food and entry costs (with
   free-day picks flagged), counts no-ticket stops, estimates walking distance
   and flags longer hops for transit.
@@ -39,13 +45,13 @@ make a short trip easy.
   rate refreshes at most once per day from a keyless public API (see
   [Currency conversion](#currency-conversion)) and keeps working offline from
   the last stored rate.
-- **Trip tab — hotel & flights** — hotel and flight management live together in
-  their own tab. Pin a hotel by searching for a Warsaw address, using your
-  current location or dropping a pin on the map; see the closest places to your
-  base; and add incoming and outgoing flights with flight number, Warsaw airport
-  (Chopin WAW / Modlin WMI), the other city or airport, date, local
-  departure/arrival times and optional notes. Edit, delete (with Undo) and
-  everything persists locally.
+- **Trip tab — dates, hotel & flights** — trip dates, hotel and flight
+  management live together in their own tab. Pin a hotel by searching for a
+  Warsaw address, using your current location or dropping a pin on the map; see
+  the closest places to your base; and add incoming and outgoing flights with
+  flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or
+  airport, date, local departure/arrival times and optional notes. Edit, delete
+  (with Undo) and everything persists locally.
 - **Airport autocomplete** — the From/To field suggests from **622 European
   airports** (including Cyprus and Turkey) with IATA code, airport name, city
   and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just
@@ -260,9 +266,10 @@ manual bump workflow.
 - **Runtime caches**: `osm-map-tiles` and `exchange-rates` are deliberately
   unversioned because both are external data with `ExpirationPlugin` limits (30
   days / 7 days). Bump their cache names only if the response shape changes.
-- **Local data**: `localStorage` keys live under `warsaw-otter:v1:*` and are
-  validated/sanitised on read. A breaking schema change needs a new namespace
-  and migration before release.
+- **Local data**: city-scoped `localStorage` keys use
+  `warsaw-otter:v1:<cityId>:*` (favourites, plan, hotel, flights, trip dates);
+  shared currency preferences stay under `warsaw-otter:v1:*`. Keys are
+  validated/sanitised on read. A breaking schema change needs a new namespace.
 - **Old clients**: open tabs keep their precached chunks until the user clicks
   **Reload** in the update toast, so a release never breaks a session that is
   already running. A rollback deploys an older tag, which the browser then
@@ -283,11 +290,13 @@ manual bump workflow.
 - Offline, the guide, favourites, plan, hotel and previously viewed map area
   remain available. Searching for a new hotel address and loading never-viewed
   map tiles need a connection; the UI explains this instead of failing silently.
-- User data lives in `localStorage` under `warsaw-otter:v1:*`. Nothing is sent
-  to a server. Clearing site data resets the guide.
+- User data lives in `localStorage` under city-scoped
+  `warsaw-otter:v1:<cityId>:*` keys (plus shared currency keys under
+  `warsaw-otter:v1:*`). Nothing is sent to a server. Clearing site data resets
+  the guide.
 - The manifest uses `display: standalone`, `start_url`/`scope` set to the deploy
-  base, and hash-based tab routing (`#explore`, `#map`, `#trip`, `#plan`,
-  `#essentials`), so deep links and offline reloads work on any static host
+  base, and hash-based routing (`#/<cityId>/<tab>`, e.g. `#/warsaw/explore`,
+  `#/warsaw/plan`), so deep links and offline reloads work on any static host
   without rewrite rules.
 - Deploy the contents of `dist/` to any HTTPS static host. Set `VITE_BASE_PATH`
   when building for a sub-path (see
@@ -444,12 +453,18 @@ warsaw-otter/
 │  ├─ generate-airports.mjs     # OurAirports CSV → src/data/airports.ts
 │  └─ capture-screenshots.mjs   # Playwright screenshots for the manifest
 ├─ src/
+│  ├─ cities/
+│  │  ├─ types.ts               # City contract: places, plan, essentials, copy, map, airports
+│  │  ├─ defineCity.ts          # derived lookups + pack validation
+│  │  ├─ registry.ts            # city metadata + lazy loaders for the picker
+│  │  ├─ CityContext.tsx        # CityProvider / useCity
+│  │  └─ warsaw/                # Warsaw pack: places, defaultPlan, essentials, dayMeta,
+│  │                            # copy, airports, HeroIllustration
 │  ├─ data/
-│  │  ├─ places.ts              # 40 places & events: copy, prices, hours, schedule, coords, tags
-│  │  ├─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
-│  │  ├─ defaultPlan.ts         # curated two-day starter plan
-│  │  └─ essentials.ts          # tickets, free days, practical info, phrases, sources
+│  │  └─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  ├─ lib/
+│  │  ├─ dates.ts               # UTC-safe date range, weekday, trip-length & day helpers
+│  │  ├─ dateStatus.ts          # weekday/free-day/closed-range/event date advice
 │  │  ├─ schedule.ts            # time parsing, conflicts, suggested slots, sanitising
 │  │  ├─ flights.ts             # flight types/helpers, validation & localStorage sanitising
 │  │  ├─ airportSearch.ts       # lazy chunk: ranked airport autocomplete over the local index
@@ -461,10 +476,11 @@ warsaw-otter/
 │  │  ├─ currency.ts            # PLN↔EUR display conversion, stored rate, daily NBP/ECB refresh
 │  │  ├─ maps.ts                # platform-aware navigation links (Google Maps / Apple Maps / geo:)
 │  │  ├─ categories.ts          # category metadata and colours
+│  │  ├─ routing.ts             # #/<cityId>/<tab> parsing and formatting
 │  │  └─ pwa.ts                 # service-worker registration
-│  ├─ hooks/                    # usePersistentState, useOnlineStatus, useTabRoute
-│  ├─ components/               # Header, HeroIllustration, PlaceCard, HotelCard,
-│  │                            # ScheduleDialog, HotelDialog, PlaceDetailDialog,
+│  ├─ hooks/                    # usePersistentState, useOnlineStatus, useAppRoute
+│  ├─ components/               # Header, PlaceCard, HotelCard,
+│  │                            # ScheduleDialog, HotelDialog, TripDatesDialog, PlaceDetailDialog,
 │  │                            # FlightDialog, FlightGroup, MapView (Leaflet + clusters),
 │  │                            # DayPlanColumn, Modal, Toast
 │  ├─ pages/                    # Explore, Map, Trip, Plan, Essentials
@@ -503,15 +519,29 @@ warsaw-otter/
 
 ## Data model & editing places
 
-All guide content lives in `src/data/places.ts`. To add or change a place,
-update the `Place` fields (see `src/types.ts`): `id`, `name`, `category`,
-`area`, `costKind`, `costLabel`, price fields, `minCost`/`maxCost`,
-`durationMin`, copy, `address`, `hours`, `freeDay`,
-`eventDate`/`eventSchedule`/`eventNote`/`suggestedTime` for events, `lat`/`lng`,
-`tags` and optional `website`. The Explore counts, filters, map pins, plan
-summaries and tests read from that list. Detail views build their navigation
-link for the current platform in `src/lib/maps.ts` (Google Maps on desktop,
-Apple Maps on iOS, `geo:` on Android).
+Each city is a self-contained pack under `src/cities/<cityId>/` implementing the
+`City` contract (`src/cities/types.ts`). The Warsaw pack lives in
+`src/cities/warsaw/`; its content is in `places.ts`, `defaultPlan.ts`,
+`essentials.ts`, `dayMeta.ts`, `copy.ts` and `airports.ts`, assembled in
+`index.ts`. To add or change a place, update the `Place` fields (see
+`src/types.ts`): `id`, `name`, `category`, `area`, `costKind`, `costLabel`,
+price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`,
+`freeDay`,
+`eventDate`/`eventIsoDate`/`eventSchedule`/`eventNote`/`suggestedTime` for
+events, optional `closedWeekdays`/`closedNote`/`freeWeekdays`/`closedRanges` for
+date-aware warnings, `lat`/`lng`, `tags` and optional `website`. The Explore
+counts, filters, map pins, plan summaries and tests read from that list. Detail
+views build their navigation link for the current platform in `src/lib/maps.ts`
+(Google Maps on desktop, Apple Maps on iOS, `geo:` on Android).
+
+To add another city, create `src/cities/<cityId>/index.ts` exporting a pack
+built with `defineCity(...)`, then add its metadata and lazy `load` function to
+`CITY_REGISTRY` in `src/cities/registry.ts`. The registry metadata powers the
+header picker; the pack is loaded on selection in its own chunk. State is keyed
+by city id automatically (`src/lib/storage.ts`), and routes use
+`#/<cityId>/<tab>`. `src/cities/cities.test.ts` validates every registered pack
+(unique place ids, schedule references, coordinates inside map bounds and
+non-empty essentials).
 
 Stored favourites, plan entries and the hotel are sanitised on read
 (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or
@@ -586,9 +616,11 @@ weekend.
 ## Known limits
 
 - Data is local to one browser/device (no account or sync).
-- One schedule entry per place, and days are labelled Day 1/Day 2 rather than
-  calendar dates; free-day guidance is shown as advice, not enforced against
-  weekdays.
+- One schedule entry per place. Trip dates are optional: without them the plan
+  falls back to two numbered starter days; with them, stops are scheduled by
+  calendar date and get weekday closure/free-day and fixed-event warnings. The
+  structured date rules cover weekday closures, key seasonal ranges and listed
+  events; always reconfirm holiday exceptions and seasonal hours in the prose.
 - Map tiles and live geocoding need a connection the first time; offline caching
   covers previously viewed map tiles.
 - The default preview screenshots in `public/screenshots/` are generated locally

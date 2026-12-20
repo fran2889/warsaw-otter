@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { reverseGeocode, searchWarsaw } from './geocoding';
+import { warsaw } from '../cities/warsaw';
+import { reverseGeocode, searchCity } from './geocoding';
+
+const BOUNDS = warsaw.map.bounds;
 
 function jsonResponse(payload: unknown, status = 200): Response {
     return new Response(JSON.stringify(payload), {
@@ -13,12 +16,12 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('searchWarsaw', () => {
+describe('searchCity', () => {
     it('returns nothing for very short queries without calling the network', async () => {
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
-        expect(await searchWarsaw(' ')).toEqual([]);
-        expect(await searchWarsaw('a')).toEqual([]);
+        expect(await searchCity(' ', BOUNDS)).toEqual([]);
+        expect(await searchCity('a', BOUNDS)).toEqual([]);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -36,7 +39,7 @@ describe('searchWarsaw', () => {
         );
         vi.stubGlobal('fetch', fetchMock);
 
-        const results = await searchWarsaw('Hotel Bristol');
+        const results = await searchCity('Hotel Bristol', BOUNDS);
         expect(results).toEqual([
             {
                 name: 'Hotel Bristol',
@@ -50,6 +53,7 @@ describe('searchWarsaw', () => {
         const requestedUrl = String((fetchMock.mock.calls[0] as unknown[])[0]);
         expect(requestedUrl).toContain('nominatim.openstreetmap.org/search');
         expect(requestedUrl).toContain('bounded=1');
+        expect(requestedUrl).toContain('viewbox=20.85%2C52.36%2C21.32%2C52.09');
         expect(requestedUrl).toContain('viewbox=');
         expect(requestedUrl).toContain('q=Hotel+Bristol');
     });
@@ -59,7 +63,7 @@ describe('searchWarsaw', () => {
             'fetch',
             vi.fn(async () => jsonResponse({}, 503))
         );
-        await expect(searchWarsaw('Hotel Bristol')).rejects.toThrow(/Address lookup failed/);
+        await expect(searchCity('Hotel Bristol', BOUNDS)).rejects.toThrow(/Address lookup failed/);
     });
 });
 

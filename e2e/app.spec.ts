@@ -2,10 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route, test } from '@playwright/test';
 
 const STORAGE = {
-    favourites: 'warsaw-otter:v1:favourites',
-    schedule: 'warsaw-otter:v1:schedule',
-    hotel: 'warsaw-otter:v1:hotel',
-    flights: 'warsaw-otter:v1:flights',
+    favourites: 'warsaw-otter:v1:warsaw:favourites',
+    schedule: 'warsaw-otter:v1:warsaw:schedule',
+    hotel: 'warsaw-otter:v1:warsaw:hotel',
+    flights: 'warsaw-otter:v1:warsaw:flights',
+    tripDates: 'warsaw-otter:v1:warsaw:trip-dates',
 };
 
 async function readStorage<T>(page: Page, key: string): Promise<T> {
@@ -73,7 +74,7 @@ async function mockNominatim(page: Page) {
 
 test('explore: filters, Polish-friendly search and persistent favourites', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
     await expect(page.locator('.place-card')).toHaveCount(40);
 
     // Free-entry filter: 21 of the 40 places have a 0 zł minimum.
@@ -131,8 +132,8 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
 });
 
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
-    await page.goto('/#plan');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+    await page.goto('/#/warsaw/plan');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
     await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
 
@@ -167,7 +168,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await expect(page.locator('.toast')).toContainText('Barbican & City Walls added to Day 2 at 18:00');
     await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('13');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 8');
     await expect(page.locator('.day-plan--2 .timeline__title-btn').last()).toHaveText('Barbican & City Walls');
@@ -235,10 +236,88 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
 });
 
+test('dates: set a trip range, schedule by date, get closure hints and use extra-day ideas', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    await expect(page.locator('.trip-date-card__title')).toHaveText('No trip dates set yet');
+    await expect(page.locator('.day-plan')).toHaveCount(2);
+
+    // Set an inclusive Monday-to-Thursday stay.
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates' }).click();
+    const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await expect(datesDialog).toBeVisible();
+    await datesDialog.getByLabel('First day').fill('2027-01-04');
+    await datesDialog.getByLabel('Last day').fill('2027-01-07');
+    await expect(datesDialog).toContainText('4 days · 3 nights');
+    await datesDialog.getByRole('button', { name: 'Save dates' }).click();
+    await expect(datesDialog).toBeHidden();
+
+    await expect(page.locator('.toast')).toContainText('Trip dates set: Mon 4 – Thu 7 Jan 2027');
+    expect(await readStorage(page, STORAGE.tripDates)).toEqual({ startDate: '2027-01-04', endDate: '2027-01-07' });
+
+    // Four dated day columns appear, with weekday-aware closure warnings.
+    await expect(page.locator('.day-plan')).toHaveCount(4);
+    await expect(page.locator('.day-plan--1 .eyebrow')).toContainText('Day 1 · Mon 4 Jan');
+    await expect(page.locator('.day-plan--4 .eyebrow')).toContainText('Day 4 · Thu 7 Jan');
+    await expect(page.locator('.day-plan--1 .timeline__card').filter({ hasText: 'Royal Castle' })).toContainText(
+        'Closed on Mondays.'
+    );
+    await expect(page.locator('.day-plan--2 .timeline__card').filter({ hasText: 'Fotoplastikon' })).toContainText(
+        'Closed on Tuesdays.'
+    );
+    await expect(page.locator('.day-plan--3 .day-empty')).toContainText('Wed 6 Jan is wide open');
+
+    // Add an extra-day idea to the empty third day; the dialog explains the winter closure.
+    await page.getByRole('button', { name: 'Add Wilanów Palace & Gardens to your plan' }).click();
+    const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+    await expect(scheduleDialog.getByRole('radio', { name: /Wed 6 Jan/ })).toBeChecked();
+    await expect(scheduleDialog.locator('.date-advice')).toContainText('Palace closed 21 Dec 2026–31 Jan 2027');
+    await scheduleDialog.getByLabel('Start time').fill('10:00');
+    await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
+    await expect(page.locator('.toast')).toContainText('Wilanów Palace & Gardens added to Wed 6 Jan at 10:00');
+    await expect(page.locator('.day-plan--3 .timeline__title-btn')).toHaveText('Wilanów Palace & Gardens');
+
+    // Shortening the trip never deletes stops: they move to an outside-dates tray.
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Edit dates' }).click();
+    const editDates = page.getByRole('dialog', { name: 'Trip dates' });
+    await editDates.getByLabel('Last day').fill('2027-01-05');
+    await editDates.getByRole('button', { name: 'Save dates' }).click();
+    await expect(page.locator('.day-plan')).toHaveCount(2);
+    await expect(page.locator('.outside-stops')).toContainText('Outside your trip dates');
+    await expect(page.locator('.outside-stops')).toContainText('Wilanów Palace & Gardens');
+
+    // Move the outside stop back onto day 2.
+    await page
+        .locator('.outside-stop')
+        .getByRole('button', { name: /Move Wilanów Palace & Gardens/ })
+        .click();
+    const moveDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    await expect(moveDialog.locator('.conflict-box')).toContainText('outside your current trip dates');
+    await moveDialog.locator('label.segmented__option').filter({ hasText: 'Tue 5 Jan' }).click();
+    await moveDialog.getByLabel('Start time').fill('19:00');
+    await moveDialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(moveDialog).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('Wilanów Palace & Gardens moved to Tue 5 Jan at 19:00');
+    await expect(page.locator('.outside-stops')).toHaveCount(0);
+    await expect(
+        page.locator('.day-plan--2 .timeline__title-btn').filter({ hasText: 'Wilanów Palace & Gardens' })
+    ).toBeVisible();
+
+    // Dates and the schedule survive a reload; resetting the plan keeps the dates.
+    await page.reload();
+    await expect(page.locator('.day-plan')).toHaveCount(2);
+    await expect(page.locator('.day-plan--1 .eyebrow')).toContainText('Day 1 · Mon 4 Jan');
+    expect(await readStorage(page, STORAGE.tripDates)).toEqual({ startDate: '2027-01-04', endDate: '2027-01-05' });
+    await page.getByRole('button', { name: 'Reset to curated plan' }).click();
+    await expect(page.locator('.trip-date-card__title')).toContainText('Mon 4 – Tue 5 Jan 2027');
+    await expect(
+        page.locator('.day-plan--2 .timeline__title-btn').filter({ hasText: 'Wilanów Palace & Gardens' })
+    ).toHaveCount(0);
+});
+
 test('trip: hotel search, door-to-door estimates, map pick and persistence', async ({ page }) => {
     const nominatim = await mockNominatim(page);
 
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stay & flights');
     await page.locator('.trip-panel').first().getByRole('button', { name: 'Add hotel' }).click();
     const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
@@ -331,7 +410,7 @@ test('trip: hotel search, door-to-door estimates, map pick and persistence', asy
 });
 
 test('trip: add, validate, edit, persist and remove incoming and outgoing flights', async ({ page }) => {
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await expect(page.locator('.flight-empty')).toHaveCount(2);
     await expect(page.locator('.trip-summary__item').first()).toContainText('0 flights');
 
@@ -469,7 +548,7 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
 });
 
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
-    await page.goto('/#map');
+    await page.goto('/#/warsaw/map');
     await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
     await expect(page.locator('.map-list-item')).toHaveCount(40);
     await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
@@ -520,7 +599,7 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
 });
 
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
-    await page.goto('/#essentials');
+    await page.goto('/#/warsaw/essentials');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Warsaw, decoded');
 
     const tickets = page.locator('.ticket-table');
@@ -692,7 +771,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
 
     // The plan shows the event’s fixed date, full time range and price tier.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
     const eventTimelineCard = page.locator('.day-plan--1 .timeline__card').filter({ hasText: 'Gurudev’s Masterclass' });
     await expect(eventTimelineCard).toContainText('11:00–21:00');
     await expect(eventTimelineCard).toContainText('Fixed date: Wed 6 Jan 2027');
@@ -730,19 +809,19 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     await page.waitForTimeout(700);
     await audit('Explore');
 
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await page.waitForTimeout(500);
     await audit('Trip');
 
-    await page.goto('/#plan');
+    await page.goto('/#/warsaw/plan');
     await page.waitForTimeout(500);
     await audit('Plan');
 
-    await page.goto('/#essentials');
+    await page.goto('/#/warsaw/essentials');
     await page.waitForTimeout(500);
     await audit('Essentials');
 
-    await page.goto('/#map');
+    await page.goto('/#/warsaw/map');
     await page.waitForSelector('.leaflet-container');
     await page.waitForTimeout(1600);
     await page.locator('.map-layout').scrollIntoViewIfNeeded();
@@ -750,7 +829,7 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     await audit('Map');
 
     // Hotel dialog (opened from the Trip tab).
-    await page.goto('/#trip');
+    await page.goto('/#/warsaw/trip');
     await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Add hotel' }).click();
     await page.waitForTimeout(350);
     await audit('Hotel dialog');
@@ -769,7 +848,7 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
         .click();
 
     // Schedule dialog.
-    await page.goto('/#explore');
+    await page.goto('/#/warsaw/explore');
     await card(page, 'Barbican & City Walls')
         .getByRole('button', { name: 'Add Barbican & City Walls to your plan' })
         .click();
@@ -830,7 +909,7 @@ test.describe('PWA', () => {
         await context.setOffline(true);
         await page.reload({ waitUntil: 'domcontentloaded' });
 
-        await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, two days');
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
         await expect(page.locator('.status-chip--offline')).toContainText('Offline');
         await expect(page.locator('.place-card')).toHaveCount(40);
         await expect(page.getByRole('button', { name: 'Remove Royal Castle from favourites' })).toHaveAttribute(
@@ -840,10 +919,10 @@ test.describe('PWA', () => {
 
         // Client-side navigation to the plan works offline, including a deep-link reload.
         await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
         await expect(page.locator('.timeline__item')).toHaveCount(12);
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two days, your way');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
         await expect(page.locator('.plan-overview .stat-card').first()).toContainText('12');
 
         const cacheNames = await page.evaluate(() => caches.keys());
@@ -860,10 +939,10 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
         const context = await browser.newContext({ viewport: { width, height: 900 } });
         const page = await context.newPage();
 
-        for (const hash of ['', '#trip', '#plan', '#essentials', '#map']) {
+        for (const hash of ['', '#/warsaw/trip', '#/warsaw/plan', '#/warsaw/essentials', '#/warsaw/map']) {
             await page.goto(`/${hash}`, { waitUntil: 'domcontentloaded' });
             await expect(page.locator('main')).toBeVisible();
-            if (hash === '#map') {
+            if (hash === '#/warsaw/map') {
                 await page.waitForSelector('.leaflet-container');
                 await page.waitForTimeout(500);
             }
@@ -873,7 +952,7 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
             }));
             expect(
                 overflow.scrollWidth,
-                `${hash || '#explore'} overflows by ${overflow.scrollWidth - overflow.innerWidth}px at ${width}px`
+                `${hash || '#/warsaw/explore'} overflows by ${overflow.scrollWidth - overflow.innerWidth}px at ${width}px`
             ).toBeLessThanOrEqual(overflow.innerWidth + 1);
         }
 
