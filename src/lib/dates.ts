@@ -149,7 +149,11 @@ export function sanitizeTripDates(value: unknown): TripDates | null {
  * Day numbers shown for a trip: the inclusive date range when dates are set,
  * otherwise the curated two-day fallback (extended if saved stops use more days).
  */
-export function getDayIds(tripDates: TripDates | null, entries: Array<{ day: number }> = []): number[] {
+export function getDayIds(
+    tripDates: TripDates | null,
+    entries: Array<{ day: number }> = [],
+    fallbackDays = 2
+): number[] {
     if (tripDates && isValidTripDates(tripDates)) {
         return Array.from(
             { length: daysBetweenInclusive(tripDates.startDate, tripDates.endDate) },
@@ -157,7 +161,7 @@ export function getDayIds(tripDates: TripDates | null, entries: Array<{ day: num
         );
     }
     const highestEntryDay = entries.reduce((max, entry) => Math.max(max, entry.day), 0);
-    const count = Math.max(2, highestEntryDay);
+    const count = Math.max(fallbackDays, highestEntryDay);
     return Array.from({ length: count }, (_, index) => index + 1);
 }
 

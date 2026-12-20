@@ -1,17 +1,11 @@
 import { PlaneLanding, PlaneTakeoff, Trash2, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
 
+import { useCity } from '../cities/CityContext';
 import type { AirportOption } from '../lib/airportSearch';
-import {
-    AIRPORT_CODES,
-    AIRPORTS,
-    DIRECTION_LABELS,
-    FLIGHT_DIRECTIONS,
-    type FlightDraft,
-    isValidFlightDate,
-} from '../lib/flights';
+import { DIRECTION_LABELS, FLIGHT_DIRECTIONS, type FlightDraft, isValidFlightDate } from '../lib/flights';
 import { isValidTime } from '../lib/schedule';
-import type { Flight, FlightDirection, WarsawAirportCode } from '../types';
+import type { Flight, FlightDirection } from '../types';
 import { Modal } from './Modal';
 
 type FieldKey = 'flightNumber' | 'city' | 'date' | 'departureTime' | 'arrivalTime';
@@ -35,9 +29,10 @@ interface FlightDialogProps {
 }
 
 export function FlightDialog({ initialDirection, flight, onClose, onSave, onDelete }: FlightDialogProps) {
+    const activeCity = useCity();
     const [direction, setDirection] = useState<FlightDirection>(flight?.direction ?? initialDirection);
     const [flightNumber, setFlightNumber] = useState(flight?.flightNumber ?? '');
-    const [airport, setAirport] = useState<WarsawAirportCode>(flight?.airport ?? 'WAW');
+    const [airport, setAirport] = useState<string>(flight?.airport ?? activeCity.airports[0]?.code ?? '');
     const [city, setCity] = useState(flight?.city ?? '');
     const [date, setDate] = useState(flight?.date ?? '');
     const [departureTime, setDepartureTime] = useState(flight?.departureTime ?? '');
@@ -228,7 +223,11 @@ export function FlightDialog({ initialDirection, flight, onClose, onSave, onDele
                                 />
                                 <span className="segmented__box">
                                     <strong>{DIRECTION_LABELS[option]}</strong>
-                                    <small>{option === 'incoming' ? 'Arriving in Warsaw' : 'Leaving Warsaw'}</small>
+                                    <small>
+                                        {option === 'incoming'
+                                            ? `Arriving in ${activeCity.name}`
+                                            : `Leaving ${activeCity.name}`}
+                                    </small>
                                 </span>
                             </label>
                         ))}
@@ -264,17 +263,17 @@ export function FlightDialog({ initialDirection, flight, onClose, onSave, onDele
 
                     <div className="field-group">
                         <label className="field-label" htmlFor="flight-airport">
-                            Warsaw airport
+                            {activeCity.name} airport
                         </label>
                         <select
                             id="flight-airport"
                             className="text-input"
                             value={airport}
-                            onChange={event => setAirport(event.target.value as WarsawAirportCode)}
+                            onChange={event => setAirport(event.target.value)}
                         >
-                            {AIRPORT_CODES.map(code => (
-                                <option key={code} value={code}>
-                                    {AIRPORTS[code].shortName}
+                            {activeCity.airports.map(item => (
+                                <option key={item.code} value={item.code}>
+                                    {item.shortName}
                                 </option>
                             ))}
                         </select>

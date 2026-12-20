@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
-import { getDayMeta } from '../data/places';
+import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText, formatCostRange } from '../lib/currency';
 import { formatDayDate } from '../lib/dates';
@@ -56,7 +56,8 @@ export function DayPlanColumn({
     onOpenDetails,
     onExplore,
 }: DayPlanColumnProps) {
-    const meta = getDayMeta(day);
+    const city = useCity();
+    const meta = city.getDayMeta(day);
     const dayEntries = entries.filter(entry => placesById[entry.placeId]);
     const legByTarget = new Map(summary.betweenLegs.map(item => [item.toPlaceId, item.leg]));
 

@@ -17,16 +17,8 @@ import {
     Wine,
 } from 'lucide-react';
 
-import {
-    ARRIVALS,
-    FREE_DAY_CHEATSHEET,
-    GETTING_AROUND,
-    type InfoCard,
-    PHRASES,
-    SOURCES,
-    TICKETS,
-    TOURIST_INFO,
-} from '../data/essentials';
+import { useCity } from '../cities/CityContext';
+import type { InfoCard } from '../cities/types';
 import { convertMoneyText, formatExchangeRateDescription, formatMoney } from '../lib/currency';
 import type { Currency, ExchangeRate } from '../types';
 
@@ -68,6 +60,9 @@ function jumpTo(headingId: string) {
 }
 
 export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) {
+    const city = useCity();
+    const copy = city.copy.essentials;
+    const { tickets, freeDays, gettingAround, arrivals, phrases, touristInfo, sources } = city.essentials;
     const money = (text: string) => convertMoneyText(text, currency, exchangeRate);
     return (
         <div className="page essentials-page">
@@ -76,11 +71,8 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                     <Ticket size={14} aria-hidden="true" />
                     Practicalities
                 </p>
-                <h1>Warsaw, decoded</h1>
-                <p className="page-head__lede">
-                    How to get from the airport, which ticket to buy, when the museums are free and how to order a
-                    pączek without pointing. The useful stuff, in one place — and it works offline.
-                </p>
+                <h1>{copy.title}</h1>
+                <p className="page-head__lede">{copy.lede}</p>
             </header>
 
             <nav className="toc" aria-label="On this page">
@@ -102,13 +94,10 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                     <h2 id="getting-around-heading" tabIndex={-1}>
                         Feet first, transit second
                     </h2>
-                    <p className="section-head__lede">
-                        The Old Town is made for wandering. For everything else, Warsaw’s trams, buses and two metro
-                        lines are fast, frequent and easy to use.
-                    </p>
+                    <p className="section-head__lede">{copy.gettingAroundLede}</p>
                 </div>
                 <div className="info-grid">
-                    {GETTING_AROUND.map(card => {
+                    {gettingAround.map(card => {
                         const Icon = INFO_ICONS[card.icon];
                         return (
                             <article key={card.id} className="info-card">
@@ -136,15 +125,14 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                         What a ticket costs
                     </h2>
                     <p className="section-head__lede">
-                        All the sights in this guide sit in Zone 1. Prices below are standard and reduced fares, checked
-                        against Warsaw’s official tourist information in December 2026.
+                        {copy.ticketsLede}
                         {currency === 'EUR' ? ` Shown in euros at ${formatExchangeRateDescription(exchangeRate)}.` : ''}
                     </p>
                 </div>
 
                 <div className="table-wrap">
                     <table className="ticket-table">
-                        <caption className="sr-only">Public transport ticket prices in Warsaw</caption>
+                        <caption className="sr-only">{copy.ticketsCaption}</caption>
                         <thead>
                             <tr>
                                 <th scope="col">Ticket</th>
@@ -154,7 +142,7 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                             </tr>
                         </thead>
                         <tbody>
-                            {TICKETS.map(row => (
+                            {tickets.map(row => (
                                 <tr key={row.ticket}>
                                     <th scope="row">{row.ticket}</th>
                                     <td className="ticket-table__price">
@@ -177,10 +165,7 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                 <div className="callout callout--teal">
                     <Ticket size={20} aria-hidden="true" />
                     <div>
-                        <strong>For your stay:</strong>{' '}
-                        {money(
-                            'base yourself in Zone 1 and walk the Old Town. If you’ll ride three or more times in one day, the 24-hour ticket (15 zł) pays for itself. A 72-hour ticket (36 zł) is good value if you’re staying three days. Validate paper tickets as soon as you board, and remember the 266 zł fine for travelling without one.'
-                        )}
+                        <strong>For your stay:</strong> {money(copy.ticketsCallout)}
                     </div>
                 </div>
             </section>
@@ -189,11 +174,11 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                 <div className="section-head section-head--compact">
                     <p className="eyebrow">03 · Arrivals</p>
                     <h2 id="arrivals-heading" tabIndex={-1}>
-                        From the airport to the Old Town
+                        {copy.arrivalsHeading}
                     </h2>
                 </div>
                 <div className="arrival-grid">
-                    {ARRIVALS.map(airport => (
+                    {arrivals.map(airport => (
                         <article key={airport.id} className="arrival-card">
                             <div className="arrival-card__head">
                                 <h3>{airport.name}</h3>
@@ -215,14 +200,11 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                     <h2 id="free-days-heading" tabIndex={-1}>
                         When entry is free
                     </h2>
-                    <p className="section-head__lede">
-                        These are the windows worth knowing if you want to catch the big sights at their best value —
-                        and the closure traps below matter whatever day you visit.
-                    </p>
+                    <p className="section-head__lede">{copy.freeDaysLede}</p>
                 </div>
 
                 <ul className="cheat-list">
-                    {FREE_DAY_CHEATSHEET.map(row => (
+                    {freeDays.map(row => (
                         <li key={row.when} className="cheat-list__item">
                             <span className="cheat-list__when">{row.when}</span>
                             <div className="cheat-list__body">
@@ -236,12 +218,7 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                 <div className="callout callout--warn">
                     <TriangleAlert size={20} aria-hidden="true" />
                     <div>
-                        <strong>Closure traps to dodge:</strong> the Royal Castle, the National Museum and Łazienki’s
-                        museum buildings are closed on Mondays. Fotoplastikon, POLIN, Wilanów Palace and the Warsaw
-                        Rising Museum are closed on Tuesdays. On 6 January (Epiphany) the Royal Castle and Łazienki’s
-                        museum buildings are also closed, though Łazienki’s gardens stay open. Wilanów Palace is closed
-                        21 Dec 2026–31 Jan 2027 (the park stays open). Free days are busy — arrive at opening or late in
-                        the day, and check official sites before you go.
+                        <strong>Closure traps to dodge:</strong> {copy.closureTraps}
                     </div>
                 </div>
             </section>
@@ -254,7 +231,7 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                     </h2>
                 </div>
                 <div className="info-grid">
-                    {TOURIST_INFO.map(card => {
+                    {touristInfo.map(card => {
                         const Icon = INFO_ICONS[card.icon];
                         return (
                             <article key={card.id} className="info-card">
@@ -281,13 +258,10 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                     <h2 id="phrases-heading" tabIndex={-1}>
                         Eight words that open doors
                     </h2>
-                    <p className="section-head__lede">
-                        English is widely spoken by younger Varsovians, but a little Polish is always welcome.
-                        Pronunciations are approximate.
-                    </p>
+                    <p className="section-head__lede">{copy.phrasesLede}</p>
                 </div>
                 <ul className="phrase-grid">
-                    {PHRASES.map(phrase => (
+                    {phrases.map(phrase => (
                         <li key={phrase.polish} className="phrase-card">
                             <span className="phrase-card__pl">{phrase.polish}</span>
                             <span className="phrase-card__say">“{phrase.say}”</span>
@@ -306,14 +280,10 @@ export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) 
                 </div>
                 <div className="sources-note">
                     <CheckCircle2 size={19} aria-hidden="true" />
-                    <p>
-                        Prices, opening hours and seasonal notes were checked on <strong>17–18 December 2026</strong>{' '}
-                        against the official pages below. Free days, concert seasons and museum hours do change —
-                        reconfirm before you build your day around them.
-                    </p>
+                    <p>{copy.sourcesNote.replace('{date}', copy.sourcesCheckedOn)}</p>
                 </div>
                 <ul className="sources-list">
-                    {SOURCES.map(source => (
+                    {sources.map(source => (
                         <li key={source.url}>
                             <a className="source-link" href={source.url} target="_blank" rel="noreferrer noopener">
                                 <span>{source.label}</span>

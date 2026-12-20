@@ -1,13 +1,29 @@
 import type { Hotel } from '../types';
 
-export const STORAGE_KEYS = {
-    favourites: 'warsaw-otter:v1:favourites',
-    schedule: 'warsaw-otter:v1:schedule',
-    hotel: 'warsaw-otter:v1:hotel',
-    flights: 'warsaw-otter:v1:flights',
+export interface CityStorageKeys {
+    favourites: string;
+    schedule: string;
+    hotel: string;
+    flights: string;
+    tripDates: string;
+}
+
+/** Per-city storage namespace so favourites, plans and trip details never collide across cities. */
+export function cityStorageKeys(cityId: string): CityStorageKeys {
+    const prefix = `warsaw-otter:v1:${cityId}`;
+    return {
+        favourites: `${prefix}:favourites`,
+        schedule: `${prefix}:schedule`,
+        hotel: `${prefix}:hotel`,
+        flights: `${prefix}:flights`,
+        tripDates: `${prefix}:trip-dates`,
+    };
+}
+
+/** App-wide preferences shared across cities. */
+export const GLOBAL_STORAGE_KEYS = {
     currency: 'warsaw-otter:v1:currency',
     exchangeRate: 'warsaw-otter:v1:exchange-rate',
-    tripDates: 'warsaw-otter:v1:trip-dates',
 } as const;
 
 function getStorage(): Storage | null {

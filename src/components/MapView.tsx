@@ -5,12 +5,9 @@ import { MarkerClusterGroup } from 'leaflet.markercluster';
 import { Crosshair, LoaderCircle, LocateFixed, Maximize2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
 import type { Category, Hotel, Place } from '../types';
-
-// Zoom 13 fits every place (Łazienki to Praga) with room to spare above the attribution line.
-const OLD_TOWN_CENTER: L.LatLngTuple = [52.235, 21.014];
-const OLD_TOWN_ZOOM = 13;
 
 interface MapViewProps {
     places: Place[];
@@ -79,6 +76,8 @@ export function MapView({
     onSelect,
     onPickCoordinate,
 }: MapViewProps) {
+    const city = useCity();
+    const mapConfig = city.map;
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
     const placesLayerRef = useRef<MarkerClusterGroup | null>(null);
@@ -103,10 +102,10 @@ export function MapView({
         if (!container) return undefined;
 
         const map = L.map(container, {
-            center: OLD_TOWN_CENTER,
-            zoom: OLD_TOWN_ZOOM,
+            center: mapConfig.center,
+            zoom: mapConfig.zoom,
             zoomSnap: 0.5,
-            minZoom: 11,
+            minZoom: mapConfig.minZoom,
             maxZoom: 18,
             zoomControl: true,
             scrollWheelZoom: false,
@@ -282,7 +281,7 @@ export function MapView({
         if (points.length > 1) {
             map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
         } else {
-            map.flyTo(OLD_TOWN_CENTER, OLD_TOWN_ZOOM, { duration: 0.55 });
+            map.flyTo(mapConfig.center, mapConfig.zoom, { duration: 0.55 });
         }
     };
 
@@ -294,7 +293,7 @@ export function MapView({
         <div
             className={`map-shell${pickMode ? ' map-shell--picking' : ''}`}
             role="region"
-            aria-label="Interactive map of Warsaw places and your hotel"
+            aria-label={`Interactive map of ${city.name} places and your hotel`}
         >
             <div ref={containerRef} className="map-canvas" />
 

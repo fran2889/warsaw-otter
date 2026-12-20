@@ -1,4 +1,4 @@
-import type { ScheduleEntry } from '../types';
+import type { ScheduleEntry } from '../../types';
 
 /**
  * A curated, realistic two-day starting itinerary.
@@ -38,14 +38,3 @@ export const OPTIONAL_IDEAS: string[] = [
     'praga-wander',
     'highline-warsaw',
 ];
-
-/** True when the user's schedule still matches the curated starting plan (ignoring ids/order). */
-export function isCuratedPlan(entries: ScheduleEntry[]): boolean {
-    if (entries.length !== DEFAULT_SCHEDULE.length) return false;
-    const signature = (list: ScheduleEntry[]) =>
-        list
-            .map(entry => `${entry.placeId}|${entry.day}|${entry.time}`)
-            .sort()
-            .join(';');
-    return signature(entries) === signature(DEFAULT_SCHEDULE);
-}

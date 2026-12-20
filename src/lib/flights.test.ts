@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { warsaw } from '../cities/warsaw';
 import type { Flight } from '../types';
 import {
-    AIRPORTS,
     formatFlightDate,
     formatFlightRoute,
     formatFlightTimes,
+    getAirport,
     isValidFlightDate,
     sanitizeFlights,
     sortFlights,
@@ -50,10 +51,10 @@ describe('flight dates & formatting', () => {
     });
 
     it('describes routes from the traveller’s point of view', () => {
-        expect(formatFlightRoute(incoming)).toBe('London Heathrow (LHR) → Warsaw Chopin Airport');
-        expect(formatFlightRoute(outgoing)).toBe('Warsaw Modlin Airport → Gdańsk (GDN)');
-        expect(AIRPORTS.WAW.name).toBe('Warsaw Chopin Airport');
-        expect(AIRPORTS.WMI.name).toBe('Warsaw Modlin Airport');
+        expect(formatFlightRoute(incoming, warsaw.airports)).toBe('London Heathrow (LHR) → Warsaw Chopin Airport');
+        expect(formatFlightRoute(outgoing, warsaw.airports)).toBe('Warsaw Modlin Airport → Gdańsk (GDN)');
+        expect(getAirport(warsaw.airports, 'WAW')?.name).toBe('Warsaw Chopin Airport');
+        expect(getAirport(warsaw.airports, 'WMI')?.name).toBe('Warsaw Modlin Airport');
     });
 
     it('formats departure and optional arrival times', () => {
@@ -70,24 +71,27 @@ describe('flight storage helpers', () => {
     });
 
     it('keeps valid flights, trims fields and drops junk or duplicates', () => {
-        const cleaned = sanitizeFlights([
-            { ...incoming, flightNumber: '  LO 280  ', notes: '  Terminal 1  ' },
-            { ...incoming, id: 'in-2' }, // duplicate place? ids differ, so kept below unless invalid
-            { ...outgoing, id: 'in-1' }, // duplicate id
-            { ...outgoing, id: 'bad-date', date: '2027-02-30' },
-            { ...outgoing, id: 'bad-direction', direction: 'sideways' },
-            { ...outgoing, id: 'bad-airport', airport: 'LHR' },
-            { ...outgoing, id: 'bad-time', departureTime: '25:00' },
-            { ...outgoing, id: 'no-city', city: '   ' },
-            null,
-            'nope',
-            { ...outgoing, id: 'out-2', arrivalTime: 'not-a-time' },
-        ]);
+        const cleaned = sanitizeFlights(
+            [
+                { ...incoming, flightNumber: '  LO 280  ', notes: '  Terminal 1  ' },
+                { ...incoming, id: 'in-2' }, // duplicate place? ids differ, so kept below unless invalid
+                { ...outgoing, id: 'in-1' }, // duplicate id
+                { ...outgoing, id: 'bad-date', date: '2027-02-30' },
+                { ...outgoing, id: 'bad-direction', direction: 'sideways' },
+                { ...outgoing, id: 'bad-airport', airport: 'LHR' },
+                { ...outgoing, id: 'bad-time', departureTime: '25:00' },
+                { ...outgoing, id: 'no-city', city: '   ' },
+                null,
+                'nope',
+                { ...outgoing, id: 'out-2', arrivalTime: 'not-a-time' },
+            ],
+            warsaw.airports
+        );
 
         expect(cleaned).not.toBeNull();
         expect(cleaned?.map(flight => flight.id)).toEqual(['in-1', 'in-2', 'out-2']);
         expect(cleaned?.[0]).toMatchObject({ flightNumber: 'LO 280', notes: 'Terminal 1' });
         expect(cleaned?.[2]).not.toHaveProperty('arrivalTime');
-        expect(sanitizeFlights({})).toBeNull();
+        expect(sanitizeFlights({}, warsaw.airports)).toBeNull();
     });
 });
