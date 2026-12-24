@@ -151,7 +151,7 @@ export function ExplorePage({
                     <HeroArt label={city.heroArtAlt} />
                     <div className="hero__stamp" aria-hidden="true">
                         <div>
-                            <strong>City</strong>
+                            <strong>{city.name}</strong>
                             <span>field guide</span>
                         </div>
                     </div>
