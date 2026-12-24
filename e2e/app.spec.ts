@@ -314,6 +314,44 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     ).toHaveCount(0);
 });
 
+test('plan: extra ideas can add a new day without trip dates and long trips show every day', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    await expect(page.locator('.day-plan')).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Add Wilanów Palace & Gardens to your plan' }).click();
+    const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+    await expect(scheduleDialog).toBeVisible();
+    await scheduleDialog.getByRole('button', { name: 'Add another day (Day 3)' }).click();
+    await expect(scheduleDialog.getByRole('radio', { name: /Day 3/ })).toBeChecked();
+    await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
+    await expect(page.locator('.day-plan')).toHaveCount(3);
+    await expect(page.locator('.day-plan--3 .timeline__title-btn')).toHaveText('Wilanów Palace & Gardens');
+
+    // A seven-day trip keeps all day options visible in the picker without clipping the last one.
+    await page.goto('/#/warsaw/plan');
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates' }).click();
+    const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await datesDialog.getByLabel('First day').fill('2027-01-04');
+    await datesDialog.getByLabel('Last day').fill('2027-01-10');
+    await datesDialog.getByRole('button', { name: 'Save dates' }).click();
+
+    await page.goto('/#/warsaw/explore');
+    await page.getByLabel('Search places').fill('Gurudev');
+    await page
+        .locator('.place-card')
+        .first()
+        .getByRole('button', { name: /Add .* to your plan/ })
+        .click();
+    const longTripDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+    await expect(longTripDialog.getByRole('radio')).toHaveCount(7);
+    const pickerOverflow = await longTripDialog.locator('.segmented--days').evaluate(element => ({
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+    }));
+    expect(pickerOverflow.scrollHeight).toBeLessThanOrEqual(pickerOverflow.clientHeight + 2);
+    await longTripDialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
 test('trip: hotel search, door-to-door estimates, map pick and persistence', async ({ page }) => {
     const nominatim = await mockNominatim(page);
 
@@ -763,6 +801,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(scheduleDialog.getByRole('radio', { name: /Day 1/ })).toBeChecked();
     await expect(scheduleDialog.getByLabel('Start time')).toHaveValue('11:00');
     await expect(scheduleDialog).toContainText('Fixed date: Wed 6 Jan 2027');
+    await expect(scheduleDialog.locator('.event-date-note')).toContainText('fixed calendar date');
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Walkative Free Walking Tour: 09:00–11:30');
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
     await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();

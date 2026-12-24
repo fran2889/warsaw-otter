@@ -1,10 +1,10 @@
-import { AlertTriangle, CalendarCheck, CalendarDays, Clock, MapPin, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CalendarDays, Clock, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { type CSSProperties, type FormEvent, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
-import { dayForDate, formatDayDate, getDayDate, getDayIds } from '../lib/dates';
+import { dayForDate, formatDayDate, getDayDate, getDayIds, MAX_TRIP_DAYS } from '../lib/dates';
 import { getPlaceDateStatus } from '../lib/dateStatus';
 import { formatDuration } from '../lib/format';
 import { findConflicts, formatTimeRange, getSuggestedTime, isValidTime } from '../lib/schedule';
@@ -60,6 +60,7 @@ export function ScheduleDialog({
     const { placesById } = city;
     const defaultDay = existingEntry?.day ?? pickInitialDay(allEntries, tripDates, place, city.defaultDayCount);
     const [day, setDay] = useState<DayId>(defaultDay);
+    const [extraDays, setExtraDays] = useState<DayId[]>([]);
     const [time, setTime] = useState<string>(
         existingEntry?.time ??
             place.suggestedTime ??
@@ -84,10 +85,13 @@ export function ScheduleDialog({
 
     const counts = countEntriesByDay(allEntries);
     const baseDays = getDayIds(tripDates, allEntries, city.defaultDayCount);
+    const combinedDays = Array.from(new Set([...baseDays, ...extraDays])).sort((a, b) => a - b);
     const dayOptions =
-        existingEntry && !baseDays.includes(existingEntry.day)
-            ? [...baseDays, existingEntry.day].sort((a, b) => a - b)
-            : baseDays;
+        existingEntry && !combinedDays.includes(existingEntry.day)
+            ? [...combinedDays, existingEntry.day].sort((a, b) => a - b)
+            : combinedDays;
+    const nextDayToAdd = Math.max(...dayOptions, city.defaultDayCount) + 1;
+    const canAddAnotherDay = !tripDates && nextDayToAdd <= MAX_TRIP_DAYS;
     const selectedDate = getDayDate(tripDates, day);
     const selectedAdvice = getPlaceDateStatus(place, selectedDate);
     const selectedOutOfRange = Boolean(tripDates && selectedDate === null);
@@ -109,6 +113,12 @@ export function ScheduleDialog({
     const handleDayChange = (nextDay: DayId) => {
         setDay(nextDay);
         setTime(place.suggestedTime ?? getSuggestedTime(allEntries, nextDay, placesById, existingEntry?.id));
+    };
+
+    const addAnotherDay = () => {
+        if (!canAddAnotherDay) return;
+        setExtraDays(days => [...days, nextDayToAdd]);
+        handleDayChange(nextDayToAdd);
     };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -188,7 +198,29 @@ export function ScheduleDialog({
                             );
                         })}
                     </div>
+                    {dayOptions.length > 4 ? (
+                        <p className="form-hint segmented-days-hint">Scroll to see all {dayOptions.length} days.</p>
+                    ) : null}
+                    {canAddAnotherDay ? (
+                        <button type="button" className="btn btn--ghost btn--sm add-day-btn" onClick={addAnotherDay}>
+                            <Plus size={15} aria-hidden="true" />
+                            Add another day (Day {nextDayToAdd})
+                        </button>
+                    ) : null}
                 </fieldset>
+
+                {place.eventDate && !tripDates ? (
+                    <div className="conflict-box event-date-note" role="status">
+                        <AlertTriangle size={18} aria-hidden="true" />
+                        <div>
+                            <strong>This event has a fixed calendar date.</strong>
+                            <span>
+                                {place.eventDate} can’t be matched to a trip day until you set your dates. The day below
+                                is only a placeholder — set trip dates to anchor it correctly.
+                            </span>
+                        </div>
+                    </div>
+                ) : null}
 
                 <div className="field-group">
                     <label htmlFor="schedule-time" className="field-label">
