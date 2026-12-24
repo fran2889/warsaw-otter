@@ -188,7 +188,6 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     );
 
     const openSchedule = useCallback((placeId: string) => {
-        setDetailPlaceId(null);
         setScheduleTargetId(placeId);
     }, []);
 

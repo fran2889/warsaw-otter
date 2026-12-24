@@ -547,6 +547,44 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
     expect(await readStorage<unknown[]>(page, STORAGE.flights)).toHaveLength(1);
 });
 
+test('dialogs: Back closes instead of navigating, focus returns and mobile details keep actions visible', async ({
+    page,
+}) => {
+    await page.goto('/#/warsaw/explore');
+    const detailsButton = page.locator('.place-card').first().getByRole('button', { name: 'Details', exact: true });
+    await detailsButton.click();
+    const detailDialog = page.getByRole('dialog');
+    await expect(detailDialog).toBeVisible();
+
+    const exploreHash = await page.evaluate(() => window.location.hash);
+    await page.goBack();
+    await expect(detailDialog).toBeHidden();
+    expect(await page.evaluate(() => window.location.hash)).toBe(exploreHash);
+    await expect(detailsButton).toBeFocused();
+
+    await page.goto('/#/warsaw/plan');
+    const editButton = page.locator('button[aria-label^="Edit day and time"]').first();
+    await editButton.click();
+    const scheduleDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    await expect(scheduleDialog).toBeVisible();
+    const planHash = await page.evaluate(() => window.location.hash);
+    await page.goBack();
+    await expect(scheduleDialog).toBeHidden();
+    expect(await page.evaluate(() => window.location.hash)).toBe(planHash);
+    await expect(editButton).toBeFocused();
+
+    // On a phone viewport the primary detail action stays within the visible dialog area.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/warsaw/explore');
+    await page.locator('.place-card').first().getByRole('button', { name: 'Details', exact: true }).click();
+    const primaryRect = await page.locator('dialog[open] .detail-actions .btn--primary').evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, viewportHeight: window.innerHeight };
+    });
+    expect(primaryRect.top).toBeGreaterThanOrEqual(0);
+    expect(primaryRect.bottom).toBeLessThanOrEqual(primaryRect.viewportHeight);
+});
+
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
     await page.goto('/#/warsaw/map');
     await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
@@ -570,14 +608,17 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     );
     await expect(detailDialog.getByRole('link', { name: 'Open in OpenStreetMap' })).toHaveCount(0);
     await detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 13:30/ }).click();
-    await expect(detailDialog).toBeHidden();
 
     const scheduleDialog = page.getByRole('dialog', { name: 'Move this stop' });
     await expect(scheduleDialog).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(true);
-    // Escape closes the native dialog and releases the scroll lock.
+    // Escape closes the schedule dialog and returns to the place details underneath.
     await page.keyboard.press('Escape');
     await expect(scheduleDialog).toBeHidden();
+    await expect(detailDialog).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(true);
+    await detailDialog.getByRole('button', { name: 'Close place details' }).click();
+    await expect(detailDialog).toBeHidden();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
 
     // Filtering to an empty combination shows a recoverable empty state.
