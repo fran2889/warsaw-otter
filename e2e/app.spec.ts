@@ -75,6 +75,8 @@ async function mockNominatim(page: Page) {
 test('explore: filters, Polish-friendly search and persistent favourites', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    await expect(page.locator('.hero__stamp strong')).toHaveText('Warsaw');
+    await expect(page.getByRole('combobox', { name: 'Choose city guide' })).toHaveCount(0);
     await expect(page.locator('.place-card')).toHaveCount(40);
 
     // Free-entry filter: 21 of the 40 places have a 0 zł minimum.
