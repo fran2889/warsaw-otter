@@ -5,13 +5,14 @@ import {
     Coins,
     Footprints,
     Heart,
+    Info,
     Luggage,
     MapPin,
     Search,
     SearchX,
     X,
 } from 'lucide-react';
-import { type CSSProperties, type MouseEvent, useMemo } from 'react';
+import { type CSSProperties, type FormEvent, type MouseEvent, useEffect, useMemo } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { PlaceCard } from '../components/PlaceCard';
@@ -30,10 +31,21 @@ interface ExplorePageProps {
     exchangeRate: ExchangeRate;
     filters: ExploreFilters;
     onFiltersChange: (next: ExploreFilters) => void;
+    focusSearchRequest: number;
     onToggleFavourite: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
     navigate: (tab: TabId) => void;
+}
+
+function showShortlist(focusSearch = false) {
+    const target = document.querySelector('.explore-page .filter-bar');
+    if (!target) return;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+    if (focusSearch) {
+        document.getElementById('place-search')?.focus({ preventScroll: true });
+    }
 }
 
 export function ExplorePage({
@@ -45,6 +57,7 @@ export function ExplorePage({
     exchangeRate,
     filters,
     onFiltersChange,
+    focusSearchRequest,
     onToggleFavourite,
     onSchedule,
     onOpenDetails,
@@ -105,6 +118,17 @@ export function ExplorePage({
         onFiltersChange({ category: 'all', freeOnly: false, favouritesOnly: false, query: '' });
     };
 
+    const handleHeroSearch = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        showShortlist(true);
+    };
+
+    useEffect(() => {
+        if (focusSearchRequest === 0) return undefined;
+        const timer = window.setTimeout(() => showShortlist(true), 0);
+        return () => window.clearTimeout(timer);
+    }, [focusSearchRequest]);
+
     const goToPlan = (event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();
         navigate('plan');
@@ -122,6 +146,38 @@ export function ExplorePage({
                         {city.name}, <em>up close.</em>
                     </h1>
                     <p className="hero__lede">{city.copy.heroLede}</p>
+                    <form
+                        className="hero-search"
+                        role="search"
+                        aria-label="Search the guide"
+                        onSubmit={handleHeroSearch}
+                    >
+                        <div className="search-field">
+                            <Search size={18} aria-hidden="true" />
+                            <input
+                                id="hero-search-input"
+                                type="search"
+                                value={filters.query}
+                                onChange={event => patchFilters({ query: event.target.value })}
+                                placeholder="Search places, food, free days…"
+                                aria-label="Search the guide"
+                                autoComplete="off"
+                            />
+                            {filters.query ? (
+                                <button
+                                    type="button"
+                                    className="search-field__clear"
+                                    onClick={() => patchFilters({ query: '' })}
+                                    aria-label="Clear guide search"
+                                >
+                                    <X size={15} aria-hidden="true" />
+                                </button>
+                            ) : null}
+                        </div>
+                        <button type="submit" className="btn btn--primary">
+                            Search
+                        </button>
+                    </form>
                     <div className="hero__actions">
                         <a className="btn btn--primary btn--lg" href={`#/${city.id}/plan`} onClick={goToPlan}>
                             <CalendarRange size={18} aria-hidden="true" />
@@ -268,7 +324,7 @@ export function ExplorePage({
                                 onClick={() => patchFilters({ freeOnly: !filters.freeOnly })}
                             >
                                 <Coins size={15} aria-hidden="true" />
-                                Free entry
+                                Free or free-day
                             </button>
                             <button
                                 type="button"
@@ -324,6 +380,14 @@ export function ExplorePage({
                         </p>
                     </div>
                 </div>
+
+                <p className="filter-note">
+                    <Info size={14} aria-hidden="true" />
+                    <span>
+                        “Free or free-day” includes places that are free only on certain weekdays or pay-what-you-wish —
+                        check the badge before you go.
+                    </span>
+                </p>
 
                 {filteredPlaces.length > 0 ? (
                     <div className="places-grid">
