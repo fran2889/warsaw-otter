@@ -146,6 +146,8 @@ export interface ToastMessage {
     };
     /** Keep the toast visible until the user acts or dismisses it. */
     persistent?: boolean;
+    /** Optional override for auto-dismiss timing in milliseconds. */
+    durationMs?: number;
 }
 
 export interface DayMeta {
