@@ -7,6 +7,7 @@ import type { City, CityMeta } from './cities/types';
 import { AppHeader } from './components/AppHeader';
 import { FlightDialog } from './components/FlightDialog';
 import { HotelDialog } from './components/HotelDialog';
+import { InstallPrompt } from './components/InstallPrompt';
 import { PlaceDetailDialog } from './components/PlaceDetailDialog';
 import { ScheduleDialog } from './components/ScheduleDialog';
 import { Toast } from './components/Toast';
@@ -107,10 +108,13 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const toastCounter = useRef(0);
     const pickSessionRef = useRef(0);
 
-    const showToast = useCallback((text: string, action?: ToastMessage['action'], persistent = false) => {
-        toastCounter.current += 1;
-        setToast({ id: toastCounter.current, text, action, persistent });
-    }, []);
+    const showToast = useCallback(
+        (text: string, action?: ToastMessage['action'], persistent = false, durationMs?: number) => {
+            toastCounter.current += 1;
+            setToast({ id: toastCounter.current, text, action, persistent, durationMs });
+        },
+        []
+    );
 
     const dismissToast = useCallback(() => setToast(null), []);
 
@@ -119,7 +123,12 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     useEffect(() => {
         registerServiceWorker({
             onOfflineReady() {
-                showToast('Offline ready — this guide and your plan now work without a signal.');
+                showToast(
+                    'Offline ready — this guide and your plan now work without a signal.',
+                    undefined,
+                    false,
+                    2500
+                );
             },
             onUpdateAvailable(reload) {
                 showToast('A new version is available.', { label: 'Reload', onClick: reload }, true);
@@ -513,6 +522,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                             Sources &amp; verification
                         </button>
                     </p>
+                    <InstallPrompt />
                 </div>
             </footer>
 

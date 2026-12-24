@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+    INSTALL_DISMISSED_KEY,
+    installModeFor,
+    isIosDevice,
+    isStandaloneMode,
+    markInstallDismissed,
+    readInstallDismissed,
+} from './install';
+
+const BASE_ENVIRONMENT = {
+    userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile',
+    maxTouchPoints: 5,
+    standalone: false,
+    dismissed: false,
+    hasPrompt: false,
+};
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+describe('install helpers', () => {
+    it('detects iPhone, iPad and iPadOS desktop-mode touch devices', () => {
+        expect(isIosDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')).toBe(true);
+        expect(isIosDevice('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)')).toBe(true);
+        expect(isIosDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe(true);
+        expect(isIosDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBe(false);
+        expect(isIosDevice(BASE_ENVIRONMENT.userAgent)).toBe(false);
+    });
+
+    it('chooses prompt, iOS hint, or no affordance from the environment', () => {
+        expect(installModeFor({ ...BASE_ENVIRONMENT, hasPrompt: true })).toBe('prompt');
+        expect(installModeFor(BASE_ENVIRONMENT)).toBeNull();
+        expect(installModeFor({ ...BASE_ENVIRONMENT, userAgent: 'Mozilla/5.0 (iPhone)' })).toBe('ios');
+        expect(installModeFor({ ...BASE_ENVIRONMENT, hasPrompt: true, dismissed: true })).toBeNull();
+        expect(installModeFor({ ...BASE_ENVIRONMENT, hasPrompt: true, standalone: true })).toBeNull();
+    });
+
+    it('reads display-mode standalone and navigator.standalone', () => {
+        expect(isStandaloneMode()).toBe(false);
+
+        vi.stubGlobal('window', {
+            matchMedia: () => ({ matches: true }),
+            navigator: { standalone: false },
+        });
+        expect(isStandaloneMode()).toBe(true);
+
+        vi.stubGlobal('window', {
+            matchMedia: () => ({ matches: false }),
+            navigator: { standalone: true },
+        });
+        expect(isStandaloneMode()).toBe(true);
+    });
+
+    it('persists dismissal through storage', () => {
+        const store = new Map<string, string>();
+        vi.stubGlobal('window', {
+            localStorage: {
+                getItem: (key: string) => store.get(key) ?? null,
+                setItem: (key: string, value: string) => store.set(key, value),
+            },
+        });
+
+        expect(readInstallDismissed()).toBe(false);
+        markInstallDismissed();
+        expect(store.get(INSTALL_DISMISSED_KEY)).toBe('true');
+        expect(readInstallDismissed()).toBe(true);
+    });
+});

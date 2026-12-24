@@ -31,6 +31,26 @@ async function fulfillJson(route: Route, payload: unknown, status = 200) {
     });
 }
 
+async function emitInstallPrompt(page: Page) {
+    await page.evaluate(() => {
+        const installWindow = window as Window & { __installPromptCalls?: number };
+        installWindow.__installPromptCalls = 0;
+        const promptEvent = new Event('beforeinstallprompt', { cancelable: true });
+        Object.defineProperties(promptEvent, {
+            prompt: {
+                value: () => {
+                    installWindow.__installPromptCalls = (installWindow.__installPromptCalls ?? 0) + 1;
+                    return Promise.resolve();
+                },
+            },
+            userChoice: {
+                value: Promise.resolve({ outcome: 'accepted', platform: 'web' }),
+            },
+        });
+        window.dispatchEvent(promptEvent);
+    });
+}
+
 async function mockNominatim(page: Page) {
     const state = { reverseCalls: 0, searchQueries: [] as string[] };
     const searchResults = [
@@ -860,6 +880,34 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     await card(page, 'Royal Castle').locator('.place-card__title-btn').click();
     await page.waitForTimeout(350);
     await audit('Place detail dialog');
+});
+
+test('install prompt: offers app install, handles acceptance and remembers dismissal', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    await expect(page.locator('.install-card')).toHaveCount(0);
+    await emitInstallPrompt(page);
+
+    const installCard = page.locator('.install-card');
+    await expect(installCard).toContainText('Install Warsaw Otter');
+    await installCard.getByRole('button', { name: 'Install app' }).click();
+    await expect
+        .poll(async () =>
+            page.evaluate(() => (window as Window & { __installPromptCalls?: number }).__installPromptCalls)
+        )
+        .toBe(1);
+    await expect(installCard).toHaveCount(0);
+
+    await page.reload();
+    await emitInstallPrompt(page);
+    await expect(installCard).toContainText('Install Warsaw Otter');
+    await installCard.getByRole('button', { name: 'Dismiss install prompt' }).click();
+    await expect(installCard).toHaveCount(0);
+    expect(await page.evaluate(() => window.localStorage.getItem('warsaw-otter:v1:install-dismissed'))).toBe('true');
+
+    await page.reload();
+    await emitInstallPrompt(page);
+    await expect(page.locator('.install-card')).toHaveCount(0);
 });
 
 test.describe('PWA', () => {

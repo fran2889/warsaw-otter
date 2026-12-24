@@ -1,0 +1,44 @@
+import { readStore, writeStore } from './storage';
+
+export const INSTALL_DISMISSED_KEY = 'warsaw-otter:v1:install-dismissed';
+
+export interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+export type InstallMode = 'prompt' | 'ios';
+
+export interface InstallEnvironment {
+    userAgent: string;
+    maxTouchPoints: number;
+    standalone: boolean;
+    dismissed: boolean;
+    hasPrompt: boolean;
+}
+
+export function isIosDevice(userAgent: string, maxTouchPoints = 0): boolean {
+    if (/iphone|ipad|ipod/i.test(userAgent)) return true;
+    return /macintosh/i.test(userAgent) && maxTouchPoints > 1;
+}
+
+export function installModeFor(environment: InstallEnvironment): InstallMode | null {
+    if (environment.standalone || environment.dismissed) return null;
+    if (environment.hasPrompt) return 'prompt';
+    return isIosDevice(environment.userAgent, environment.maxTouchPoints) ? 'ios' : null;
+}
+
+export function isStandaloneMode(): boolean {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia('(display-mode: standalone)').matches) return true;
+    const navigatorWithStandalone = window.navigator as Navigator & { standalone?: boolean };
+    return navigatorWithStandalone.standalone === true;
+}
+
+export function readInstallDismissed(): boolean {
+    return readStore(INSTALL_DISMISSED_KEY, false);
+}
+
+export function markInstallDismissed(): void {
+    writeStore(INSTALL_DISMISSED_KEY, true);
+}
