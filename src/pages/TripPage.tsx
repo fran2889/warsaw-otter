@@ -6,6 +6,7 @@ import { FlightGroup } from '../components/FlightGroup';
 import { HotelCard } from '../components/HotelCard';
 import { CATEGORY_META } from '../lib/categories';
 import { formatTripDateRange, formatTripLength } from '../lib/dates';
+import { suggestTripDatesFromFlights } from '../lib/flights';
 import { pluralize } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
 import type { Flight, FlightDirection, Hotel, TabId, TripDates } from '../types';
@@ -17,6 +18,7 @@ interface TripPageProps {
     onOpenHotelDialog: () => void;
     onPickOnMap: () => void;
     onEditTripDates: () => void;
+    onUseFlightDates: () => void;
     onAddFlight: (direction: FlightDirection) => void;
     onEditFlight: (flight: Flight) => void;
     onRemoveFlight: (flightId: string) => void;
@@ -31,6 +33,7 @@ export function TripPage({
     onOpenHotelDialog,
     onPickOnMap,
     onEditTripDates,
+    onUseFlightDates,
     onAddFlight,
     onEditFlight,
     onRemoveFlight,
@@ -51,6 +54,11 @@ export function TripPage({
 
     const incomingCount = flights.filter(flight => flight.direction === 'incoming').length;
     const outgoingCount = flights.filter(flight => flight.direction === 'outgoing').length;
+    const flightDateSuggestion = useMemo(() => suggestTripDatesFromFlights(flights), [flights]);
+    const flightDatesMatchTrip =
+        tripDates !== null &&
+        flightDateSuggestion?.startDate === tripDates.startDate &&
+        flightDateSuggestion?.endDate === tripDates.endDate;
 
     return (
         <div className="page trip-page">
@@ -124,10 +132,27 @@ export function TripPage({
                             : 'Set a first and last day to schedule stops by date and get weekday closure warnings.'}
                     </p>
                 </div>
-                <button type="button" className="btn btn--secondary btn--sm" onClick={onEditTripDates}>
-                    <CalendarRange size={15} aria-hidden="true" />
-                    {tripDates ? 'Edit dates' : 'Set dates'}
-                </button>
+                <div className="trip-date-actions">
+                    {flightDatesMatchTrip ? <span className="trip-date-card__match">Matches your flights</span> : null}
+                    {flightDateSuggestion && !flightDatesMatchTrip ? (
+                        <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            onClick={onUseFlightDates}
+                            aria-label={`Use flight dates: ${formatTripDateRange(
+                                flightDateSuggestion.startDate,
+                                flightDateSuggestion.endDate
+                            )}`}
+                        >
+                            <PlaneLanding size={15} aria-hidden="true" />
+                            Use flight dates
+                        </button>
+                    ) : null}
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={onEditTripDates}>
+                        <CalendarRange size={15} aria-hidden="true" />
+                        {tripDates ? 'Edit dates' : 'Set dates'}
+                    </button>
+                </div>
             </div>
 
             <div className="trip-layout">
