@@ -9,6 +9,8 @@ import {
     Info,
     MapPin,
     Navigation,
+    Search,
+    X,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 
@@ -17,7 +19,7 @@ import { MapView } from '../components/MapView';
 import { CATEGORY_LIST, CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { formatDayReference } from '../lib/dates';
-import { formatDuration, pluralize } from '../lib/format';
+import { formatDuration, normalizeSearchText, pluralize } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
 import type { Category, Currency, ExchangeRate, Hotel, Place, ScheduleEntry, TripDates } from '../types';
 
@@ -35,6 +37,7 @@ interface MapPageProps {
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
     onOpenTrip: () => void;
+    onOpenHotelDialog: () => void;
     onCancelPick: () => void;
     onPickCoordinate: (lat: number, lng: number) => void;
 }
@@ -53,6 +56,7 @@ export function MapPage({
     onSchedule,
     onOpenDetails,
     onOpenTrip,
+    onOpenHotelDialog,
     onCancelPick,
     onPickCoordinate,
 }: MapPageProps) {
@@ -61,6 +65,7 @@ export function MapPage({
     const [category, setCategory] = useState<'all' | Category>('all');
     const [freeOnly, setFreeOnly] = useState(false);
     const [favouritesOnly, setFavouritesOnly] = useState(false);
+    const [query, setQuery] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);
 
     useEffect(() => {
@@ -74,16 +79,33 @@ export function MapPage({
     const favouriteSet = useMemo(() => new Set(favourites), [favourites]);
     const scheduleByPlace = useMemo(() => new Map(schedule.map(entry => [entry.placeId, entry])), [schedule]);
 
-    const visiblePlaces = useMemo(
-        () =>
-            places.filter(place => {
-                if (category !== 'all' && place.category !== category) return false;
-                if (freeOnly && place.minCost !== 0) return false;
-                if (favouritesOnly && !favouriteSet.has(place.id)) return false;
-                return true;
-            }),
-        [category, freeOnly, favouritesOnly, favouriteSet, places]
-    );
+    const visiblePlaces = useMemo(() => {
+        const normalizedQuery = normalizeSearchText(query.trim());
+        return places.filter(place => {
+            if (category !== 'all' && place.category !== category) return false;
+            if (freeOnly && place.minCost !== 0) return false;
+            if (favouritesOnly && !favouriteSet.has(place.id)) return false;
+            if (normalizedQuery) {
+                const haystack = normalizeSearchText(
+                    [
+                        place.name,
+                        place.area,
+                        place.summary,
+                        place.why,
+                        place.tip,
+                        place.tags.join(' '),
+                        place.address,
+                        place.hours,
+                        place.costLabel,
+                        place.eventDate ?? '',
+                        place.eventSchedule?.map(slot => `${slot.time} ${slot.label}`).join(' ') ?? '',
+                    ].join(' ')
+                );
+                if (!haystack.includes(normalizedQuery)) return false;
+            }
+            return true;
+        });
+    }, [category, freeOnly, favouritesOnly, favouriteSet, places, query]);
 
     useEffect(() => {
         if (selectedId && !visiblePlaces.some(place => place.id === selectedId)) {
@@ -104,7 +126,25 @@ export function MapPage({
         setCategory('all');
         setFreeOnly(false);
         setFavouritesOnly(false);
+        setQuery('');
     };
+
+    const hasFilters = category !== 'all' || freeOnly || favouritesOnly || query.trim() !== '';
+
+    useEffect(() => {
+        if (!selectedId) return undefined;
+        if (!window.matchMedia('(max-width: 1000px)').matches) return undefined;
+        const timer = window.setTimeout(() => {
+            const panel = document.querySelector('.map-selected');
+            if (!panel) return;
+            const rect = panel.getBoundingClientRect();
+            const offscreen = rect.top < 0 || rect.bottom > window.innerHeight;
+            if (!offscreen) return;
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            panel.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+        }, 0);
+        return () => window.clearTimeout(timer);
+    }, [selectedId]);
 
     const selectedStyle = selectedMeta
         ? ({
@@ -186,7 +226,7 @@ export function MapPage({
                             onClick={() => setFreeOnly(value => !value)}
                         >
                             <Coins size={15} aria-hidden="true" />
-                            Free entry
+                            Free or free-day
                         </button>
                         <button
                             type="button"
@@ -204,11 +244,35 @@ export function MapPage({
                     <p className="filter-count" role="status" aria-live="polite">
                         Showing <strong>{visiblePlaces.length}</strong> of {places.length} places on the map
                     </p>
-                    {visiblePlaces.length < places.length ? (
+                    {hasFilters ? (
                         <button type="button" className="text-link" onClick={clearMapFilters}>
                             Clear map filters
                         </button>
                     ) : null}
+                </div>
+                <div className="map-toolbar__search">
+                    <div className="search-field">
+                        <Search size={18} aria-hidden="true" />
+                        <input
+                            id="map-search"
+                            type="search"
+                            value={query}
+                            onChange={event => setQuery(event.target.value)}
+                            placeholder="Search places, food, free days…"
+                            aria-label="Search places on the map"
+                            autoComplete="off"
+                        />
+                        {query ? (
+                            <button
+                                type="button"
+                                className="search-field__clear"
+                                onClick={() => setQuery('')}
+                                aria-label="Clear map search"
+                            >
+                                <X size={15} aria-hidden="true" />
+                            </button>
+                        ) : null}
+                    </div>
                 </div>
             </div>
 
@@ -238,7 +302,20 @@ export function MapPage({
                                 Trip
                             </button>
                         </div>
-                    ) : null}
+                    ) : (
+                        <div className="map-hotel-note map-hotel-note--empty">
+                            <span className="map-hotel-note__icon" aria-hidden="true">
+                                <BedDouble size={17} />
+                            </span>
+                            <div className="map-hotel-note__text">
+                                <span className="eyebrow">Your base</span>
+                                <strong>No hotel pinned yet</strong>
+                            </div>
+                            <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenHotelDialog}>
+                                Pin your hotel
+                            </button>
+                        </div>
+                    )}
 
                     {selectedPlace && selectedMeta ? (
                         <article className="map-selected" style={selectedStyle}>
