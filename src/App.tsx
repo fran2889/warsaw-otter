@@ -90,6 +90,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         sanitizeExchangeRate
     );
     const [filters, setFilters] = useState<ExploreFilters>(INITIAL_FILTERS);
+    const [exploreSearchRequest, setExploreSearchRequest] = useState(0);
 
     const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
     const [scheduleTargetId, setScheduleTargetId] = useState<string | null>(null);
@@ -155,6 +156,10 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const closeTripDatesDialog = useCallback(() => setTripDatesDialogOpen(false), []);
     const openDetails = useCallback((placeId: string) => setDetailPlaceId(placeId), []);
     const closeDetails = useCallback(() => setDetailPlaceId(null), []);
+    const openExploreSearch = useCallback(() => {
+        setExploreSearchRequest(request => request + 1);
+        navigate('explore');
+    }, [navigate]);
 
     const toggleFavourite = useCallback(
         (placeId: string) => {
@@ -454,6 +459,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 onResetPlan={resetPlan}
                 onEditTripDates={openTripDatesDialog}
                 onOpenDetails={openDetails}
+                onExploreSearch={openExploreSearch}
                 navigate={navigate}
             />
         );
@@ -470,6 +476,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 exchangeRate={exchangeRate}
                 filters={filters}
                 onFiltersChange={setFilters}
+                focusSearchRequest={exploreSearchRequest}
                 onToggleFavourite={toggleFavourite}
                 onSchedule={openSchedule}
                 onOpenDetails={openDetails}
