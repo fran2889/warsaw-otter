@@ -135,7 +135,8 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await page.goto('/#/warsaw/plan');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
-    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toHaveCount(0);
 
     // Add Barbican from Explore.
     await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
@@ -172,6 +173,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('13');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 8');
     await expect(page.locator('.day-plan--2 .timeline__title-btn').last()).toHaveText('Barbican & City Walls');
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeVisible();
 
     // Move it to Day 1 at 11:45 → overlaps Wegetariański Bar Mleczny (12:00–12:45), saved as a warning.
     const day2Barbican = page.locator('.day-plan--2 .timeline__card').filter({ hasText: 'Barbican & City Walls' });
@@ -233,7 +235,8 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
         page.locator('.day-plan--1 .timeline__title-btn').filter({ hasText: 'Barbican & City Walls' })
     ).toHaveCount(0);
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
-    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toHaveCount(0);
 });
 
 test('dates: set a trip range, schedule by date, get closure hints and use extra-day ideas', async ({ page }) => {
@@ -308,6 +311,7 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     await expect(page.locator('.day-plan--1 .eyebrow')).toContainText('Day 1 · Mon 4 Jan');
     expect(await readStorage(page, STORAGE.tripDates)).toEqual({ startDate: '2027-01-04', endDate: '2027-01-05' });
     await page.getByRole('button', { name: 'Reset to curated plan' }).click();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
     await expect(page.locator('.trip-date-card__title')).toContainText('Mon 4 – Tue 5 Jan 2027');
     await expect(
         page.locator('.day-plan--2 .timeline__title-btn').filter({ hasText: 'Wilanów Palace & Gardens' })
@@ -930,6 +934,45 @@ test.describe('PWA', () => {
 
         await context.setOffline(false);
     });
+});
+
+test('mobile: primary touch targets are at least 44px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+
+    const sizes = await page.evaluate(() => {
+        const selectors = ['.currency-toggle__option', '.chip', '.place-card .heart-btn', '.mobile-nav__link'];
+        return selectors.map(selector => {
+            const element = document.querySelector(selector);
+            if (!element) return { selector, width: 0, height: 0 };
+            const rect = element.getBoundingClientRect();
+            return { selector, width: rect.width, height: rect.height };
+        });
+    });
+    for (const size of sizes) {
+        expect(size.width, `${size.selector} width`).toBeGreaterThanOrEqual(44);
+        expect(size.height, `${size.selector} height`).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.getByLabel('Search places').fill('paczki');
+    const clearButton = page.getByRole('button', { name: 'Clear search' });
+    const clearBox = await clearButton.boundingBox();
+    expect(clearBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(clearBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    await clearButton.click();
+    await page.getByRole('button', { name: 'Save Royal Castle to favourites' }).click();
+    const toastClose = page.locator('.toast__close');
+    await expect(toastClose).toBeVisible();
+    const toastCloseBox = await toastClose.boundingBox();
+    expect(toastCloseBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(toastCloseBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/#/warsaw/explore');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async ({ browser }) => {

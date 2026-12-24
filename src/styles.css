@@ -2211,6 +2211,24 @@ ol {
   gap: 0.5rem;
 }
 
+.plan-curated-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.5rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(83, 114, 79, 0.28);
+  background: var(--sage-soft);
+  color: var(--sage-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.plan-curated-note svg {
+  flex-shrink: 0;
+}
+
 .plan-overview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -5313,6 +5331,58 @@ ol {
 
   .segmented__box {
     padding: 0.5rem 0.55rem;
+  }
+}
+
+@media (max-width: 899px) {
+  .currency-toggle__option {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+  }
+
+  .icon-btn,
+  .icon-btn--sm,
+  .place-card .heart-btn,
+  .map-selected .heart-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .chip,
+  .chip--tiny,
+  .chip--toc {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .search-field__clear {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+
+  .search-field input {
+    padding-right: 46px;
+  }
+
+  .toast__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  /* Keep the enlarged currency controls and offline chip inside 320px headers. */
+  .city-switcher {
+    display: none;
   }
 }
 
