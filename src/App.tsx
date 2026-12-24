@@ -418,6 +418,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                     onSchedule={openSchedule}
                     onOpenDetails={openDetails}
                     onOpenTrip={() => navigate('trip')}
+                    onOpenHotelDialog={openHotelDialog}
                     onCancelPick={cancelPickOnMap}
                     onPickCoordinate={(lat, lng) => {
                         void pickCoordinate(lat, lng);

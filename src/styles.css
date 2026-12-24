@@ -4678,6 +4678,23 @@ ol {
   font-size: 12px;
 }
 
+.map-hotel-note--empty {
+  border-style: dashed;
+}
+
+.map-hotel-note--empty .btn {
+  flex-shrink: 0;
+}
+
+.map-toolbar__search {
+  order: -1;
+  width: 100%;
+}
+
+.map-toolbar__search .search-field {
+  max-width: none;
+}
+
 /* ==========================================================================
    Footer
    ========================================================================== */

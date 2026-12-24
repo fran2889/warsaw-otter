@@ -551,6 +551,22 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await page.goto('/#/warsaw/map');
     await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
     await expect(page.locator('.map-list-item')).toHaveCount(40);
+
+    // The empty-hotel card offers the missing way to pin a base from the map page.
+    await expect(page.locator('.map-hotel-note--empty')).toContainText('No hotel pinned yet');
+    await page.getByRole('button', { name: 'Pin your hotel' }).click();
+    const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(hotelDialog).toBeVisible();
+    await hotelDialog.getByRole('button', { name: 'Close hotel dialog' }).click();
+    await expect(hotelDialog).toBeHidden();
+
+    // Text search filters the map list and can be cleared on its own.
+    await page.getByLabel('Search places on the map').fill('paczki');
+    await expect(page.locator('.map-list-item')).toHaveCount(1);
+    await expect(page.locator('.filter-count')).toContainText('Showing 1 of 40 places on the map');
+    await page.getByRole('button', { name: 'Clear map search' }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(40);
+
     await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
 
     // Selecting from the list zooms in and reveals the individual selected pin.
@@ -596,6 +612,27 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await expect(page.locator('.map-selected__title')).toHaveText('Fotoplastikon Warszawski');
     await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
     await expect(page.locator('.map-list-item')).toHaveCount(40);
+});
+
+test('map: mobile marker selection scrolls the details panel into view', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/warsaw/map');
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    await expect.poll(async () => page.locator('.map-marker').count()).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.locator('.map-marker').first().click({ force: true });
+    await expect(page.locator('.map-selected')).toBeVisible();
+    await expect
+        .poll(async () =>
+            page.evaluate(() => {
+                const selected = document.querySelector('.map-selected');
+                if (!selected) return false;
+                const rect = selected.getBoundingClientRect();
+                return rect.top >= 0 && rect.bottom <= window.innerHeight;
+            })
+        )
+        .toBe(true);
 });
 
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
