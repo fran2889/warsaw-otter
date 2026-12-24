@@ -1,6 +1,6 @@
 import type { CityAirport } from '../cities/types';
-import type { Flight, FlightDirection } from '../types';
-import { formatFlightDate, isValidFlightDate } from './dates';
+import type { Flight, FlightDirection, TripDates } from '../types';
+import { formatFlightDate, isValidFlightDate, isValidTripDates } from './dates';
 import { isValidTime } from './schedule';
 
 export { formatFlightDate, isValidFlightDate };
@@ -77,6 +77,32 @@ export function sortFlights(flights: Flight[]): Flight[] {
         (a, b) =>
             a.date.localeCompare(b.date) || a.departureTime.localeCompare(b.departureTime) || a.id.localeCompare(b.id)
     );
+}
+
+/**
+ * Suggest an inclusive trip range from saved flights: earliest arrival to latest departure,
+ * falling back to the earliest/latest dated flight when one direction is missing.
+ * Returns null when there are no dated flights or the resulting range is invalid.
+ */
+export function suggestTripDatesFromFlights(flights: Flight[]): TripDates | null {
+    const datedFlights = flights.filter(flight => isValidFlightDate(flight.date));
+    if (datedFlights.length === 0) return null;
+
+    const dates = datedFlights.map(flight => flight.date).sort();
+    const incomingDates = datedFlights
+        .filter(flight => flight.direction === 'incoming')
+        .map(flight => flight.date)
+        .sort();
+    const outgoingDates = datedFlights
+        .filter(flight => flight.direction === 'outgoing')
+        .map(flight => flight.date)
+        .sort();
+    const startDate = incomingDates[0] ?? dates[0];
+    const endDate = outgoingDates[outgoingDates.length - 1] ?? dates[dates.length - 1];
+    if (!startDate || !endDate) return null;
+
+    const suggestion: TripDates = { startDate, endDate };
+    return isValidTripDates(suggestion) ? suggestion : null;
 }
 
 export function formatFlightRoute(

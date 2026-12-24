@@ -10,6 +10,7 @@ import {
     Luggage,
     MapPin,
     Pencil,
+    PlaneLanding,
     Plus,
     RotateCcw,
     Sparkles,
@@ -23,15 +24,17 @@ import { useCity } from '../cities/CityContext';
 import { DayPlanColumn } from '../components/DayPlanColumn';
 import { convertMoneyText, formatCostRange, formatExchangeRateDescription } from '../lib/currency';
 import { formatTripDateRange, formatTripLength, getDayDate, getDayIds } from '../lib/dates';
+import { formatFlightDate, sortFlights } from '../lib/flights';
 import { formatDuration, pluralize } from '../lib/format';
 import { summarizeDay, summarizePlan } from '../lib/itinerary';
 import { findOverlappingEntryIds, isCuratedPlan, sortSchedule } from '../lib/schedule';
-import type { Currency, DayId, ExchangeRate, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
+import type { Currency, DayId, ExchangeRate, Flight, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
 
 interface PlanPageProps {
     schedule: ScheduleEntry[];
     tripDates: TripDates | null;
     hotel: Hotel | null;
+    flights: Flight[];
     currency: Currency;
     exchangeRate: ExchangeRate;
     onOpenSchedule: (placeId: string) => void;
@@ -48,6 +51,7 @@ export function PlanPage({
     schedule,
     tripDates,
     hotel,
+    flights,
     currency,
     exchangeRate,
     onOpenSchedule,
@@ -88,6 +92,22 @@ export function PlanPage({
     const extraIdeas = city.optionalIdeas
         .map(id => placesById[id])
         .filter((place): place is NonNullable<typeof place> => Boolean(place));
+    const flightsByDate = useMemo(() => {
+        const map = new Map<string, Flight[]>();
+        for (const flight of sortFlights(flights)) {
+            const dateFlights = map.get(flight.date);
+            if (dateFlights) dateFlights.push(flight);
+            else map.set(flight.date, [flight]);
+        }
+        return map;
+    }, [flights]);
+    const flightsOutsideRange = useMemo(
+        () =>
+            tripDates
+                ? flights.filter(flight => flight.date < tripDates.startDate || flight.date > tripDates.endDate)
+                : [],
+        [flights, tripDates]
+    );
 
     const perDayHint = useMemo(() => {
         const parts =
@@ -190,6 +210,19 @@ export function PlanPage({
                 </span>
             </p>
 
+            {flights.length > 0 && !tripDates ? (
+                <div className="plan-flights-hint">
+                    <PlaneLanding size={16} aria-hidden="true" />
+                    <span>
+                        You have {pluralize(flights.length, 'saved flight', 'saved flights')}. Set your trip dates to
+                        see arrivals and departures on the matching day.
+                    </span>
+                    <button type="button" className="text-link" onClick={onEditTripDates}>
+                        Set dates
+                    </button>
+                </div>
+            ) : null}
+
             <div className="plan-base">
                 <div className="trip-date-card">
                     <span className="base-link-card__icon base-link-card__icon--dates" aria-hidden="true">
@@ -235,25 +268,46 @@ export function PlanPage({
             </div>
 
             <div className="plan-days">
-                {dayIds.map(day => (
-                    <DayPlanColumn
-                        key={day}
-                        day={day}
-                        date={getDayDate(tripDates, day)}
-                        summary={summary.perDay[day] ?? summarizeDay(schedule, day, placesById, hotel)}
-                        entries={sortedEntries.filter(entry => entry.day === day)}
-                        placesById={placesById}
-                        hotel={hotel}
-                        currency={currency}
-                        exchangeRate={exchangeRate}
-                        overlapIds={overlapIdsByDay[day] ?? EMPTY_OVERLAP_IDS}
-                        onOpenSchedule={onOpenSchedule}
-                        onRemoveEntry={onRemoveEntry}
-                        onOpenDetails={onOpenDetails}
-                        onExplore={() => navigate('explore')}
-                    />
-                ))}
+                {dayIds.map(day => {
+                    const date = getDayDate(tripDates, day);
+                    return (
+                        <DayPlanColumn
+                            key={day}
+                            day={day}
+                            date={date}
+                            summary={summary.perDay[day] ?? summarizeDay(schedule, day, placesById, hotel)}
+                            entries={sortedEntries.filter(entry => entry.day === day)}
+                            placesById={placesById}
+                            hotel={hotel}
+                            flights={date ? (flightsByDate.get(date) ?? []) : []}
+                            currency={currency}
+                            exchangeRate={exchangeRate}
+                            overlapIds={overlapIdsByDay[day] ?? EMPTY_OVERLAP_IDS}
+                            onOpenSchedule={onOpenSchedule}
+                            onRemoveEntry={onRemoveEntry}
+                            onOpenDetails={onOpenDetails}
+                            onExplore={() => navigate('explore')}
+                        />
+                    );
+                })}
             </div>
+
+            {flightsOutsideRange.length > 0 && tripDates ? (
+                <div className="plan-flights-hint plan-flights-hint--outside">
+                    <PlaneLanding size={16} aria-hidden="true" />
+                    <span>
+                        {pluralize(flightsOutsideRange.length, 'flight is', 'flights are')} outside your trip dates:{' '}
+                        {flightsOutsideRange
+                            .map(flight => `${flight.flightNumber} (${formatFlightDate(flight.date)})`)
+                            .join(', ')}
+                        . {flightsOutsideRange.length === 1 ? 'It won’t' : 'They won’t'} appear on a day column until
+                        the dates overlap.
+                    </span>
+                    <button type="button" className="text-link" onClick={() => navigate('trip')}>
+                        Review flights
+                    </button>
+                </div>
+            ) : null}
 
             {outOfRangeEntries.length > 0 && tripDates ? (
                 <section className="outside-stops" aria-labelledby="outside-stops-heading">

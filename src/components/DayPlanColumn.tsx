@@ -7,6 +7,8 @@ import {
     Clock,
     Footprints,
     Pencil,
+    PlaneLanding,
+    PlaneTakeoff,
     Plus,
     TriangleAlert,
     Wallet,
@@ -19,11 +21,12 @@ import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText, formatCostRange } from '../lib/currency';
 import { formatDayDate } from '../lib/dates';
 import { getPlaceDateStatus } from '../lib/dateStatus';
+import { formatFlightRoute, formatFlightTimes } from '../lib/flights';
 import { formatDuration, pluralize } from '../lib/format';
 import { formatKm } from '../lib/geo';
 import type { DaySummary } from '../lib/itinerary';
 import { entryEndMinutes, formatTimeRange, minutesToTime } from '../lib/schedule';
-import type { Currency, DayId, ExchangeRate, Hotel, Place, ScheduleEntry } from '../types';
+import type { Currency, DayId, ExchangeRate, Flight, Hotel, Place, ScheduleEntry } from '../types';
 
 interface DayPlanColumnProps {
     day: DayId;
@@ -32,6 +35,7 @@ interface DayPlanColumnProps {
     entries: ScheduleEntry[];
     placesById: Record<string, Place>;
     hotel: Hotel | null;
+    flights: Flight[];
     currency: Currency;
     exchangeRate: ExchangeRate;
     overlapIds: Set<string>;
@@ -48,6 +52,7 @@ export function DayPlanColumn({
     entries,
     placesById,
     hotel,
+    flights,
     currency,
     exchangeRate,
     overlapIds,
@@ -101,6 +106,31 @@ export function DayPlanColumn({
                     ) : null}
                 </ul>
             </header>
+
+            {flights.length > 0 ? (
+                <div
+                    className="day-flights"
+                    role="group"
+                    aria-label={`Flights on ${date ? formatDayDate(date) : `Day ${day}`}`}
+                >
+                    {flights.map(flight => {
+                        const FlightIcon = flight.direction === 'incoming' ? PlaneLanding : PlaneTakeoff;
+                        return (
+                            <p key={flight.id} className={`day-flight day-flight--${flight.direction}`}>
+                                <FlightIcon size={15} aria-hidden="true" />
+                                <span className="day-flight__text">
+                                    <strong>
+                                        {flight.direction === 'incoming' ? 'Arrival' : 'Departure'} ·{' '}
+                                        {flight.flightNumber}
+                                    </strong>{' '}
+                                    <span>{formatFlightTimes(flight)}</span>
+                                    <small>{formatFlightRoute(flight, city.airports)}</small>
+                                </span>
+                            </p>
+                        );
+                    })}
+                </div>
+            ) : null}
 
             {dayEntries.length === 0 ? (
                 <div className="day-empty">

@@ -22,7 +22,14 @@ import {
     sanitizeExchangeRate,
 } from './lib/currency';
 import { formatDayReference, formatTripDateRange, sanitizeTripDates } from './lib/dates';
-import { DIRECTION_LABELS, type FlightDraft, nextFlightId, sanitizeFlights, sortFlights } from './lib/flights';
+import {
+    DIRECTION_LABELS,
+    type FlightDraft,
+    nextFlightId,
+    sanitizeFlights,
+    sortFlights,
+    suggestTripDatesFromFlights,
+} from './lib/flights';
 import { reverseGeocode } from './lib/geocoding';
 import { registerServiceWorker } from './lib/pwa';
 import { isCuratedPlan, nextEntryId, sanitizeFavourites, sanitizeSchedule, sortSchedule } from './lib/schedule';
@@ -266,6 +273,13 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         );
     }, [setTripDates, showToast, tripDates]);
 
+    const useFlightDatesForTrip = useCallback(() => {
+        const suggestion = suggestTripDatesFromFlights(flights);
+        if (!suggestion) return;
+        setTripDates(suggestion);
+        showToast(`Trip dates set from flights: ${formatTripDateRange(suggestion.startDate, suggestion.endDate)}`);
+    }, [flights, setTripDates, showToast]);
+
     const saveHotel = useCallback(
         (nextHotel: Hotel) => {
             setHotel(nextHotel);
@@ -434,6 +448,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 onOpenHotelDialog={openHotelDialog}
                 onPickOnMap={startPickOnMap}
                 onEditTripDates={openTripDatesDialog}
+                onUseFlightDates={useFlightDatesForTrip}
                 onAddFlight={direction => openFlightDialog(direction)}
                 onEditFlight={flight => openFlightDialog(flight.direction, flight.id)}
                 onRemoveFlight={removeFlight}
@@ -447,6 +462,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 schedule={schedule}
                 tripDates={tripDates}
                 hotel={hotel}
+                flights={flights}
                 currency={currency}
                 exchangeRate={exchangeRate}
                 onOpenSchedule={openSchedule}
