@@ -598,6 +598,23 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await expect(page.locator('.map-list-item')).toHaveCount(40);
 });
 
+test('footer: Sources & verification jumps to the sources section', async ({ page }) => {
+    await page.goto('/#/warsaw/explore');
+    await page.getByRole('button', { name: 'Sources & verification' }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/essentials$/);
+
+    const sourcesHeading = page.locator('#sources-heading');
+    await expect(sourcesHeading).toBeFocused();
+    await expect
+        .poll(async () => sourcesHeading.evaluate(element => element.getBoundingClientRect().top))
+        .toBeLessThan(160);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+
+    // Normal Essentials navigation still starts at the top of the page.
+    await page.locator('.primary-nav').getByRole('link', { name: 'Essentials' }).click();
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('essentials: transit, tickets, free days, phrases and sources', async ({ page }) => {
     await page.goto('/#/warsaw/essentials');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Warsaw, decoded');

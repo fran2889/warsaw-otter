@@ -90,6 +90,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         sanitizeExchangeRate
     );
     const [filters, setFilters] = useState<ExploreFilters>(INITIAL_FILTERS);
+    const [essentialsSection, setEssentialsSection] = useState<string | null>(null);
 
     const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
     const [scheduleTargetId, setScheduleTargetId] = useState<string | null>(null);
@@ -155,6 +156,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const closeTripDatesDialog = useCallback(() => setTripDatesDialogOpen(false), []);
     const openDetails = useCallback((placeId: string) => setDetailPlaceId(placeId), []);
     const closeDetails = useCallback(() => setDetailPlaceId(null), []);
+    const clearEssentialsSection = useCallback(() => setEssentialsSection(null), []);
 
     const toggleFavourite = useCallback(
         (placeId: string) => {
@@ -458,7 +460,14 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
             />
         );
     } else if (tab === 'essentials') {
-        page = <EssentialsPage currency={currency} exchangeRate={exchangeRate} />;
+        page = (
+            <EssentialsPage
+                currency={currency}
+                exchangeRate={exchangeRate}
+                focusSection={essentialsSection}
+                onFocusSectionHandled={clearEssentialsSection}
+            />
+        );
     } else {
         page = (
             <ExplorePage
@@ -509,7 +518,14 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                     <p className="site-footer__meta">
                         Prices &amp; hours checked December 2026 · App v{APP_VERSION} · Map data © OpenStreetMap
                         contributors ·{' '}
-                        <button type="button" className="footer-link" onClick={() => navigate('essentials')}>
+                        <button
+                            type="button"
+                            className="footer-link"
+                            onClick={() => {
+                                setEssentialsSection('sources-heading');
+                                navigate('essentials');
+                            }}
+                        >
                             Sources &amp; verification
                         </button>
                     </p>
