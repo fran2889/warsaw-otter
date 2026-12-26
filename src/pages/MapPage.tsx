@@ -186,7 +186,7 @@ export function MapPage({
                             onClick={() => setFreeOnly(value => !value)}
                         >
                             <Coins size={15} aria-hidden="true" />
-                            Free entry
+                            Free or free-day
                         </button>
                         <button
                             type="button"

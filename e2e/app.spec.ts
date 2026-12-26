@@ -779,8 +779,15 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await expect(detailDialog).toBeHidden();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
 
-    // Filtering to an empty combination shows a recoverable empty state.
+    // Free or free-day filter matches the Explore shortlist definition.
+    await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
     const toolbar = page.locator('.map-toolbar');
+    await toolbar.getByRole('button', { name: /^Free or free-day/ }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(21);
+    await toolbar.getByRole('button', { name: /^Free or free-day/ }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(40);
+
+    // Filtering to an empty combination shows a recoverable empty state.
     await toolbar.getByRole('button', { name: /^Outdoors/ }).click();
     await expect(page.locator('.map-list-item')).toHaveCount(7);
     await expect(page.locator('.map-selected')).toHaveCount(0);
