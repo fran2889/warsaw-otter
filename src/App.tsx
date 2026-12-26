@@ -160,6 +160,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         setExploreSearchRequest(request => request + 1);
         navigate('explore');
     }, [navigate]);
+    const handleExploreSearchHandled = useCallback(() => setExploreSearchRequest(0), []);
 
     const toggleFavourite = useCallback(
         (placeId: string) => {
@@ -478,6 +479,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 filters={filters}
                 onFiltersChange={setFilters}
                 focusSearchRequest={exploreSearchRequest}
+                onFocusSearchHandled={handleExploreSearchHandled}
                 onToggleFavourite={toggleFavourite}
                 onSchedule={openSchedule}
                 onOpenDetails={openDetails}

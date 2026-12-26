@@ -76,6 +76,7 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
     await expect(page.locator('.place-card')).toHaveCount(40);
+    await expect(page.locator('#place-search')).not.toBeFocused();
 
     // Free or free-day filter: 21 of the 40 places have a 0 zł minimum.
     await page.getByRole('button', { name: 'Free or free-day' }).click();
@@ -267,6 +268,16 @@ test('plan: an empty-day CTA jumps straight to the Explore search', async ({ pag
     await expect
         .poll(async () => (await page.locator('.explore-page .filter-bar').boundingBox())?.y ?? 999)
         .toBeLessThan(120);
+
+    // Returning to Explore later should not replay the earlier focus request.
+    await page
+        .locator('.primary-nav')
+        .getByRole('link', { name: /My plan/ })
+        .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page.locator('#place-search')).not.toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test('plan: reset button appears once the plan is modified', async ({ page }) => {

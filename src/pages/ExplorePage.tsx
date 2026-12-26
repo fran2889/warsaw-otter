@@ -32,6 +32,7 @@ interface ExplorePageProps {
     filters: ExploreFilters;
     onFiltersChange: (next: ExploreFilters) => void;
     focusSearchRequest: number;
+    onFocusSearchHandled: () => void;
     onToggleFavourite: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
@@ -58,6 +59,7 @@ export function ExplorePage({
     filters,
     onFiltersChange,
     focusSearchRequest,
+    onFocusSearchHandled,
     onToggleFavourite,
     onSchedule,
     onOpenDetails,
@@ -125,9 +127,12 @@ export function ExplorePage({
 
     useEffect(() => {
         if (focusSearchRequest === 0) return undefined;
-        const timer = window.setTimeout(() => showShortlist(true), 0);
+        const timer = window.setTimeout(() => {
+            showShortlist(true);
+            onFocusSearchHandled();
+        }, 0);
         return () => window.clearTimeout(timer);
-    }, [focusSearchRequest]);
+    }, [focusSearchRequest, onFocusSearchHandled]);
 
     const goToPlan = (event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();
