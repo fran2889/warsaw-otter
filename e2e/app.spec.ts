@@ -1291,27 +1291,33 @@ test('mobile: primary touch targets are at least 44px', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
 
-    const sizes = await page.evaluate(() => {
-        const selectors = ['.currency-toggle__option', '.chip', '.place-card .heart-btn', '.mobile-nav__link'];
-        return selectors.map(selector => {
-            const element = document.querySelector(selector);
-            if (!element) return { selector, width: 0, height: 0 };
-            const rect = element.getBoundingClientRect();
-            return { selector, width: rect.width, height: rect.height };
-        });
-    });
-    for (const size of sizes) {
-        expect(size.width, `${size.selector} width`).toBeGreaterThanOrEqual(44);
-        expect(size.height, `${size.selector} height`).toBeGreaterThanOrEqual(44);
+    const expectTarget = async (selector: string) => {
+        const target = page.locator(selector).first();
+        await expect(target, `${selector} exists`).toBeVisible();
+        await expect
+            .poll(
+                async () => {
+                    const box = await target.boundingBox();
+                    return box ? Math.min(box.width, box.height) : 0;
+                },
+                { message: `${selector} should be at least 44px wide and tall` }
+            )
+            .toBeGreaterThanOrEqual(44);
+    };
+
+    for (const selector of [
+        '.currency-toggle__option',
+        '.chip',
+        '.place-card .heart-btn',
+        '.mobile-nav__link',
+        '.footer-link',
+    ]) {
+        await expectTarget(selector);
     }
 
     await page.getByLabel('Search places').fill('paczki');
-    const clearButton = page.getByRole('button', { name: 'Clear search' });
-    const clearBox = await clearButton.boundingBox();
-    expect(clearBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-    expect(clearBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-    await clearButton.click();
+    await expectTarget('.search-field__clear');
+    await page.getByRole('button', { name: 'Clear search' }).click();
     await page.getByRole('button', { name: 'Save Royal Castle to favourites' }).click();
     const toastClose = page.locator('.toast__close');
     await expect(toastClose).toBeVisible();
@@ -1324,6 +1330,40 @@ test('mobile: primary touch targets are at least 44px', async ({ page }) => {
         expect(toastTextBox.x + toastTextBox.width, 'toast text stays clear of close button').toBeLessThanOrEqual(
             toastCloseBox.x
         );
+    }
+
+    await page.goto('/#/warsaw/plan');
+    await expectTarget('.icon-btn--sm');
+
+    await page.goto('/#/warsaw/essentials');
+    await expectTarget('.chip--toc');
+
+    await page.goto('/#/warsaw/trip');
+    await page.locator('.trip-panel').first().getByRole('button', { name: 'Add hotel' }).click();
+    const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(hotelDialog).toBeVisible();
+    await expectTarget('.modal .icon-btn');
+    await expectTarget('.modal .chip--tiny');
+
+    await page.goto('/#/warsaw/map');
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    await expect.poll(async () => page.locator('.map-marker').count()).toBeGreaterThan(0);
+    await page.locator('.map-marker').first().click({ force: true });
+    await expect(page.locator('.map-selected')).toBeVisible();
+    await expectTarget('.map-selected .heart-btn');
+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/');
+    const desktopSizes = await page.evaluate(() => {
+        const selectors = ['.currency-toggle__option', '.chip', '.place-card .heart-btn', '.footer-link'];
+        return selectors.map(selector => {
+            const element = document.querySelector(selector);
+            return { selector, height: element?.getBoundingClientRect().height ?? 0 };
+        });
+    });
+    for (const size of desktopSizes) {
+        expect(size.height, `${size.selector} exists on desktop`).toBeGreaterThan(0);
+        expect(size.height, `${size.selector} keeps desktop sizing`).toBeLessThan(44);
     }
 
     await page.setViewportSize({ width: 320, height: 700 });
