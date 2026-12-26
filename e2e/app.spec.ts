@@ -1318,6 +1318,13 @@ test('mobile: primary touch targets are at least 44px', async ({ page }) => {
     const toastCloseBox = await toastClose.boundingBox();
     expect(toastCloseBox?.width ?? 0).toBeGreaterThanOrEqual(44);
     expect(toastCloseBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const toastTextBox = await page.locator('.toast__text').boundingBox();
+    expect(toastTextBox).not.toBeNull();
+    if (toastTextBox && toastCloseBox) {
+        expect(toastTextBox.x + toastTextBox.width, 'toast text stays clear of close button').toBeLessThanOrEqual(
+            toastCloseBox.x
+        );
+    }
 
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/#/warsaw/explore');
