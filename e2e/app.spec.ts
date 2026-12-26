@@ -689,6 +689,63 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
     expect(await readStorage<unknown[]>(page, STORAGE.flights)).toHaveLength(1);
 });
 
+test('flights: suggest trip dates and show arrivals/departures on matching plan days', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.localStorage.setItem(
+            'warsaw-otter:v1:warsaw:flights',
+            JSON.stringify([
+                {
+                    id: 'flight-in',
+                    direction: 'incoming',
+                    flightNumber: 'LO 280',
+                    airport: 'WAW',
+                    city: 'London Heathrow Airport (LHR)',
+                    date: '2027-01-04',
+                    departureTime: '13:10',
+                    arrivalTime: '16:35',
+                },
+                {
+                    id: 'flight-out',
+                    direction: 'outgoing',
+                    flightNumber: 'W6 1235',
+                    airport: 'WMI',
+                    city: 'Gdańsk Lech Wałęsa Airport (GDN)',
+                    date: '2027-01-09',
+                    departureTime: '18:20',
+                },
+            ])
+        );
+    });
+
+    await page.goto('/#/warsaw/plan');
+    await expect(page.locator('.plan-flights-hint')).toContainText('You have 2 saved flights');
+
+    await page.goto('/#/warsaw/trip');
+    await expect(page.locator('.flight-card')).toHaveCount(2);
+    await page.getByRole('button', { name: /Use flight dates/ }).click();
+    await expect(page.locator('.toast')).toContainText('Trip dates set from flights: Mon 4 – Sat 9 Jan 2027');
+    await expect(page.locator('.trip-dates-card .base-link-card__title')).toContainText('Mon 4 – Sat 9 Jan 2027');
+    await expect(page.locator('.trip-date-card__match')).toHaveText('Matches your flights');
+
+    await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
+    const arrival = page.locator('.day-plan--1 .day-flight--incoming');
+    await expect(arrival).toContainText('LO 280');
+    await expect(arrival).toContainText('Departs 13:10 · Arrives 16:35');
+    await expect(arrival).toContainText('London Heathrow Airport (LHR) → Warsaw Chopin Airport');
+    const departure = page.locator('.day-plan--6 .day-flight--outgoing');
+    await expect(departure).toContainText('W6 1235');
+    await expect(departure).toContainText('Departs 18:20');
+    await expect(departure).toContainText('Warsaw Modlin Airport → Gdańsk Lech Wałęsa Airport (GDN)');
+
+    // Shortening the trip flags the now-outside flight instead of silently hiding it.
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Edit dates' }).click();
+    const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await datesDialog.getByLabel('Last day').fill('2027-01-05');
+    await datesDialog.getByRole('button', { name: 'Save dates' }).click();
+    await expect(page.locator('.plan-flights-hint--outside')).toContainText('W6 1235 (Sat 9 Jan 2027)');
+    await expect(page.locator('.day-plan')).toHaveCount(2);
+});
+
 test('dialogs: Back closes instead of navigating, focus returns and mobile details keep actions visible', async ({
     page,
 }) => {

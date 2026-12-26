@@ -10,6 +10,7 @@ import {
     isValidFlightDate,
     sanitizeFlights,
     sortFlights,
+    suggestTripDatesFromFlights,
 } from './flights';
 
 const incoming: Flight = {
@@ -68,6 +69,34 @@ describe('flight storage helpers', () => {
         const later = { ...outgoing, id: 'later', date: '2027-01-10' };
         const earlier = { ...incoming, id: 'earlier', date: '2027-01-04' };
         expect(sortFlights([later, outgoing, earlier]).map(flight => flight.id)).toEqual(['earlier', 'out-1', 'later']);
+    });
+
+    it('suggests trip dates from earliest arrival to latest departure', () => {
+        expect(suggestTripDatesFromFlights([])).toBeNull();
+        expect(suggestTripDatesFromFlights([incoming])).toEqual({
+            startDate: '2027-01-06',
+            endDate: '2027-01-06',
+        });
+        expect(suggestTripDatesFromFlights([outgoing])).toEqual({
+            startDate: '2027-01-09',
+            endDate: '2027-01-09',
+        });
+        expect(suggestTripDatesFromFlights([incoming, outgoing])).toEqual({
+            startDate: '2027-01-06',
+            endDate: '2027-01-09',
+        });
+        expect(suggestTripDatesFromFlights([incoming, { ...outgoing, id: 'bad', date: 'not-a-date' }])).toEqual({
+            startDate: '2027-01-06',
+            endDate: '2027-01-06',
+        });
+        // Invalid ranges (departure before arrival or over 31 days) are not suggested.
+        expect(suggestTripDatesFromFlights([{ ...incoming, date: '2027-01-10' }, outgoing])).toBeNull();
+        expect(
+            suggestTripDatesFromFlights([
+                { ...incoming, id: 'early', date: '2027-01-01' },
+                { ...outgoing, id: 'late', date: '2027-03-01' },
+            ])
+        ).toBeNull();
     });
 
     it('keeps valid flights, trims fields and drops junk or duplicates', () => {
