@@ -2,6 +2,7 @@ import {
     ArrowLeft,
     BedDouble,
     CalendarCheck,
+    CalendarDays,
     CalendarPlus,
     Coins,
     Crosshair,
@@ -32,6 +33,7 @@ interface MapPageProps {
     pinning: boolean;
     initialPlaceId: string | null;
     onToggleFavourite: (placeId: string) => void;
+    onQuickAdd: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
     onOpenTrip: () => void;
@@ -50,6 +52,7 @@ export function MapPage({
     pinning,
     initialPlaceId,
     onToggleFavourite,
+    onQuickAdd,
     onSchedule,
     onOpenDetails,
     onOpenTrip,
@@ -302,7 +305,10 @@ export function MapPage({
                                 <button
                                     type="button"
                                     className="btn btn--primary btn--sm"
-                                    onClick={() => onSchedule(selectedPlace.id)}
+                                    onClick={() =>
+                                        selectedEntry ? onSchedule(selectedPlace.id) : onQuickAdd(selectedPlace.id)
+                                    }
+                                    aria-label={selectedEntry ? undefined : `Add ${selectedPlace.name} to your plan`}
                                 >
                                     {selectedEntry ? (
                                         <CalendarCheck size={15} aria-hidden="true" />
@@ -311,6 +317,17 @@ export function MapPage({
                                     )}
                                     {selectedEntry ? 'Edit plan' : 'Add to plan'}
                                 </button>
+                                {selectedEntry ? null : (
+                                    <button
+                                        type="button"
+                                        className="btn btn--secondary btn--sm"
+                                        onClick={() => onSchedule(selectedPlace.id)}
+                                        aria-label={`Choose day and time for ${selectedPlace.name}`}
+                                    >
+                                        <CalendarDays size={15} aria-hidden="true" />
+                                        Choose day &amp; time
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className="btn btn--secondary btn--sm"

@@ -31,6 +31,7 @@ interface ExplorePageProps {
     filters: ExploreFilters;
     onFiltersChange: (next: ExploreFilters) => void;
     onToggleFavourite: (placeId: string) => void;
+    onQuickAdd: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
     navigate: (tab: TabId) => void;
@@ -46,6 +47,7 @@ export function ExplorePage({
     filters,
     onFiltersChange,
     onToggleFavourite,
+    onQuickAdd,
     onSchedule,
     onOpenDetails,
     navigate,
@@ -338,6 +340,7 @@ export function ExplorePage({
                                 currency={currency}
                                 exchangeRate={exchangeRate}
                                 onToggleFavourite={onToggleFavourite}
+                                onQuickAdd={onQuickAdd}
                                 onSchedule={onSchedule}
                                 onOpenDetails={onOpenDetails}
                             />

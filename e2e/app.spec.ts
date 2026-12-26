@@ -131,6 +131,55 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
     await expect(page.locator('.place-card')).toHaveCount(40);
 });
 
+test('quick add: one-tap add, Undo/Edit toast and choose day dialog', async ({ page }) => {
+    await page.goto('/');
+    const barbican = card(page, 'Barbican & City Walls');
+    await expect(barbican.getByRole('button', { name: 'Choose day and time for Barbican & City Walls' })).toBeVisible();
+
+    await barbican.getByRole('button', { name: 'Add Barbican & City Walls to your plan' }).click();
+
+    const toast = page.locator('.toast');
+    await expect(toast).toContainText('Added Barbican & City Walls to Day 1 at 19:30');
+    await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expect(toast.getByRole('button', { name: 'Edit' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(
+        await readStorage<Array<{ placeId: string; day: number; time: string }>>(page, STORAGE.schedule)
+    ).toContainEqual(expect.objectContaining({ placeId: 'barbican', day: 1, time: '19:30' }));
+
+    // Undo restores the unscheduled card.
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.toast')).toHaveCount(0);
+    await expect(barbican.getByRole('button', { name: 'Add Barbican & City Walls to your plan' })).toBeVisible();
+    expect(await readStorage<Array<{ placeId: string }>>(page, STORAGE.schedule)).not.toContainEqual(
+        expect.objectContaining({ placeId: 'barbican' })
+    );
+
+    // The secondary action still opens the day & time dialog.
+    await barbican.getByRole('button', { name: 'Choose day and time for Barbican & City Walls' }).click();
+    const chooseDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+    await expect(chooseDialog).toBeVisible();
+    await chooseDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(chooseDialog).toBeHidden();
+
+    // Quick add again, then use the Edit toast action to open the scheduling dialog.
+    await barbican.getByRole('button', { name: 'Add Barbican & City Walls to your plan' }).click();
+    await page.locator('.toast').getByRole('button', { name: 'Edit' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Edit stop' });
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel('Start time')).toHaveValue('19:30');
+    const dayStops = editDialog.locator('.schedule-day-stops');
+    await expect(dayStops).toContainText('Royal Castle');
+    await expect(dayStops).toContainText('13:30–15:00');
+    await expect(dayStops).not.toContainText('Barbican & City Walls');
+    await editDialog.getByRole('button', { name: 'Close schedule dialog' }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(
+        barbican.getByRole('button', { name: /Edit schedule for Barbican & City Walls — Day 1 at 19:30/ })
+    ).toBeVisible();
+    await expect(barbican.getByRole('button', { name: /Choose day and time/ })).toHaveCount(0);
+});
+
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
     await page.goto('/#/warsaw/plan');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
@@ -140,7 +189,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     // Add Barbican from Explore.
     await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
     await card(page, 'Barbican & City Walls')
-        .getByRole('button', { name: 'Add Barbican & City Walls to your plan' })
+        .getByRole('button', { name: 'Choose day and time for Barbican & City Walls' })
         .click();
 
     const addDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
@@ -152,6 +201,13 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await addDialog.getByLabel('Start time').fill('14:00');
     await expect(addDialog.locator('.conflict-box')).toContainText('This overlaps with another stop.');
     await expect(addDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
+    await expect(addDialog.getByRole('button', { name: 'Save anyway' })).toBeVisible();
+
+    // The conflict action applies the next non-overlapping start time (after the castle ends).
+    await addDialog.getByRole('button', { name: 'Use 15:00 instead' }).click();
+    await expect(addDialog.getByLabel('Start time')).toHaveValue('15:00');
+    await expect(addDialog.locator('.conflict-box')).toHaveCount(0);
+    await expect(addDialog.getByRole('button', { name: 'Add to plan' })).toBeVisible();
 
     // Switching day proposes the next slot on Day 2 (18:00).
     await addDialog.locator('label.segmented__option').filter({ hasText: 'Day 2' }).click();
@@ -177,14 +233,14 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     const day2Barbican = page.locator('.day-plan--2 .timeline__card').filter({ hasText: 'Barbican & City Walls' });
     await day2Barbican.getByRole('button', { name: 'Edit day and time for Barbican & City Walls' }).click();
 
-    const editDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    const editDialog = page.getByRole('dialog', { name: 'Edit stop' });
     await expect(editDialog).toBeVisible();
     await expect(editDialog.getByRole('radio', { name: /Day 2/ })).toBeChecked();
     await expect(editDialog.getByLabel('Start time')).toHaveValue('18:00');
     await editDialog.locator('label.segmented__option').filter({ hasText: 'Day 1' }).click();
     await editDialog.getByLabel('Start time').fill('11:45');
     await expect(editDialog.locator('.conflict-box')).toContainText('Wegetariański Bar Mleczny: 12:00–12:45');
-    await editDialog.getByRole('button', { name: 'Save changes' }).click();
+    await editDialog.getByRole('button', { name: 'Save anyway' }).click();
     await expect(editDialog).toBeHidden();
     await expect(page.locator('.toast')).toContainText('Barbican & City Walls moved to Day 1 at 11:45');
     await expect(page.locator('.timeline__card.has-overlap')).toHaveCount(2);
@@ -192,7 +248,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     // Tidy it up to 11:30 (ends 12:00) — the overlap warning disappears.
     const day1Barbican = page.locator('.day-plan--1 .timeline__card').filter({ hasText: 'Barbican & City Walls' });
     await day1Barbican.getByRole('button', { name: 'Edit day and time for Barbican & City Walls' }).click();
-    const tidyDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    const tidyDialog = page.getByRole('dialog', { name: 'Edit stop' });
     await tidyDialog.getByLabel('Start time').fill('11:30');
     await expect(tidyDialog.locator('.conflict-box')).toHaveCount(0);
     await tidyDialog.getByRole('button', { name: 'Save changes' }).click();
@@ -270,6 +326,10 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     await page.getByRole('button', { name: 'Add Wilanów Palace & Gardens to your plan' }).click();
     const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
     await expect(scheduleDialog.getByRole('radio', { name: /Wed 6 Jan/ })).toBeChecked();
+    await expect(
+        scheduleDialog.locator('label.segmented__option').filter({ hasText: 'Wed 6 Jan' }).locator('.segmented__advice')
+    ).toHaveText('Closed');
+    await expect(scheduleDialog.locator('.schedule-day-stops')).toContainText('Nothing else planned for this day yet.');
     await expect(scheduleDialog.locator('.date-advice')).toContainText('Palace closed 21 Dec 2026–31 Jan 2027');
     await scheduleDialog.getByLabel('Start time').fill('10:00');
     await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
@@ -290,7 +350,7 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
         .locator('.outside-stop')
         .getByRole('button', { name: /Move Wilanów Palace & Gardens/ })
         .click();
-    const moveDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    const moveDialog = page.getByRole('dialog', { name: 'Edit stop' });
     await expect(moveDialog.locator('.conflict-box')).toContainText('outside your current trip dates');
     await moveDialog.locator('label.segmented__option').filter({ hasText: 'Tue 5 Jan' }).click();
     await moveDialog.getByLabel('Start time').fill('19:00');
@@ -563,6 +623,7 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     const detailDialog = page.getByRole('dialog', { name: 'Royal Castle' });
     await expect(detailDialog).toBeVisible();
     await expect(detailDialog).toContainText('Wednesdays are free');
+    await expect(detailDialog.getByRole('button', { name: /favourites/ })).toHaveCount(1);
     await expect(detailDialog.locator('.detail-fact__links a')).toHaveCount(1);
     await expect(detailDialog.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
         'href',
@@ -572,7 +633,7 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 13:30/ }).click();
     await expect(detailDialog).toBeHidden();
 
-    const scheduleDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    const scheduleDialog = page.getByRole('dialog', { name: 'Edit stop' });
     await expect(scheduleDialog).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(true);
     // Escape closes the native dialog and releases the scroll lock.
@@ -756,7 +817,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(detailDialog.locator('a[href="https://masterclass.artofliving.pl/en"]')).toHaveCount(1);
 
     // Scheduling suggests the fixed 11:00 start and warns about clashes with the starter Day 1.
-    await detailDialog.getByRole('button', { name: 'Add to my plan' }).click();
+    await detailDialog.getByRole('button', { name: /Choose day and time for Gurudev/ }).click();
     await expect(detailDialog).toBeHidden();
     const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
     await expect(scheduleDialog).toBeVisible();
@@ -765,7 +826,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(scheduleDialog).toContainText('Fixed date: Wed 6 Jan 2027');
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Walkative Free Walking Tour: 09:00–11:30');
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
-    await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
+    await scheduleDialog.getByRole('button', { name: 'Save anyway' }).click();
     await expect(scheduleDialog).toBeHidden();
     await expect(page.locator('.toast')).toContainText('added to Day 1 at 11:00');
     await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
@@ -850,7 +911,7 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     // Schedule dialog.
     await page.goto('/#/warsaw/explore');
     await card(page, 'Barbican & City Walls')
-        .getByRole('button', { name: 'Add Barbican & City Walls to your plan' })
+        .getByRole('button', { name: 'Choose day and time for Barbican & City Walls' })
         .click();
     await page.waitForTimeout(350);
     await audit('Schedule dialog');

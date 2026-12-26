@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { ToastMessage } from '../types';
 
@@ -8,31 +8,74 @@ interface ToastProps {
     onDismiss: () => void;
 }
 
+const DEFAULT_DURATION_MS = 4200;
+const ACTION_DURATION_MS = 10_000;
+
+function toastDuration(toast: ToastMessage, actionCount: number): number {
+    if (toast.durationMs !== undefined) return toast.durationMs;
+    return actionCount > 0 ? ACTION_DURATION_MS : DEFAULT_DURATION_MS;
+}
+
 export function Toast({ toast, onDismiss }: ToastProps) {
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const paused = hovered || focused;
+    const remainingRef = useRef(0);
+
+    const actions = toast ? (toast.actions ?? (toast.action ? [toast.action] : [])) : [];
+    const duration = toast ? toastDuration(toast, actions.length) : 0;
+    const toastId = toast?.id ?? null;
+
     useEffect(() => {
-        if (!toast || toast.persistent) return undefined;
-        const duration = toast.action ? 7000 : 4200;
-        const timer = window.setTimeout(onDismiss, duration);
-        return () => window.clearTimeout(timer);
-    }, [toast, onDismiss]);
+        if (toastId === null) return;
+        remainingRef.current = duration;
+        setHovered(false);
+        setFocused(false);
+    }, [toastId, duration]);
+
+    useEffect(() => {
+        if (!toast || toast.persistent || paused) return undefined;
+        if (remainingRef.current <= 0) remainingRef.current = duration;
+        const wait = remainingRef.current;
+        const startedAt = Date.now();
+        const timer = window.setTimeout(onDismiss, wait);
+        return () => {
+            window.clearTimeout(timer);
+            remainingRef.current = Math.max(0, wait - (Date.now() - startedAt));
+        };
+    }, [toast, duration, paused, onDismiss]);
 
     if (!toast) return null;
 
     return (
-        <div className="toast" role="status" aria-live="polite">
+        <div
+            className="toast"
+            role="status"
+            aria-live="polite"
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
+            onBlur={event => {
+                const nextTarget = event.relatedTarget;
+                if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+                    setFocused(false);
+                }
+            }}
+        >
             <span className="toast__text">{toast.text}</span>
-            {toast.action ? (
+            {actions.map((action, index) => (
                 <button
+                    key={`${action.label}-${index}`}
                     type="button"
                     className="toast__action"
                     onClick={() => {
-                        toast.action?.onClick();
+                        action.onClick();
                         onDismiss();
                     }}
                 >
-                    {toast.action.label}
+                    {action.label}
                 </button>
-            ) : null}
+            ))}
             <button type="button" className="toast__close" onClick={onDismiss} aria-label="Dismiss notification">
                 <X size={16} aria-hidden="true" />
             </button>
