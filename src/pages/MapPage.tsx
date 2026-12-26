@@ -10,7 +10,7 @@ import {
     MapPin,
     Navigation,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { MapView } from '../components/MapView';
@@ -67,6 +67,7 @@ export function MapPage({
     const [favouritesOnly, setFavouritesOnly] = useState(false);
     const [query, setQuery] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);
+    const selectedPanelRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
         if (initialPlaceId) setSelectedId(initialPlaceId);
@@ -114,18 +115,15 @@ export function MapPage({
     const hasFilters = category !== 'all' || freeOnly || favouritesOnly || query.trim() !== '';
 
     useEffect(() => {
-        if (!selectedId) return undefined;
-        if (!window.matchMedia('(max-width: 1000px)').matches) return undefined;
-        const timer = window.setTimeout(() => {
-            const panel = document.querySelector('.map-selected');
-            if (!panel) return;
-            const rect = panel.getBoundingClientRect();
-            const offscreen = rect.top < 0 || rect.bottom > window.innerHeight;
-            if (!offscreen) return;
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            panel.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
-        }, 0);
-        return () => window.clearTimeout(timer);
+        if (!selectedId) return;
+        if (!window.matchMedia('(max-width: 1000px)').matches) return;
+        const panel = selectedPanelRef.current;
+        if (!panel) return;
+        const rect = panel.getBoundingClientRect();
+        const offscreen = rect.top < 0 || rect.bottom > window.innerHeight;
+        if (!offscreen) return;
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        panel.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
     }, [selectedId]);
 
     const selectedStyle = selectedMeta
@@ -285,7 +283,7 @@ export function MapPage({
                     )}
 
                     {selectedPlace && selectedMeta ? (
-                        <article className="map-selected" style={selectedStyle}>
+                        <article className="map-selected" style={selectedStyle} ref={selectedPanelRef}>
                             <div className="map-selected__top">
                                 <div className="map-selected__badges">
                                     <span className="badge badge--category">
