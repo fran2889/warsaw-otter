@@ -28,11 +28,19 @@ function handlePopState(): void {
     const top = modalHistoryStack[modalHistoryStack.length - 1];
     if (!top || top.id === currentId) return;
 
+    const targetIndex = modalHistoryStack.findIndex(entry => entry.id === currentId);
+    if (targetIndex === -1 && currentId !== null) {
+        // Moving forward into a stale dialog entry (its dialog already closed):
+        // return to the active entry instead of closing the dialog underneath.
+        window.history.back();
+        return;
+    }
+
     // Close the topmost dialog(s) whose history entry was left behind.
-    for (let index = modalHistoryStack.length - 1; index >= 0; index -= 1) {
+    const closeFrom = targetIndex === -1 ? 0 : targetIndex + 1;
+    for (let index = modalHistoryStack.length - 1; index >= closeFrom; index -= 1) {
         const entry = modalHistoryStack[index];
         if (!entry) continue;
-        if (entry.id === currentId) break;
         modalHistoryStack.splice(index, 1);
         entry.onClose();
     }

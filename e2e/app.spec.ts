@@ -633,6 +633,23 @@ test('dialogs: Back closes instead of navigating, focus returns and mobile detai
     expect(await page.evaluate(() => window.location.hash)).toBe(planHash);
     await expect(editButton).toBeFocused();
 
+    // Nested dialogs back out one level; Forward must not close the dialog underneath.
+    await page.goto('/#/warsaw/explore');
+    await card(page, 'Royal Castle').getByRole('button', { name: 'Details', exact: true }).click();
+    const nestedDetail = page.getByRole('dialog', { name: 'Royal Castle' });
+    await expect(nestedDetail).toBeVisible();
+    await nestedDetail.getByRole('button', { name: /Edit schedule · Day 1/ }).click();
+    const nestedSchedule = page.getByRole('dialog', { name: 'Move this stop' });
+    await expect(nestedSchedule).toBeVisible();
+    await page.goBack();
+    await expect(nestedSchedule).toBeHidden();
+    await expect(nestedDetail).toBeVisible();
+    await page.goForward();
+    await expect(nestedDetail).toBeVisible();
+    await expect(nestedSchedule).toBeHidden();
+    await nestedDetail.getByRole('button', { name: 'Close place details' }).click();
+    await expect(nestedDetail).toBeHidden();
+
     // On a phone viewport the primary detail action stays within the visible dialog area.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/warsaw/explore');
