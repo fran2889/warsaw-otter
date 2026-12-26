@@ -662,6 +662,18 @@ test('dialogs: Back closes instead of navigating, focus returns and mobile detai
     await page.goBack();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
 
+    // Saving a nested schedule closes both dialogs and their history entries together.
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+    await card(page, 'Royal Castle').getByRole('button', { name: 'Details', exact: true }).click();
+    const savedDetail = page.getByRole('dialog', { name: 'Royal Castle' });
+    await savedDetail.getByRole('button', { name: /Edit schedule/ }).click();
+    const savedSchedule = page.getByRole('dialog', { name: 'Move this stop' });
+    await savedSchedule.getByRole('button', { name: 'Save changes' }).click();
+    await expect(savedSchedule).toBeHidden();
+    await expect(savedDetail).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
+
     // On a phone viewport the primary detail action stays within the visible dialog area.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/warsaw/explore');
@@ -898,11 +910,8 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
     await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
     await expect(scheduleDialog).toBeHidden();
-    await expect(detailDialog).toBeVisible();
-    await expect(detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 11:00/ })).toBeVisible();
-    await expect(page.locator('.toast')).toContainText('added to Day 1 at 11:00');
-    await detailDialog.getByRole('button', { name: 'Close place details' }).click();
     await expect(detailDialog).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('added to Day 1 at 11:00');
     await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
 
     // The plan shows the event’s fixed date, full time range and price tier.

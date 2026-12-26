@@ -25,6 +25,8 @@ let nextModalId = 1;
 const modalHistoryStack: ModalHistoryEntry[] = [];
 let modalHistoryListening = false;
 let openModalCount = 0;
+let pendingHistoryBackSteps = 0;
+let historyBackQueued = false;
 
 function currentModalStateId(): number | null {
     return getModalStateId(window.history.state);
@@ -57,6 +59,22 @@ function listenForModalHistory(): void {
     if (modalHistoryListening) return;
     window.addEventListener('popstate', handlePopState);
     modalHistoryListening = true;
+}
+
+function queueModalHistoryBack(): void {
+    if (historyBackQueued) return;
+    historyBackQueued = true;
+    queueMicrotask(() => {
+        historyBackQueued = false;
+        const steps = pendingHistoryBackSteps;
+        pendingHistoryBackSteps = 0;
+        const currentId = currentModalStateId();
+        if (steps === 0 || currentId === null) return;
+        if (modalHistoryStack.some(entry => entry.id === currentId)) return;
+        // Several dialogs can close in one commit (e.g. saving a nested schedule);
+        // pop all of their entries together so no stale duplicate remains.
+        window.history.go(-steps);
+    });
 }
 
 /**
@@ -107,10 +125,13 @@ export function Modal({ open, onClose, labelledBy, children, size = 'default' }:
                 activeEntryRef.current = null;
 
                 const stackIndex = modalHistoryStack.findIndex(item => item.id === active.id);
-                if (stackIndex !== -1) modalHistoryStack.splice(stackIndex, 1);
-                // Closing from UI/Escape also removes this dialog's history entry. When the
-                // entry was already popped by Back, the stack entry is gone, so don't go back again.
-                if (stackIndex !== -1 && currentModalStateId() === active.id) window.history.back();
+                if (stackIndex !== -1) {
+                    // Closing from UI/Escape also removes this dialog's history entry. When the
+                    // entry was already popped by Back, the stack entry is gone, so don't go back again.
+                    modalHistoryStack.splice(stackIndex, 1);
+                    pendingHistoryBackSteps += 1;
+                    queueModalHistoryBack();
+                }
 
                 if (dialog.open) dialog.close();
                 openModalCount = Math.max(0, openModalCount - 1);
