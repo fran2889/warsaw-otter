@@ -5554,7 +5554,8 @@ ol {
 }
 
 @media (max-width: 359px) {
-  /* Keep the enlarged currency controls and offline chip inside 320px headers. */
+  /* Keep the enlarged currency controls and offline chip inside 320px headers.
+     Limitation: hides the city picker at this width; switch via a #/<cityId>/ link. */
   .city-switcher {
     display: none;
   }

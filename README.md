@@ -546,7 +546,10 @@ built with `defineCity(...)`, then add its metadata and lazy `load` function to
 `CITY_REGISTRY` in `src/cities/registry.ts`. The registry metadata powers the
 header picker, which appears once more than one city is registered; the pack is
 loaded on selection in its own chunk. State is keyed by city id automatically
-(`src/lib/storage.ts`), and routes use `#/<cityId>/<tab>`.
+(`src/lib/storage.ts`), and routes use `#/<cityId>/<tab>`. On very narrow
+screens (≤359 px) the header hides the city picker to leave room for the 44 px
+currency controls and offline status chip; switching cities at that width
+requires navigating directly to a `#/<cityId>/...` route.
 `src/cities/cities.test.ts` validates every registered pack (unique place ids,
 schedule references, coordinates inside map bounds and non-empty essentials).
 
