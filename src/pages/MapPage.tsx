@@ -9,18 +9,18 @@ import {
     Info,
     MapPin,
     Navigation,
-    Search,
-    X,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { MapView } from '../components/MapView';
+import { SearchField } from '../components/SearchField';
 import { CATEGORY_LIST, CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { formatDayReference } from '../lib/dates';
-import { formatDuration, normalizeSearchText, pluralize } from '../lib/format';
+import { formatDuration, pluralize } from '../lib/format';
 import { distanceFromHotel } from '../lib/itinerary';
+import { matchesPlaceSearch } from '../lib/placeSearch';
 import type { Category, Currency, ExchangeRate, Hotel, Place, ScheduleEntry, TripDates } from '../types';
 
 interface MapPageProps {
@@ -80,32 +80,14 @@ export function MapPage({
     const scheduleByPlace = useMemo(() => new Map(schedule.map(entry => [entry.placeId, entry])), [schedule]);
 
     const visiblePlaces = useMemo(() => {
-        const normalizedQuery = normalizeSearchText(query.trim());
         return places.filter(place => {
             if (category !== 'all' && place.category !== category) return false;
             if (freeOnly && place.minCost !== 0) return false;
             if (favouritesOnly && !favouriteSet.has(place.id)) return false;
-            if (normalizedQuery) {
-                const haystack = normalizeSearchText(
-                    [
-                        place.name,
-                        place.area,
-                        place.summary,
-                        place.why,
-                        place.tip,
-                        place.tags.join(' '),
-                        place.address,
-                        place.hours,
-                        place.costLabel,
-                        place.eventDate ?? '',
-                        place.eventSchedule?.map(slot => `${slot.time} ${slot.label}`).join(' ') ?? '',
-                    ].join(' ')
-                );
-                if (!haystack.includes(normalizedQuery)) return false;
-            }
+            if (!matchesPlaceSearch(place, query, currency, exchangeRate)) return false;
             return true;
         });
-    }, [category, freeOnly, favouritesOnly, favouriteSet, places, query]);
+    }, [category, freeOnly, favouritesOnly, favouriteSet, places, query, currency, exchangeRate]);
 
     useEffect(() => {
         if (selectedId && !visiblePlaces.some(place => place.id === selectedId)) {
@@ -251,28 +233,13 @@ export function MapPage({
                     ) : null}
                 </div>
                 <div className="map-toolbar__search">
-                    <div className="search-field">
-                        <Search size={18} aria-hidden="true" />
-                        <input
-                            id="map-search"
-                            type="search"
-                            value={query}
-                            onChange={event => setQuery(event.target.value)}
-                            placeholder="Search places, food, free days…"
-                            aria-label="Search places on the map"
-                            autoComplete="off"
-                        />
-                        {query ? (
-                            <button
-                                type="button"
-                                className="search-field__clear"
-                                onClick={() => setQuery('')}
-                                aria-label="Clear map search"
-                            >
-                                <X size={15} aria-hidden="true" />
-                            </button>
-                        ) : null}
-                    </div>
+                    <SearchField
+                        id="map-search"
+                        value={query}
+                        onChange={setQuery}
+                        ariaLabel="Search places on the map"
+                        clearLabel="Clear map search"
+                    />
                 </div>
             </div>
 

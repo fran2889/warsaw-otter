@@ -8,7 +8,6 @@ import {
     Info,
     Luggage,
     MapPin,
-    Search,
     SearchX,
     X,
 } from 'lucide-react';
@@ -16,10 +15,11 @@ import { type CSSProperties, type FormEvent, type MouseEvent, useEffect, useMemo
 
 import { useCity } from '../cities/CityContext';
 import { PlaceCard } from '../components/PlaceCard';
-import { CATEGORY_LABELS, CATEGORY_LIST } from '../lib/categories';
-import { convertMoneyText } from '../lib/currency';
-import { normalizeSearchText, pluralize } from '../lib/format';
+import { SearchField } from '../components/SearchField';
+import { CATEGORY_LIST } from '../lib/categories';
+import { pluralize } from '../lib/format';
 import { summarizeDay, summarizePlan } from '../lib/itinerary';
+import { matchesPlaceSearch } from '../lib/placeSearch';
 import type { Currency, ExchangeRate, ExploreFilters, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
 
 interface ExplorePageProps {
@@ -37,41 +37,6 @@ interface ExplorePageProps {
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
     navigate: (tab: TabId) => void;
-}
-
-interface SearchFieldProps {
-    id: string;
-    value: string;
-    onChange: (value: string) => void;
-    ariaLabel: string;
-    clearLabel: string;
-}
-
-function SearchField({ id, value, onChange, ariaLabel, clearLabel }: SearchFieldProps) {
-    return (
-        <div className="search-field">
-            <Search size={18} aria-hidden="true" />
-            <input
-                id={id}
-                type="search"
-                value={value}
-                onChange={event => onChange(event.target.value)}
-                placeholder="Search places, food, free days…"
-                aria-label={ariaLabel}
-                autoComplete="off"
-            />
-            {value ? (
-                <button
-                    type="button"
-                    className="search-field__clear"
-                    onClick={() => onChange('')}
-                    aria-label={clearLabel}
-                >
-                    <X size={15} aria-hidden="true" />
-                </button>
-            ) : null}
-        </div>
-    );
 }
 
 function showShortlist(focusSearch = false) {
@@ -112,31 +77,11 @@ export function ExplorePage({
     const scheduleByPlace = useMemo(() => new Map(schedule.map(entry => [entry.placeId, entry])), [schedule]);
 
     const filteredPlaces = useMemo(() => {
-        const query = normalizeSearchText(filters.query.trim());
         return places.filter(place => {
             if (filters.category !== 'all' && place.category !== filters.category) return false;
             if (filters.freeOnly && place.minCost !== 0) return false;
             if (filters.favouritesOnly && !favouriteSet.has(place.id)) return false;
-            if (query) {
-                const haystack = normalizeSearchText(
-                    [
-                        place.name,
-                        place.area,
-                        place.summary,
-                        place.why,
-                        place.tip,
-                        place.tags.join(' '),
-                        place.address,
-                        place.hours,
-                        place.eventDate ?? '',
-                        place.eventSchedule?.map(slot => `${slot.time} ${slot.label}`).join(' ') ?? '',
-                        CATEGORY_LABELS[place.category],
-                        place.costLabel,
-                        convertMoneyText(place.costLabel, currency, exchangeRate),
-                    ].join(' ')
-                );
-                if (!haystack.includes(query)) return false;
-            }
+            if (!matchesPlaceSearch(place, filters.query, currency, exchangeRate)) return false;
             return true;
         });
     }, [filters, favouriteSet, currency, exchangeRate, places]);
