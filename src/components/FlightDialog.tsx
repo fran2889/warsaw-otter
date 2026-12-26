@@ -1,11 +1,18 @@
-import { PlaneLanding, PlaneTakeoff, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, PlaneLanding, PlaneTakeoff, Trash2, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { AirportOption } from '../lib/airportSearch';
-import { DIRECTION_LABELS, FLIGHT_DIRECTIONS, type FlightDraft, isValidFlightDate } from '../lib/flights';
+import {
+    defaultFlightDate,
+    DIRECTION_LABELS,
+    FLIGHT_DIRECTIONS,
+    flightDateTripNote,
+    type FlightDraft,
+    isValidFlightDate,
+} from '../lib/flights';
 import { isValidTime } from '../lib/schedule';
-import type { Flight, FlightDirection } from '../types';
+import type { Flight, FlightDirection, TripDates } from '../types';
 import { Modal } from './Modal';
 
 type FieldKey = 'flightNumber' | 'city' | 'date' | 'departureTime' | 'arrivalTime';
@@ -22,19 +29,22 @@ const FIELD_IDS: Record<FieldKey, string> = {
 
 interface FlightDialogProps {
     initialDirection: FlightDirection;
+    tripDates: TripDates | null;
     flight?: Flight | null;
     onClose: () => void;
     onSave: (draft: FlightDraft, flightId?: string) => void;
     onDelete: (flightId: string) => void;
 }
 
-export function FlightDialog({ initialDirection, flight, onClose, onSave, onDelete }: FlightDialogProps) {
+export function FlightDialog({ initialDirection, tripDates, flight, onClose, onSave, onDelete }: FlightDialogProps) {
     const activeCity = useCity();
+    const initialFlightDate = flight?.date ?? defaultFlightDate(flight?.direction ?? initialDirection, tripDates);
     const [direction, setDirection] = useState<FlightDirection>(flight?.direction ?? initialDirection);
     const [flightNumber, setFlightNumber] = useState(flight?.flightNumber ?? '');
     const [airport, setAirport] = useState<string>(flight?.airport ?? activeCity.airports[0]?.code ?? '');
     const [city, setCity] = useState(flight?.city ?? '');
-    const [date, setDate] = useState(flight?.date ?? '');
+    const [date, setDate] = useState(initialFlightDate);
+    const [dateEdited, setDateEdited] = useState(false);
     const [departureTime, setDepartureTime] = useState(flight?.departureTime ?? '');
     const [arrivalTime, setArrivalTime] = useState(flight?.arrivalTime ?? '');
     const [notes, setNotes] = useState(flight?.notes ?? '');
@@ -65,6 +75,10 @@ export function FlightDialog({ initialDirection, flight, onClose, onSave, onDele
     const DirectionIcon = isIncoming ? PlaneLanding : PlaneTakeoff;
     const showSuggestions = cityListOpen && citySuggestions.length > 0;
     const activeAirport = showSuggestions ? citySuggestions[activeSuggestion] : undefined;
+    const dateTripNote = flightDateTripNote(direction, date, tripDates);
+    const dateDescriptionIds = [errors.date ? 'flight-date-error' : null, dateTripNote ? 'flight-date-trip-hint' : null]
+        .filter(Boolean)
+        .join(' ');
 
     const clearError = (key: FieldKey) => {
         setErrors(previous => {
@@ -73,6 +87,15 @@ export function FlightDialog({ initialDirection, flight, onClose, onSave, onDele
             delete next[key];
             return next;
         });
+    };
+
+    const handleDirectionChange = (nextDirection: FlightDirection) => {
+        setDirection(nextDirection);
+        clearError('city');
+        if (!flight && !dateEdited) {
+            setDate(defaultFlightDate(nextDirection, tripDates));
+            clearError('date');
+        }
     };
 
     const handleCityFocus = () => {
@@ -216,10 +239,7 @@ export function FlightDialog({ initialDirection, flight, onClose, onSave, onDele
                                     name="flight-direction"
                                     value={option}
                                     checked={direction === option}
-                                    onChange={() => {
-                                        setDirection(option);
-                                        clearError('city');
-                                    }}
+                                    onChange={() => handleDirectionChange(option)}
                                 />
                                 <span className="segmented__box">
                                     <strong>{DIRECTION_LABELS[option]}</strong>
@@ -367,14 +387,29 @@ export function FlightDialog({ initialDirection, flight, onClose, onSave, onDele
                             value={date}
                             onChange={event => {
                                 setDate(event.target.value);
+                                setDateEdited(true);
                                 clearError('date');
                             }}
                             aria-invalid={Boolean(errors.date)}
-                            aria-describedby={errors.date ? 'flight-date-error' : undefined}
+                            aria-describedby={dateDescriptionIds || undefined}
                         />
                         {errors.date ? (
                             <p className="field-error" id="flight-date-error">
                                 {errors.date}
+                            </p>
+                        ) : null}
+                        {dateTripNote ? (
+                            <p
+                                id="flight-date-trip-hint"
+                                className={`flight-date-note flight-date-note--${dateTripNote.status}`}
+                                role="status"
+                            >
+                                {dateTripNote.status === 'warning' ? (
+                                    <AlertTriangle size={15} aria-hidden="true" />
+                                ) : (
+                                    <CalendarCheck size={15} aria-hidden="true" />
+                                )}
+                                <span>{dateTripNote.message}</span>
                             </p>
                         ) : null}
                     </div>

@@ -131,6 +131,48 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
     await expect(page.locator('.place-card')).toHaveCount(40);
 });
 
+test('explore & map: shared filters and search carry across tabs', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Search places').fill('paczki');
+    await expect(page.locator('.place-card')).toHaveCount(1);
+
+    await page.locator('.primary-nav').getByRole('link', { name: 'Map', exact: true }).click();
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    const mapToolbar = page.locator('.map-toolbar');
+    await expect(mapToolbar.getByLabel('Search places')).toHaveValue('paczki');
+    await expect(page.locator('.map-list-item')).toHaveCount(1);
+    await expect(page.locator('.map-list-item')).toContainText('Blikle pączki');
+
+    await mapToolbar.getByRole('button', { name: 'Clear search' }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(40);
+
+    await mapToolbar.getByRole('button', { name: /^Outdoors/ }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(7);
+    await mapToolbar.getByRole('button', { name: 'Free entry' }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(6);
+
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page.locator('.place-card')).toHaveCount(6);
+    await expect(page.getByLabel('Search places')).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Free entry' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.filter-chips').getByRole('button', { name: /^Outdoors/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+
+    await page.locator('.primary-nav').getByRole('link', { name: 'Map', exact: true }).click();
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    await expect(page.locator('.map-list-item')).toHaveCount(6);
+    await page.locator('.map-toolbar').getByRole('button', { name: 'Clear map filters' }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(40);
+
+    await page.locator('.map-toolbar').getByLabel('Search places').fill('paczki');
+    await expect(page.locator('.map-list-item')).toHaveCount(1);
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page.locator('.place-card')).toHaveCount(1);
+    await expect(page.getByLabel('Search places')).toHaveValue('paczki');
+});
+
 test('plan: add a stop, resolve a clash, move it, persist, undo removal', async ({ page }) => {
     await page.goto('/#/warsaw/plan');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
@@ -312,6 +354,50 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     await expect(
         page.locator('.day-plan--2 .timeline__title-btn').filter({ hasText: 'Wilanów Palace & Gardens' })
     ).toHaveCount(0);
+});
+
+test('dates: smart end-date suggestion, quick picks and live validation', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Trip dates' });
+    const save = dialog.getByRole('button', { name: 'Save dates' });
+    await expect(save).toBeDisabled();
+
+    // Picking a first day suggests a four-day, three-night trip.
+    await dialog.getByLabel('First day').fill('2027-01-04');
+    await expect(dialog.getByLabel('Last day')).toHaveValue('2027-01-07');
+    await expect(dialog).toContainText('4 days · 3 nights');
+    await expect(save).toBeEnabled();
+
+    // Quick duration chips adjust the end date.
+    await dialog.getByRole('button', { name: '2 nights' }).click();
+    await expect(dialog.getByLabel('Last day')).toHaveValue('2027-01-06');
+    await expect(dialog).toContainText('3 days · 2 nights');
+
+    // Live validation before submit, with Save disabled until valid.
+    await dialog.getByLabel('Last day').fill('2027-01-03');
+    await expect(dialog.locator('#trip-dates-error')).toContainText('The last day can’t be before the first day.');
+    await expect(save).toBeDisabled();
+
+    await dialog.getByLabel('Last day').fill('2027-03-01');
+    await expect(dialog.locator('#trip-dates-error')).toContainText('Keep the trip to 31 days or fewer.');
+    await expect(save).toBeDisabled();
+
+    // Changing the first day past an earlier end date suggests a fresh end date.
+    await dialog.getByLabel('Last day').fill('2027-01-05');
+    await dialog.getByLabel('First day').fill('2027-02-10');
+    await expect(dialog.getByLabel('Last day')).toHaveValue('2027-02-13');
+    await expect(dialog).toContainText('4 days · 3 nights');
+    await expect(save).toBeEnabled();
+
+    await dialog.getByLabel('Last day').fill('');
+    await expect(dialog.locator('#trip-dates-error')).toContainText('Choose both your first and last day.');
+    await expect(save).toBeDisabled();
+
+    await dialog.getByLabel('Last day').fill('2027-02-13');
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('Trip dates set: Wed 10 – Sat 13 Feb 2027');
 });
 
 test('trip: hotel search, door-to-door estimates, map pick and persistence', async ({ page }) => {
@@ -545,6 +631,53 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
     await expect(page.locator('.flight-card--outgoing')).toHaveCount(0);
     await expect(page.locator('.flight-group--outgoing .flight-empty')).toBeVisible();
     expect(await readStorage<unknown[]>(page, STORAGE.flights)).toHaveLength(1);
+});
+
+test('flights: default dates from trip range and warn when outside the trip', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates' }).click();
+    const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await datesDialog.getByLabel('First day').fill('2027-01-04');
+    await datesDialog.getByRole('button', { name: 'Save dates' }).click();
+    await expect(datesDialog).toBeHidden();
+
+    await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
+    await page.getByRole('button', { name: 'Add incoming' }).click();
+    const incoming = page.getByRole('dialog');
+    await expect(incoming.getByLabel('Date')).toHaveValue('2027-01-04');
+    await expect(incoming.locator('#flight-date-trip-hint')).toContainText('Matches your trip start date');
+
+    // A date outside the trip range shows a gentle warning.
+    await incoming.getByLabel('Date').fill('2027-01-10');
+    await expect(incoming.locator('#flight-date-trip-hint')).toContainText('outside your trip dates');
+
+    // Changing direction keeps a date the user edited.
+    await incoming.getByRole('radio', { name: /Outgoing/ }).check();
+    await expect(incoming.getByLabel('Date')).toHaveValue('2027-01-10');
+    await incoming.getByRole('button', { name: 'Close flight dialog' }).click();
+
+    // A fresh outgoing flight defaults to the trip end date; switching direction before editing updates it.
+    await page.getByRole('button', { name: 'Add outgoing' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add outgoing flight' })).toBeVisible();
+    const outgoing = page.getByRole('dialog');
+    await expect(outgoing.getByLabel('Date')).toHaveValue('2027-01-07');
+    await expect(outgoing.locator('#flight-date-trip-hint')).toContainText('Matches your trip end date');
+    await outgoing.getByRole('radio', { name: /Incoming/ }).check();
+    await expect(page.getByRole('dialog', { name: 'Add incoming flight' })).toBeVisible();
+    await expect(outgoing.getByLabel('Date')).toHaveValue('2027-01-04');
+
+    await outgoing.getByLabel('Flight number').fill('LO 280');
+    await outgoing.getByLabel('From — city or airport').fill('London Heathrow (LHR)');
+    await outgoing.getByLabel('Departs').fill('13:10');
+    await outgoing.getByRole('button', { name: 'Save flight' }).click();
+    await expect(outgoing).toBeHidden();
+
+    // Existing flights keep their own date when edited or when direction changes.
+    await page.getByRole('button', { name: 'Edit incoming flight LO 280' }).click();
+    const editDialog = page.getByRole('dialog');
+    await expect(editDialog.getByLabel('Date')).toHaveValue('2027-01-04');
+    await editDialog.getByRole('radio', { name: /Outgoing/ }).check();
+    await expect(editDialog.getByLabel('Date')).toHaveValue('2027-01-04');
 });
 
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {

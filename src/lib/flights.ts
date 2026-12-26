@@ -1,6 +1,6 @@
 import type { CityAirport } from '../cities/types';
-import type { Flight, FlightDirection } from '../types';
-import { formatFlightDate, isValidFlightDate } from './dates';
+import type { Flight, FlightDirection, TripDates } from '../types';
+import { formatFlightDate, formatTripDateRange, isValidFlightDate, isValidIsoDate, isValidTripDates } from './dates';
 import { isValidTime } from './schedule';
 
 export { formatFlightDate, isValidFlightDate };
@@ -92,4 +92,51 @@ export function formatFlightTimes(flight: Pick<Flight, 'departureTime' | 'arriva
     return flight.arrivalTime
         ? `Departs ${flight.departureTime} · Arrives ${flight.arrivalTime}`
         : `Departs ${flight.departureTime}`;
+}
+
+/** Suggested date for a new flight: arrival day for incoming, departure day for outgoing. */
+export function defaultFlightDate(direction: FlightDirection, tripDates: TripDates | null): string {
+    if (!tripDates || !isValidTripDates(tripDates)) return '';
+    return direction === 'incoming' ? tripDates.startDate : tripDates.endDate;
+}
+
+export interface FlightDateTripNote {
+    status: 'warning' | 'aligned' | 'inside';
+    message: string;
+}
+
+/** Gentle, non-blocking note comparing a flight date with the trip range. */
+export function flightDateTripNote(
+    direction: FlightDirection,
+    date: string,
+    tripDates: TripDates | null
+): FlightDateTripNote | null {
+    if (!tripDates || !isValidTripDates(tripDates) || !isValidIsoDate(date)) return null;
+
+    const range = formatTripDateRange(tripDates.startDate, tripDates.endDate);
+    if (date < tripDates.startDate || date > tripDates.endDate) {
+        return {
+            status: 'warning',
+            message: `This date is outside your trip dates (${range}). You can still save the flight.`,
+        };
+    }
+    if (date === tripDates.startDate) {
+        return {
+            status: 'aligned',
+            message:
+                direction === 'incoming'
+                    ? `Matches your trip start date (${range}) — arrival day.`
+                    : `Matches your trip start date (${range}).`,
+        };
+    }
+    if (date === tripDates.endDate) {
+        return {
+            status: 'aligned',
+            message:
+                direction === 'outgoing'
+                    ? `Matches your trip end date (${range}) — departure day.`
+                    : `Matches your trip end date (${range}).`,
+        };
+    }
+    return { status: 'inside', message: `Falls within your trip dates (${range}).` };
 }
