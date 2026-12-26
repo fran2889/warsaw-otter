@@ -538,11 +538,11 @@ views build their navigation link for the current platform in `src/lib/maps.ts`
 To add another city, create `src/cities/<cityId>/index.ts` exporting a pack
 built with `defineCity(...)`, then add its metadata and lazy `load` function to
 `CITY_REGISTRY` in `src/cities/registry.ts`. The registry metadata powers the
-header picker; the pack is loaded on selection in its own chunk. State is keyed
-by city id automatically (`src/lib/storage.ts`), and routes use
-`#/<cityId>/<tab>`. `src/cities/cities.test.ts` validates every registered pack
-(unique place ids, schedule references, coordinates inside map bounds and
-non-empty essentials).
+header picker, which appears once more than one city is registered; the pack is
+loaded on selection in its own chunk. State is keyed by city id automatically
+(`src/lib/storage.ts`), and routes use `#/<cityId>/<tab>`.
+`src/cities/cities.test.ts` validates every registered pack (unique place ids,
+schedule references, coordinates inside map bounds and non-empty essentials).
 
 Stored favourites, plan entries and the hotel are sanitised on read
 (`sanitizeFavourites`, `sanitizeSchedule`, `sanitizeHotel`), so stale or
