@@ -55,6 +55,12 @@ describe('install helpers', () => {
             navigator: { standalone: true },
         });
         expect(isStandaloneMode()).toBe(true);
+
+        vi.stubGlobal('window', {
+            matchMedia: () => ({ matches: false }),
+            navigator: { standalone: false },
+        });
+        expect(isStandaloneMode()).toBe(false);
     });
 
     it('reports install prompt outcomes and swallows browser rejections', async () => {
