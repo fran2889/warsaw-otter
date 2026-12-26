@@ -76,13 +76,29 @@ test('explore: filters, Polish-friendly search and persistent favourites', async
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
     await expect(page.locator('.place-card')).toHaveCount(40);
+    await expect(page.locator('#place-search')).not.toBeFocused();
 
-    // Free-entry filter: 21 of the 40 places have a 0 zł minimum.
-    await page.getByRole('button', { name: 'Free entry' }).click();
-    await expect(page.getByRole('button', { name: 'Free entry' })).toHaveAttribute('aria-pressed', 'true');
+    // Free or free-day filter: 21 of the 40 places have a 0 zł minimum.
+    await page.getByRole('button', { name: 'Free or free-day' }).click();
+    await expect(page.getByRole('button', { name: 'Free or free-day' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.place-card')).toHaveCount(21);
     await expect(page.locator('.filter-count')).toContainText('Showing 21 of 40 places');
-    await page.getByRole('button', { name: 'Free entry' }).click();
+    await expect(page.locator('.filter-note')).toContainText('free only on certain weekdays');
+    await page.getByRole('button', { name: 'Free or free-day' }).click();
+    await expect(page.locator('.place-card')).toHaveCount(40);
+
+    // The hero search drives the same query and jumps straight to the sticky shortlist filters.
+    await page.locator('#hero-search-input').fill('paczki');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.locator('#place-search')).toHaveValue('paczki');
+    await expect(page.locator('#place-search')).toBeFocused();
+    await expect
+        .poll(async () => (await page.locator('.explore-page .filter-bar').boundingBox())?.y ?? 999)
+        .toBeLessThan(450);
+    await expect(page.locator('.place-card')).toHaveCount(1);
+    await expect(page.locator('.place-card')).toBeInViewport();
+    await page.getByRole('button', { name: 'Clear guide search' }).click();
+    await expect(page.locator('#place-search')).toHaveValue('');
     await expect(page.locator('.place-card')).toHaveCount(40);
 
     // Category filter.
@@ -135,7 +151,8 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await page.goto('/#/warsaw/plan');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
-    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toHaveCount(0);
 
     // Add Barbican from Explore.
     await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
@@ -233,7 +250,47 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
         page.locator('.day-plan--1 .timeline__title-btn').filter({ hasText: 'Barbican & City Walls' })
     ).toHaveCount(0);
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 7');
-    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toHaveCount(0);
+});
+
+test('plan: an empty-day CTA jumps straight to the Explore search', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates' }).click();
+    const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await datesDialog.getByLabel('First day').fill('2027-01-04');
+    await datesDialog.getByLabel('Last day').fill('2027-01-06');
+    await datesDialog.getByRole('button', { name: 'Save dates' }).click();
+
+    await page.locator('.day-plan--3').getByRole('button', { name: 'Find places to add' }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/explore$/);
+    await expect(page.locator('#place-search')).toBeFocused();
+    await expect
+        .poll(async () => (await page.locator('.explore-page .filter-bar').boundingBox())?.y ?? 999)
+        .toBeLessThan(120);
+
+    // Returning to Explore later should not replay the earlier focus request.
+    await page
+        .locator('.primary-nav')
+        .getByRole('link', { name: /My plan/ })
+        .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page.locator('#place-search')).not.toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('plan: reset button appears once the plan is modified', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    await page
+        .locator('.extra-ideas')
+        .getByRole('button', { name: 'Add Wilanów Palace & Gardens to your plan' })
+        .click();
+    const dialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+    await dialog.getByRole('button', { name: 'Add to plan' }).click();
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeVisible();
+    await page.getByRole('button', { name: 'Reset to curated plan' }).click();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
 });
 
 test('dates: set a trip range, schedule by date, get closure hints and use extra-day ideas', async ({ page }) => {
@@ -722,8 +779,15 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await expect(detailDialog).toBeHidden();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
 
-    // Filtering to an empty combination shows a recoverable empty state.
+    // Free or free-day filter matches the Explore shortlist definition.
+    await page.locator('.map-selected').getByRole('button', { name: 'Back to all places' }).click();
     const toolbar = page.locator('.map-toolbar');
+    await toolbar.getByRole('button', { name: /^Free or free-day/ }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(21);
+    await toolbar.getByRole('button', { name: /^Free or free-day/ }).click();
+    await expect(page.locator('.map-list-item')).toHaveCount(40);
+
+    // Filtering to an empty combination shows a recoverable empty state.
     await toolbar.getByRole('button', { name: /^Outdoors/ }).click();
     await expect(page.locator('.map-list-item')).toHaveCount(7);
     await expect(page.locator('.map-selected')).toHaveCount(0);
