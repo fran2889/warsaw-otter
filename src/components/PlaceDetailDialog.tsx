@@ -33,6 +33,7 @@ interface PlaceDetailDialogProps {
     exchangeRate: ExchangeRate;
     onClose: () => void;
     onToggleFavourite: (placeId: string) => void;
+    onQuickAdd: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onShowOnMap: (placeId: string) => void;
 }
@@ -47,6 +48,7 @@ export function PlaceDetailDialog({
     exchangeRate,
     onClose,
     onToggleFavourite,
+    onQuickAdd,
     onSchedule,
     onShowOnMap,
 }: PlaceDetailDialogProps) {
@@ -212,7 +214,12 @@ export function PlaceDetailDialog({
             </section>
 
             <div className="detail-actions">
-                <button type="button" className="btn btn--primary" onClick={() => onSchedule(place.id)}>
+                <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={() => (scheduleEntry ? onSchedule(place.id) : onQuickAdd(place.id))}
+                    aria-label={scheduleEntry ? undefined : `Add ${place.name} to your plan`}
+                >
                     {scheduleEntry ? (
                         <CalendarCheck size={17} aria-hidden="true" />
                     ) : (
@@ -220,17 +227,19 @@ export function PlaceDetailDialog({
                     )}
                     {scheduleEntry
                         ? `Edit schedule · ${formatDayReference(scheduleEntry.day, tripDates)}, ${scheduleEntry.time}`
-                        : 'Add to my plan'}
+                        : 'Add to plan'}
                 </button>
-                <button
-                    type="button"
-                    className={`btn btn--secondary${isFavourite ? ' is-favourite' : ''}`}
-                    aria-pressed={isFavourite}
-                    onClick={() => onToggleFavourite(place.id)}
-                >
-                    <Heart size={16} fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
-                    {isFavourite ? 'Saved' : 'Save to favourites'}
-                </button>
+                {scheduleEntry ? null : (
+                    <button
+                        type="button"
+                        className="btn btn--secondary"
+                        onClick={() => onSchedule(place.id)}
+                        aria-label={`Choose day and time for ${place.name}`}
+                    >
+                        <CalendarDays size={16} aria-hidden="true" />
+                        Choose day &amp; time
+                    </button>
+                )}
                 <button type="button" className="btn btn--ghost" onClick={() => onShowOnMap(place.id)}>
                     <MapPin size={16} aria-hidden="true" />
                     Show on map

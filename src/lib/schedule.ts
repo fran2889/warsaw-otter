@@ -1,5 +1,5 @@
-import type { DayId, Place, ScheduleEntry } from '../types';
-import { MAX_TRIP_DAYS } from './dates';
+import type { DayId, Place, ScheduleEntry, TripDates } from '../types';
+import { dayForDate, getDayIds, MAX_TRIP_DAYS } from './dates';
 
 export const DEFAULT_START_TIME = '09:00';
 
@@ -108,6 +108,55 @@ export function getSuggestedTime(
     return minutesToTime(Math.min(Math.max(nextSlot, earliest), latest));
 }
 
+export interface SuggestedSlot {
+    day: DayId;
+    time: string;
+}
+
+export interface SuggestedSlotOptions {
+    placesById: Record<string, Place>;
+    fallbackDays?: number;
+    ignoreId?: string;
+}
+
+function countEntriesByDay(entries: ScheduleEntry[]): Record<number, number> {
+    const counts: Record<number, number> = {};
+    for (const entry of entries) {
+        counts[entry.day] = (counts[entry.day] ?? 0) + 1;
+    }
+    return counts;
+}
+
+/**
+ * Pick the best day for a place: its fixed event date when that date is inside
+ * the trip, otherwise the least-loaded day in the trip range.
+ */
+export function getSuggestedDay(
+    entries: ScheduleEntry[],
+    tripDates: TripDates | null,
+    place: Place,
+    fallbackDays = 2
+): DayId {
+    const days = getDayIds(tripDates, entries, fallbackDays);
+    const fixedDay = place.eventIsoDate ? dayForDate(tripDates, place.eventIsoDate) : null;
+    if (fixedDay) return fixedDay;
+
+    const counts = countEntriesByDay(entries);
+    return days.reduce((best, day) => ((counts[day] ?? 0) < (counts[best] ?? 0) ? day : best), days[0] ?? 1);
+}
+
+/** Suggested day and start time for a place, following the scheduling dialog rules. */
+export function getSuggestedSlot(
+    entries: ScheduleEntry[],
+    tripDates: TripDates | null,
+    place: Place,
+    { placesById, fallbackDays, ignoreId }: SuggestedSlotOptions
+): SuggestedSlot {
+    const day = getSuggestedDay(entries, tripDates, place, fallbackDays);
+    const time = place.suggestedTime ?? getSuggestedTime(entries, day, placesById, ignoreId);
+    return { day, time };
+}
+
 /** Ids of entries on a day that overlap at least one other stop. */
 export function findOverlappingEntryIds(
     entries: ScheduleEntry[],
@@ -141,6 +190,47 @@ export function findOverlappingEntryIds(
     }
 
     return overlapping;
+}
+
+/**
+ * Find the earliest start time at or after the candidate's time that does not
+ * overlap any other stop on that day, advancing past each conflicting end time.
+ * Returns null when no valid same-day slot exists.
+ */
+export function findNextFreeTime(
+    entries: ScheduleEntry[],
+    candidate: ScheduleCandidate,
+    placesById: Record<string, Place>
+): string | null {
+    const candidatePlace = placesById[candidate.placeId];
+    if (!candidatePlace || !isValidTime(candidate.time)) return null;
+
+    const sameDayCount = entriesForDay(entries, candidate.day).filter(entry => {
+        if (candidate.id && entry.id === candidate.id) return false;
+        const place = placesById[entry.placeId];
+        return Boolean(place) && isValidTime(entry.time);
+    }).length;
+
+    let start = timeToMinutes(candidate.time);
+    for (let attempt = 0; attempt <= sameDayCount; attempt += 1) {
+        const startTime = minutesToTime(start);
+        const conflicts = findConflicts(
+            entries,
+            { id: candidate.id, placeId: candidate.placeId, day: candidate.day, time: startTime },
+            placesById
+        );
+        if (conflicts.length === 0) return startTime;
+
+        const latestEnd = Math.max(
+            ...conflicts.map(entry => {
+                const place = placesById[entry.placeId];
+                return place ? entryEndMinutes(entry, place) : entryStartMinutes(entry);
+            })
+        );
+        if (latestEnd >= 1440 || latestEnd <= start) return null;
+        start = latestEnd;
+    }
+    return null;
 }
 
 export function nextEntryId(): string {

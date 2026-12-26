@@ -4,10 +4,18 @@ import { type CSSProperties, type FormEvent, useState } from 'react';
 import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
-import { dayForDate, formatDayDate, getDayDate, getDayIds } from '../lib/dates';
-import { getPlaceDateStatus } from '../lib/dateStatus';
+import { formatDayDate, getDayDate, getDayIds } from '../lib/dates';
+import { type DateAdviceStatus, getPlaceDateStatus } from '../lib/dateStatus';
 import { formatDuration } from '../lib/format';
-import { findConflicts, formatTimeRange, getSuggestedTime, isValidTime } from '../lib/schedule';
+import {
+    entriesForDay,
+    findConflicts,
+    findNextFreeTime,
+    formatTimeRange,
+    getSuggestedSlot,
+    getSuggestedTime,
+    isValidTime,
+} from '../lib/schedule';
 import type { Currency, DayId, ExchangeRate, Place, ScheduleEntry, TripDates } from '../types';
 import { Modal } from './Modal';
 
@@ -31,18 +39,17 @@ function countEntriesByDay(entries: ScheduleEntry[]): Record<number, number> {
     return counts;
 }
 
-function pickInitialDay(
-    allEntries: ScheduleEntry[],
-    tripDates: TripDates | null,
-    place: Place,
-    fallbackDays: number
-): DayId {
-    const days = getDayIds(tripDates, allEntries, fallbackDays);
-    const fixedDay = place.eventIsoDate ? dayForDate(tripDates, place.eventIsoDate) : null;
-    if (fixedDay) return fixedDay;
-
-    const counts = countEntriesByDay(allEntries);
-    return days.reduce((best, day) => ((counts[day] ?? 0) < (counts[best] ?? 0) ? day : best), days[0] ?? 1);
+function dayAdviceLabel(status: DateAdviceStatus): string | null {
+    switch (status) {
+        case 'closed':
+            return 'Closed';
+        case 'good':
+            return 'Free entry';
+        case 'warning':
+            return 'Different date';
+        default:
+            return null;
+    }
 }
 
 export function ScheduleDialog({
@@ -58,13 +65,14 @@ export function ScheduleDialog({
 }: ScheduleDialogProps) {
     const city = useCity();
     const { placesById } = city;
-    const defaultDay = existingEntry?.day ?? pickInitialDay(allEntries, tripDates, place, city.defaultDayCount);
+    const suggested = getSuggestedSlot(allEntries, tripDates, place, {
+        placesById,
+        fallbackDays: city.defaultDayCount,
+        ignoreId: existingEntry?.id,
+    });
+    const defaultDay = existingEntry?.day ?? suggested.day;
     const [day, setDay] = useState<DayId>(defaultDay);
-    const [time, setTime] = useState<string>(
-        existingEntry?.time ??
-            place.suggestedTime ??
-            getSuggestedTime(allEntries, defaultDay, placesById, existingEntry?.id)
-    );
+    const [time, setTime] = useState<string>(existingEntry?.time ?? suggested.time);
 
     const meta = CATEGORY_META[place.category];
     const Icon = meta.icon;
@@ -81,6 +89,10 @@ export function ScheduleDialog({
               placesById
           )
         : [];
+    const nextFreeTime =
+        conflicts.length > 0
+            ? findNextFreeTime(allEntries, { id: existingEntry?.id, placeId: place.id, day, time }, placesById)
+            : null;
 
     const counts = countEntriesByDay(allEntries);
     const baseDays = getDayIds(tripDates, allEntries, city.defaultDayCount);
@@ -91,6 +103,10 @@ export function ScheduleDialog({
     const selectedDate = getDayDate(tripDates, day);
     const selectedAdvice = getPlaceDateStatus(place, selectedDate);
     const selectedOutOfRange = Boolean(tripDates && selectedDate === null);
+    const selectedDayEntries = entriesForDay(allEntries, day).filter(
+        entry => entry.id !== existingEntry?.id && Boolean(placesById[entry.placeId])
+    );
+    const selectedDayLabel = selectedDate ? formatDayDate(selectedDate) : `Day ${day}`;
 
     const categoryStyle = {
         '--cat-color': meta.color,
@@ -123,7 +139,7 @@ export function ScheduleDialog({
                 <div>
                     <p className="eyebrow">{existingEntry ? 'Edit scheduled stop' : 'Add to your plan'}</p>
                     <h2 id="schedule-dialog-title" className="modal__title">
-                        {existingEntry ? 'Move this stop' : 'Pick a day & time'}
+                        {existingEntry ? 'Edit stop' : 'Pick a day & time'}
                     </h2>
                 </div>
                 <button type="button" className="icon-btn" onClick={onClose} aria-label="Close schedule dialog">
@@ -165,6 +181,8 @@ export function ScheduleDialog({
                             const optionDate = getDayDate(tripDates, option);
                             const count = counts[option] ?? 0;
                             const outsideTrip = Boolean(tripDates && optionDate === null);
+                            const optionAdvice = getPlaceDateStatus(place, optionDate);
+                            const adviceLabel = dayAdviceLabel(optionAdvice.status);
                             return (
                                 <label key={option} className="segmented__option">
                                     <input
@@ -183,12 +201,43 @@ export function ScheduleDialog({
                                                   ? `Outside trip dates · ${count} ${count === 1 ? 'stop' : 'stops'}`
                                                   : `${city.getDayMeta(option).title} · ${count} ${count === 1 ? 'stop' : 'stops'}`}
                                         </small>
+                                        {adviceLabel ? (
+                                            <small
+                                                className={`segmented__advice segmented__advice--${optionAdvice.status}`}
+                                                title={optionAdvice.messages.join(' ')}
+                                            >
+                                                {adviceLabel}
+                                            </small>
+                                        ) : null}
                                     </span>
                                 </label>
                             );
                         })}
                     </div>
                 </fieldset>
+
+                <section className="schedule-day-stops" aria-labelledby="schedule-day-stops-title">
+                    <h3 id="schedule-day-stops-title" className="schedule-day-stops__title">
+                        {selectedDayLabel} · {selectedDayEntries.length}{' '}
+                        {selectedDayEntries.length === 1 ? 'stop' : 'stops'}
+                    </h3>
+                    {selectedDayEntries.length === 0 ? (
+                        <p className="schedule-day-stops__empty">Nothing else planned for this day yet.</p>
+                    ) : (
+                        <ul className="schedule-day-stops__list">
+                            {selectedDayEntries.map(entry => {
+                                const stopPlace = placesById[entry.placeId];
+                                if (!stopPlace) return null;
+                                return (
+                                    <li key={entry.id}>
+                                        <span>{stopPlace.name}</span>
+                                        <span>{formatTimeRange(entry, stopPlace)}</span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
 
                 <div className="field-group">
                     <label htmlFor="schedule-time" className="field-label">
@@ -263,6 +312,16 @@ export function ScheduleDialog({
                                 })}
                             </ul>
                             <span>You can still save it — or pick a time after the clash.</span>
+                            {nextFreeTime ? (
+                                <button
+                                    type="button"
+                                    className="btn btn--secondary btn--sm conflict-box__action"
+                                    onClick={() => setTime(nextFreeTime)}
+                                >
+                                    <Clock size={14} aria-hidden="true" />
+                                    Use {nextFreeTime} instead
+                                </button>
+                            ) : null}
                         </div>
                     </div>
                 ) : null}
@@ -282,7 +341,7 @@ export function ScheduleDialog({
                         </button>
                         <button type="submit" className="btn btn--primary" disabled={!valid}>
                             <CalendarCheck size={16} aria-hidden="true" />
-                            {existingEntry ? 'Save changes' : 'Add to plan'}
+                            {conflicts.length > 0 ? 'Save anyway' : existingEntry ? 'Save changes' : 'Add to plan'}
                         </button>
                     </div>
                 </div>

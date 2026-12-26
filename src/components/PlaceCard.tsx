@@ -1,14 +1,4 @@
-import {
-    ArrowUpRight,
-    CalendarCheck,
-    CalendarDays,
-    CalendarPlus,
-    Clock,
-    Heart,
-    MapPin,
-    Navigation,
-    Pencil,
-} from 'lucide-react';
+import { CalendarCheck, CalendarDays, CalendarPlus, Clock, Heart, MapPin, Navigation, Pencil } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
 import { CATEGORY_META } from '../lib/categories';
@@ -27,6 +17,7 @@ interface PlaceCardProps {
     currency: Currency;
     exchangeRate: ExchangeRate;
     onToggleFavourite: (placeId: string) => void;
+    onQuickAdd: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
 }
@@ -40,6 +31,7 @@ export function PlaceCard({
     currency,
     exchangeRate,
     onToggleFavourite,
+    onQuickAdd,
     onSchedule,
     onOpenDetails,
 }: PlaceCardProps) {
@@ -123,32 +115,41 @@ export function PlaceCard({
             </div>
 
             <div className="place-card__footer">
-                <button
-                    type="button"
-                    className={`btn btn--plan btn--sm${scheduleEntry ? ' is-scheduled' : ''}`}
-                    onClick={() => onSchedule(place.id)}
-                    aria-label={
-                        scheduleEntry
-                            ? `Edit schedule for ${place.name} — ${formatDayReference(scheduleEntry.day, tripDates)} at ${scheduleEntry.time}`
-                            : `Add ${place.name} to your plan`
-                    }
-                >
-                    {scheduleEntry ? (
+                {scheduleEntry ? (
+                    <button
+                        type="button"
+                        className="btn btn--plan btn--sm is-scheduled"
+                        onClick={() => onSchedule(place.id)}
+                        aria-label={`Edit schedule for ${place.name} — ${formatDayReference(scheduleEntry.day, tripDates)} at ${scheduleEntry.time}`}
+                    >
                         <CalendarCheck size={16} aria-hidden="true" />
-                    ) : (
-                        <CalendarPlus size={16} aria-hidden="true" />
-                    )}
-                    <span>
-                        {scheduleEntry
-                            ? `${formatDayReference(scheduleEntry.day, tripDates)} · ${scheduleEntry.time}`
-                            : 'Add to plan'}
-                    </span>
-                    {scheduleEntry ? <Pencil size={12} aria-hidden="true" /> : null}
-                </button>
-                <button type="button" className="text-link" onClick={() => onOpenDetails(place.id)}>
-                    Details
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                </button>
+                        <span>
+                            {formatDayReference(scheduleEntry.day, tripDates)} · {scheduleEntry.time}
+                        </span>
+                        <Pencil size={12} aria-hidden="true" />
+                    </button>
+                ) : (
+                    <>
+                        <button
+                            type="button"
+                            className="btn btn--plan btn--sm"
+                            onClick={() => onQuickAdd(place.id)}
+                            aria-label={`Add ${place.name} to your plan`}
+                        >
+                            <CalendarPlus size={16} aria-hidden="true" />
+                            <span>Add to plan</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="text-link"
+                            onClick={() => onSchedule(place.id)}
+                            aria-label={`Choose day and time for ${place.name}`}
+                        >
+                            <CalendarDays size={15} aria-hidden="true" />
+                            Choose day &amp; time
+                        </button>
+                    </>
+                )}
             </div>
         </article>
     );

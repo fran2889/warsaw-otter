@@ -9,8 +9,11 @@ import { normalizeSearchText } from './format';
 import {
     entriesForDay,
     findConflicts,
+    findNextFreeTime,
     findOverlappingEntryIds,
     formatTimeRange,
+    getSuggestedDay,
+    getSuggestedSlot,
     getSuggestedTime,
     isValidTime,
     minutesToTime,
@@ -97,6 +100,88 @@ describe('sorting & conflicts', () => {
         expect(getSuggestedTime(DEFAULT_SCHEDULE, 2, PLACES_BY_ID)).toBe('18:00');
         // Editing the last Day 1 stop ignores its own duration: POLIN ends 17:30 → 17:45.
         expect(getSuggestedTime(DEFAULT_SCHEDULE, 1, PLACES_BY_ID, 'seed-d1-vistula')).toBe('17:45');
+    });
+});
+
+describe('suggested slots', () => {
+    const tripDates = { startDate: '2027-01-04', endDate: '2027-01-06' };
+
+    it('picks the least-loaded day, or a matching fixed event date', () => {
+        const barbican = PLACES_BY_ID['barbican']!;
+        const gurudev = PLACES_BY_ID['gurudev-masterclass']!;
+
+        expect(getSuggestedDay(DEFAULT_SCHEDULE, null, barbican)).toBe(1);
+        expect(getSuggestedDay(DEFAULT_SCHEDULE, null, barbican, 3)).toBe(3);
+
+        // Fill day 3 so day 1 is the least loaded; the fixed event date still wins.
+        const loadedDay3 = [
+            ...DEFAULT_SCHEDULE,
+            ...Array.from({ length: 10 }, (_, index) => ({
+                id: `extra-${index}`,
+                placeId: 'barbican',
+                day: 3,
+                time: '09:00',
+            })),
+        ];
+        expect(getSuggestedDay(loadedDay3, tripDates, gurudev)).toBe(3);
+
+        // A fixed date outside the trip falls back to the least-loaded day.
+        expect(getSuggestedDay(DEFAULT_SCHEDULE, { startDate: '2027-01-04', endDate: '2027-01-05' }, gurudev)).toBe(1);
+        // Without trip dates there is no fixed-date match to use.
+        expect(getSuggestedDay(DEFAULT_SCHEDULE, null, gurudev)).toBe(1);
+    });
+
+    it('combines the suggested day with the preferred or next free time', () => {
+        const barbican = PLACES_BY_ID['barbican']!;
+        const gurudev = PLACES_BY_ID['gurudev-masterclass']!;
+        const options = { placesById: PLACES_BY_ID };
+
+        expect(getSuggestedSlot(DEFAULT_SCHEDULE, null, barbican, options)).toEqual({
+            day: 1,
+            time: '19:30',
+        });
+        expect(getSuggestedSlot(DEFAULT_SCHEDULE, tripDates, gurudev, options)).toEqual({
+            day: 3,
+            time: '11:00',
+        });
+        expect(
+            getSuggestedSlot(DEFAULT_SCHEDULE, null, PLACES_BY_ID['vistula']!, {
+                placesById: PLACES_BY_ID,
+                ignoreId: 'seed-d1-vistula',
+            })
+        ).toEqual({ day: 1, time: '17:45' });
+    });
+});
+
+describe('next free time', () => {
+    it('advances past conflicting stops and finds a non-overlapping slot', () => {
+        expect(findNextFreeTime(DEFAULT_SCHEDULE, { placeId: 'barbican', day: 1, time: '14:00' }, PLACES_BY_ID)).toBe(
+            '15:00'
+        );
+        expect(findNextFreeTime(DEFAULT_SCHEDULE, { placeId: 'barbican', day: 1, time: '15:15' }, PLACES_BY_ID)).toBe(
+            '17:30'
+        );
+        expect(findNextFreeTime(DEFAULT_SCHEDULE, { placeId: 'barbican', day: 1, time: '09:00' }, PLACES_BY_ID)).toBe(
+            '11:30'
+        );
+        // No clash: keep the requested time.
+        expect(findNextFreeTime(DEFAULT_SCHEDULE, { placeId: 'barbican', day: 1, time: '21:00' }, PLACES_BY_ID)).toBe(
+            '21:00'
+        );
+    });
+
+    it('walks past a chain of touching stops and rejects unavailable slots', () => {
+        const chained: ScheduleEntry[] = [
+            { id: 'a', placeId: 'kanonia', day: 2, time: '09:00' }, // ends 09:30
+            { id: 'b', placeId: 'neon-museum', day: 2, time: '09:30' }, // ends 10:15
+        ];
+        expect(findNextFreeTime(chained, { placeId: 'barbican', day: 2, time: '09:00' }, PLACES_BY_ID)).toBe('10:15');
+
+        // A conflict ending after midnight leaves no valid start time that day.
+        const late = [{ id: 'late', placeId: 'neon-museum', day: 2, time: '23:30' }];
+        expect(findNextFreeTime(late, { placeId: 'barbican', day: 2, time: '23:30' }, PLACES_BY_ID)).toBeNull();
+        expect(findNextFreeTime([], { placeId: 'unknown', day: 1, time: '09:00' }, PLACES_BY_ID)).toBeNull();
+        expect(findNextFreeTime([], { placeId: 'barbican', day: 1, time: '99:00' }, PLACES_BY_ID)).toBeNull();
     });
 });
 
