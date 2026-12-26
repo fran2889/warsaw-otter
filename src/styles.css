@@ -5113,6 +5113,24 @@ ol {
     flex-direction: column;
   }
 
+  .explore-page .filter-chips {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .explore-page .filter-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .explore-page .filter-chips .chip {
+    flex-shrink: 0;
+  }
+
   .filter-footer {
     justify-content: flex-start;
   }
