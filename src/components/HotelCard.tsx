@@ -1,4 +1,4 @@
-import { BedDouble, MapPin, Pencil } from 'lucide-react';
+import { BedDouble, MapPin, Pencil, Trash2 } from 'lucide-react';
 
 import type { Hotel } from '../types';
 
@@ -6,11 +6,19 @@ interface HotelCardProps {
     hotel: Hotel | null;
     onOpenDialog: () => void;
     onPickOnMap: () => void;
+    onRemove?: () => void;
     onShowOnMap?: () => void;
     compact?: boolean;
 }
 
-export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onShowOnMap, compact = false }: HotelCardProps) {
+export function HotelCard({
+    hotel,
+    onOpenDialog,
+    onPickOnMap,
+    onRemove,
+    onShowOnMap,
+    compact = false,
+}: HotelCardProps) {
     if (!hotel) {
         return (
             <div className={`hotel-card hotel-card--empty${compact ? ' hotel-card--compact' : ''}`}>
@@ -57,6 +65,12 @@ export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onShowOnMap, compa
                         <button type="button" className="btn btn--ghost btn--sm" onClick={onShowOnMap}>
                             <MapPin size={14} aria-hidden="true" />
                             View on map
+                        </button>
+                    ) : null}
+                    {onRemove ? (
+                        <button type="button" className="btn btn--ghost btn--sm btn--danger" onClick={onRemove}>
+                            <Trash2 size={14} aria-hidden="true" />
+                            Remove hotel
                         </button>
                     ) : null}
                 </div>

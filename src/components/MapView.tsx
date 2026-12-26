@@ -6,6 +6,7 @@ import { Crosshair, LoaderCircle, LocateFixed, Maximize2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { CATEGORY_META } from '../lib/categories';
 import type { Category, Hotel, Place } from '../types';
 
@@ -15,9 +16,14 @@ interface MapViewProps {
     favouriteIds: string[];
     hotel: Hotel | null;
     pickMode: boolean;
+    pendingPick: { lat: number; lng: number } | null;
     pinning: boolean;
     onSelect: (placeId: string | null) => void;
     onPickCoordinate: (lat: number, lng: number) => void;
+    onConfirmPick: () => void;
+    onChooseAnotherSpot: () => void;
+    onCancelPick: () => void;
+    onHotelClick: () => void;
 }
 
 const CATEGORY_PIN_PATHS: Record<Category, string> = {
@@ -33,6 +39,8 @@ const CATEGORY_PIN_PATHS: Record<Category, string> = {
 const HEART_BADGE = `<span class="map-pin__heart" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg></span>`;
 
 const HOTEL_GLYPH = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 18v-4a2 2 0 0 0-2-2h-8v2M7 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>`;
+
+const PENDING_GLYPH = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>`;
 
 function placeIcon(place: Place, selected: boolean, favourite: boolean): L.DivIcon {
     const meta = CATEGORY_META[place.category];
@@ -55,6 +63,15 @@ function hotelIcon(): L.DivIcon {
     });
 }
 
+function pendingIcon(): L.DivIcon {
+    return L.divIcon({
+        className: 'map-marker',
+        html: `<span class="map-pin map-pin--pending">${PENDING_GLYPH}</span>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+    });
+}
+
 function clusterIcon(count: number): L.DivIcon {
     const size = count >= 8 ? 58 : count >= 4 ? 48 : 42;
     const sizeClass = count >= 8 ? ' map-cluster--lg' : count >= 4 ? ' map-cluster--md' : '';
@@ -72,28 +89,40 @@ export function MapView({
     favouriteIds,
     hotel,
     pickMode,
+    pendingPick,
     pinning,
     onSelect,
     onPickCoordinate,
+    onConfirmPick,
+    onChooseAnotherSpot,
+    onCancelPick,
+    onHotelClick,
 }: MapViewProps) {
     const city = useCity();
+    const online = useOnlineStatus();
     const mapConfig = city.map;
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
     const placesLayerRef = useRef<MarkerClusterGroup | null>(null);
     const hotelLayerRef = useRef<L.LayerGroup | null>(null);
     const hotelMarkerRef = useRef<L.Marker | null>(null);
+    const pendingLayerRef = useRef<L.LayerGroup | null>(null);
+    const pendingMarkerRef = useRef<L.Marker | null>(null);
     const lastFlownIdRef = useRef<string | null>(null);
     const didInitialFitRef = useRef(false);
     const [tileIssue, setTileIssue] = useState(false);
 
     const onSelectRef = useRef(onSelect);
     const onPickCoordinateRef = useRef(onPickCoordinate);
+    const onHotelClickRef = useRef(onHotelClick);
     const pickModeRef = useRef(pickMode);
+    const pinningRef = useRef(pinning);
     const hotelRef = useRef(hotel);
     onSelectRef.current = onSelect;
     onPickCoordinateRef.current = onPickCoordinate;
+    onHotelClickRef.current = onHotelClick;
     pickModeRef.current = pickMode;
+    pinningRef.current = pinning;
     hotelRef.current = hotel;
 
     // Initialise Leaflet once.
@@ -131,10 +160,11 @@ export function MapView({
         map.addLayer(clusterGroup as unknown as L.Layer);
         placesLayerRef.current = clusterGroup;
         hotelLayerRef.current = L.layerGroup().addTo(map);
+        pendingLayerRef.current = L.layerGroup().addTo(map);
         mapRef.current = map;
 
         map.on('click', (event: L.LeafletMouseEvent) => {
-            if (pickModeRef.current) {
+            if (pickModeRef.current && !pinningRef.current) {
                 onPickCoordinateRef.current(event.latlng.lat, event.latlng.lng);
             }
         });
@@ -152,6 +182,8 @@ export function MapView({
             placesLayerRef.current = null;
             hotelLayerRef.current = null;
             hotelMarkerRef.current = null;
+            pendingLayerRef.current = null;
+            pendingMarkerRef.current = null;
             lastFlownIdRef.current = null;
             didInitialFitRef.current = false;
         };
@@ -232,10 +264,43 @@ export function MapView({
         });
         marker.on('click', (event: L.LeafletMouseEvent) => {
             L.DomEvent.stopPropagation(event.originalEvent);
+            if (pickModeRef.current) return;
+            onHotelClickRef.current();
         });
         marker.addTo(layer);
         hotelMarkerRef.current = marker;
+
+        const iconElement = marker.getElement();
+        if (iconElement) {
+            iconElement.setAttribute('aria-label', `Your hotel: ${hotel.name} — open hotel settings`);
+            const handleKeyDown = (event: KeyboardEvent) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (pickModeRef.current) return;
+                onHotelClickRef.current();
+            };
+            iconElement.addEventListener('keydown', handleKeyDown);
+        }
     }, [hotel]);
+
+    // Temporary pin for the pending hotel spot (saved only after confirmation).
+    useEffect(() => {
+        const layer = pendingLayerRef.current;
+        if (!layer) return;
+        layer.clearLayers();
+        pendingMarkerRef.current = null;
+        if (!pendingPick) return;
+
+        const marker = L.marker([pendingPick.lat, pendingPick.lng], {
+            icon: pendingIcon(),
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: 1100,
+        });
+        marker.addTo(layer);
+        pendingMarkerRef.current = marker;
+    }, [pendingPick]);
 
     // Fly to a newly selected place (unless we are currently picking a hotel).
     useEffect(() => {
@@ -319,9 +384,53 @@ export function MapView({
             </div>
 
             {pickMode ? (
-                <div className="map-pick-hint" role="status">
-                    <Crosshair size={15} aria-hidden="true" />
-                    Click anywhere on the map to drop your hotel pin
+                <div className="map-pick-panel" role="region" aria-label="Choose hotel location">
+                    <span className="map-pick-panel__icon" aria-hidden="true">
+                        <Crosshair size={19} />
+                    </span>
+                    <div className="map-pick-panel__text" role="status" aria-live="polite">
+                        <strong>{pendingPick ? 'Temporary pin placed' : 'Drop your hotel pin'}</strong>
+                        <span>
+                            {pendingPick
+                                ? online
+                                    ? 'Check the pin on the map, then confirm this spot to save it as your hotel.'
+                                    : 'You’re offline — address lookup needs a connection. Confirming saves these coordinates so you can rename the hotel in Trip.'
+                                : online
+                                  ? 'Click or tap anywhere on the map to place a temporary pin. You’ll confirm the spot before it saves.'
+                                  : 'You’re offline — address lookup needs a connection. Pick a spot on the map and it will save coordinates to rename in Trip.'}
+                        </span>
+                    </div>
+                    <div className="map-pick-panel__actions">
+                        {pendingPick ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="btn btn--primary btn--sm"
+                                    onClick={onConfirmPick}
+                                    disabled={pinning}
+                                >
+                                    {pinning ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : null}
+                                    Use this spot
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn--secondary btn--sm"
+                                    onClick={onChooseAnotherSpot}
+                                    disabled={pinning}
+                                >
+                                    Choose another spot
+                                </button>
+                            </>
+                        ) : null}
+                        <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={onCancelPick}
+                            disabled={pinning}
+                        >
+                            Cancel
+                        </button>
+                    </div>
                 </div>
             ) : null}
 
