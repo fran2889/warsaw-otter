@@ -1354,6 +1354,7 @@ test('mobile: primary touch targets are at least 44px', async ({ page }) => {
 
     await page.setViewportSize({ width: 1024, height: 800 });
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
     const desktopSizes = await page.evaluate(() => {
         const selectors = ['.currency-toggle__option', '.chip', '.place-card .heart-btn', '.footer-link'];
         return selectors.map(selector => {
@@ -1368,6 +1369,7 @@ test('mobile: primary touch targets are at least 44px', async ({ page }) => {
 
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/#/warsaw/explore');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
 });
@@ -1376,7 +1378,8 @@ test('responsive: offline header fits at narrow widths', async ({ browser }) => 
     for (const width of [320, 421, 440, 460, 461, 480]) {
         const context = await browser.newContext({ viewport: { width, height: 800 } });
         const page = await context.newPage();
-        await page.goto('/');
+        await page.goto('/', { waitUntil: 'networkidle' });
+        await expect(page.locator('main')).toBeVisible();
         await context.setOffline(true);
         await expect(page.locator('.status-chip--offline')).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
