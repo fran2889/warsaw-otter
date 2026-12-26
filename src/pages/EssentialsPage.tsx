@@ -20,6 +20,7 @@ import {
 import { useCity } from '../cities/CityContext';
 import type { InfoCard } from '../cities/types';
 import { convertMoneyText, formatExchangeRateDescription, formatMoney } from '../lib/currency';
+import { prefersReducedMotion } from '../lib/motion';
 import type { Currency, ExchangeRate } from '../types';
 
 interface EssentialsPageProps {
@@ -54,8 +55,7 @@ const TOC = [
 function jumpTo(headingId: string) {
     const target = document.getElementById(headingId);
     if (!target) return;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+    target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     target.focus({ preventScroll: true });
 }
 

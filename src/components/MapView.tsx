@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
+import { prefersReducedMotion } from '../lib/motion';
 import type { Category, Hotel, Place } from '../types';
 
 interface MapViewProps {
@@ -250,25 +251,36 @@ export function MapView({
         if (!place) return;
         if (lastFlownIdRef.current === selectedId) return;
         lastFlownIdRef.current = selectedId;
-        map.flyTo([place.lat, place.lng], Math.max(map.getZoom(), 17), {
-            duration: 0.55,
-            easeLinearity: 0.25,
-        });
+        const target: L.LatLngTuple = [place.lat, place.lng];
+        const targetZoom = Math.max(map.getZoom(), 17);
+        if (prefersReducedMotion()) {
+            map.setView(target, targetZoom, { animate: false });
+        } else {
+            map.flyTo(target, targetZoom, {
+                duration: 0.55,
+                easeLinearity: 0.25,
+            });
+        }
     }, [selectedId, places, pickMode]);
 
     const fitAllPlaces = (animate: boolean) => {
         const map = mapRef.current;
         if (!map) return;
         if (!animate) lastFlownIdRef.current = null;
+        const reducedMotion = prefersReducedMotion();
         const points: L.LatLngTuple[] = places.map(place => [place.lat, place.lng]);
         if (hotel) points.push([hotel.lat, hotel.lng]);
         if (points.length === 0) return;
         if (points.length === 1 && points[0]) {
             lastFlownIdRef.current = null;
-            map.flyTo(points[0], 17, { duration: 0.55 });
+            if (reducedMotion) {
+                map.setView(points[0], 17, { animate: false });
+            } else {
+                map.flyTo(points[0], 17, { duration: 0.55 });
+            }
             return;
         }
-        map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
+        map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13, animate: !reducedMotion });
     };
 
     const handleRecenter = () => {
@@ -276,10 +288,13 @@ export function MapView({
         onSelectRef.current(null);
         const map = mapRef.current;
         if (!map) return;
+        const reducedMotion = prefersReducedMotion();
         const points: L.LatLngTuple[] = places.map(place => [place.lat, place.lng]);
         if (hotel) points.push([hotel.lat, hotel.lng]);
         if (points.length > 1) {
-            map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13 });
+            map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 13, animate: !reducedMotion });
+        } else if (reducedMotion) {
+            map.setView(mapConfig.center, mapConfig.zoom, { animate: false });
         } else {
             map.flyTo(mapConfig.center, mapConfig.zoom, { duration: 0.55 });
         }

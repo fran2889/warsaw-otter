@@ -53,6 +53,14 @@ const INITIAL_FILTERS: ExploreFilters = {
     query: '',
 };
 
+const TAB_DOCUMENT_TITLES: Record<TabId, string> = {
+    explore: 'Explore',
+    map: 'Map',
+    trip: 'Trip',
+    plan: 'Plan',
+    essentials: 'Essentials',
+};
+
 // Leaflet, marker clustering and map logic load only when the Map tab is opened.
 const MapPage = lazy(async () => import('./pages/MapPage').then(module => ({ default: module.MapPage })));
 
@@ -106,6 +114,8 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const [toast, setToast] = useState<ToastMessage | null>(null);
     const toastCounter = useRef(0);
     const pickSessionRef = useRef(0);
+    const firstTabRef = useRef(tab);
+    const detailPlace = detailPlaceId ? city.placesById[detailPlaceId] : undefined;
 
     const showToast = useCallback((text: string, action?: ToastMessage['action'], persistent = false) => {
         toastCounter.current += 1;
@@ -129,6 +139,21 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'auto' });
+    }, [tab]);
+
+    // Reflect both the active tab and any open place detail in the document title.
+    useEffect(() => {
+        const pageTitle = detailPlace ? detailPlace.name : TAB_DOCUMENT_TITLES[tab];
+        document.title = `${pageTitle} · ${city.name} guide · Warsaw Otter`;
+    }, [city.name, detailPlace, tab]);
+
+    // Move focus to the main content after a user-driven tab change, but never
+    // on first load (so screen readers aren't interrupted before reading the page).
+    useEffect(() => {
+        if (firstTabRef.current === tab) return;
+        firstTabRef.current = tab;
+        if (document.querySelector('dialog[open]')) return;
+        document.getElementById('main-content')?.focus({ preventScroll: true });
     }, [tab]);
 
     // Refresh the single stored EUR→PLN rate at most once per calendar day,
@@ -376,7 +401,6 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         [navigate]
     );
 
-    const detailPlace = detailPlaceId ? city.placesById[detailPlaceId] : undefined;
     const scheduleTarget = scheduleTargetId ? city.placesById[scheduleTargetId] : undefined;
     const scheduleTargetEntry = scheduleTarget
         ? (schedule.find(entry => entry.placeId === scheduleTarget.id) ?? null)
@@ -603,10 +627,6 @@ export default function App() {
             cancelled = true;
         };
     }, [cityId]);
-
-    useEffect(() => {
-        if (city) document.title = `${city.name} guide · Warsaw Otter`;
-    }, [city]);
 
     if (failed) {
         return (
