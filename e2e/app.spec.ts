@@ -607,6 +607,85 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
     expect(await readStorage<unknown[]>(page, STORAGE.flights)).toHaveLength(1);
 });
 
+test('dialogs: Back closes instead of navigating, focus returns and mobile details keep actions visible', async ({
+    page,
+}) => {
+    await page.goto('/#/warsaw/explore');
+    const detailsButton = page.locator('.place-card').first().getByRole('button', { name: 'Details', exact: true });
+    await detailsButton.click();
+    const detailDialog = page.getByRole('dialog');
+    await expect(detailDialog).toBeVisible();
+
+    const exploreHash = await page.evaluate(() => window.location.hash);
+    await page.goBack();
+    await expect(detailDialog).toBeHidden();
+    expect(await page.evaluate(() => window.location.hash)).toBe(exploreHash);
+    await expect(detailsButton).toBeFocused();
+
+    await page.goto('/#/warsaw/plan');
+    const editButton = page.locator('button[aria-label^="Edit day and time"]').first();
+    await editButton.click();
+    const scheduleDialog = page.getByRole('dialog', { name: 'Move this stop' });
+    await expect(scheduleDialog).toBeVisible();
+    const planHash = await page.evaluate(() => window.location.hash);
+    await page.goBack();
+    await expect(scheduleDialog).toBeHidden();
+    expect(await page.evaluate(() => window.location.hash)).toBe(planHash);
+    await expect(editButton).toBeFocused();
+
+    // Nested dialogs back out one level; Forward must not close the dialog underneath.
+    await page.goto('/#/warsaw/explore');
+    await card(page, 'Royal Castle').getByRole('button', { name: 'Details', exact: true }).click();
+    const nestedDetail = page.getByRole('dialog', { name: 'Royal Castle' });
+    await expect(nestedDetail).toBeVisible();
+    await nestedDetail.getByRole('button', { name: /Edit schedule · Day 1/ }).click();
+    const nestedSchedule = page.getByRole('dialog', { name: 'Move this stop' });
+    await expect(nestedSchedule).toBeVisible();
+    await page.goBack();
+    await expect(nestedSchedule).toBeHidden();
+    await expect(nestedDetail).toBeVisible();
+    await page.goForward();
+    await expect(nestedDetail).toBeVisible();
+    await expect(nestedSchedule).toBeHidden();
+    await nestedDetail.getByRole('button', { name: 'Close place details' }).click();
+    await expect(nestedDetail).toBeHidden();
+
+    // Navigating away from a dialog replaces its history entry so Back skips the old tab.
+    await page.goto('/#/warsaw/explore');
+    await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+    await card(page, 'Royal Castle').getByRole('button', { name: 'Details', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Royal Castle' }).getByRole('button', { name: 'Show on map' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The map');
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
+
+    // Saving a nested schedule closes both dialogs and their history entries together.
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+    await card(page, 'Royal Castle').getByRole('button', { name: 'Details', exact: true }).click();
+    const savedDetail = page.getByRole('dialog', { name: 'Royal Castle' });
+    await savedDetail.getByRole('button', { name: /Edit schedule/ }).click();
+    const savedSchedule = page.getByRole('dialog', { name: 'Move this stop' });
+    await savedSchedule.getByRole('button', { name: 'Save changes' }).click();
+    await expect(savedSchedule).toBeHidden();
+    await expect(savedDetail).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
+
+    // On a phone viewport the primary detail action stays within the visible dialog area.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/warsaw/explore');
+    await page.locator('.place-card').first().getByRole('button', { name: 'Details', exact: true }).click();
+    const primaryRect = await page.locator('dialog[open] .detail-actions .btn--primary').evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, viewportHeight: window.innerHeight };
+    });
+    expect(primaryRect.top).toBeGreaterThanOrEqual(0);
+    expect(primaryRect.bottom).toBeLessThanOrEqual(primaryRect.viewportHeight);
+});
+
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {
     await page.goto('/#/warsaw/map');
     await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
@@ -630,14 +709,17 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     );
     await expect(detailDialog.getByRole('link', { name: 'Open in OpenStreetMap' })).toHaveCount(0);
     await detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 13:30/ }).click();
-    await expect(detailDialog).toBeHidden();
 
     const scheduleDialog = page.getByRole('dialog', { name: 'Move this stop' });
     await expect(scheduleDialog).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(true);
-    // Escape closes the native dialog and releases the scroll lock.
+    // Escape closes the schedule dialog and returns to the place details underneath.
     await page.keyboard.press('Escape');
     await expect(scheduleDialog).toBeHidden();
+    await expect(detailDialog).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(true);
+    await detailDialog.getByRole('button', { name: 'Close place details' }).click();
+    await expect(detailDialog).toBeHidden();
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
 
     // Filtering to an empty combination shows a recoverable empty state.
@@ -817,7 +899,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
 
     // Scheduling suggests the fixed 11:00 start and warns about clashes with the starter Day 1.
     await detailDialog.getByRole('button', { name: 'Add to my plan' }).click();
-    await expect(detailDialog).toBeHidden();
+    await expect(detailDialog).toBeVisible();
     const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
     await expect(scheduleDialog).toBeVisible();
     await expect(scheduleDialog.getByRole('radio', { name: /Day 1/ })).toBeChecked();
@@ -828,6 +910,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
     await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
     await expect(scheduleDialog).toBeHidden();
+    await expect(detailDialog).toBeHidden();
     await expect(page.locator('.toast')).toContainText('added to Day 1 at 11:00');
     await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
 
