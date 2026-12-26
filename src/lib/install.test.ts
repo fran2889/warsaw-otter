@@ -94,4 +94,19 @@ describe('install helpers', () => {
         expect(store.get(GLOBAL_STORAGE_KEYS.installDismissed)).toBe('true');
         expect(readInstallDismissed()).toBe(true);
     });
+
+    it('ignores malformed or non-boolean dismissal values', () => {
+        const store = new Map<string, string>([[GLOBAL_STORAGE_KEYS.installDismissed, '"false"']]);
+        vi.stubGlobal('window', {
+            localStorage: {
+                getItem: (key: string) => store.get(key) ?? null,
+                setItem: (key: string, value: string) => store.set(key, value),
+            },
+        });
+
+        expect(readInstallDismissed()).toBe(false);
+
+        store.set(GLOBAL_STORAGE_KEYS.installDismissed, '{');
+        expect(readInstallDismissed()).toBe(false);
+    });
 });

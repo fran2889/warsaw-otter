@@ -46,7 +46,7 @@ export function isStandaloneMode(): boolean {
 }
 
 export function readInstallDismissed(): boolean {
-    return readStore(GLOBAL_STORAGE_KEYS.installDismissed, false);
+    return readStore(GLOBAL_STORAGE_KEYS.installDismissed, false, value => (typeof value === 'boolean' ? value : null));
 }
 
 export function markInstallDismissed(): void {
