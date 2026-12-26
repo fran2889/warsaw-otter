@@ -16,6 +16,7 @@ import {
     Wallet,
     Wine,
 } from 'lucide-react';
+import { useEffect } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { InfoCard } from '../cities/types';
@@ -25,6 +26,8 @@ import type { Currency, ExchangeRate } from '../types';
 interface EssentialsPageProps {
     currency: Currency;
     exchangeRate: ExchangeRate;
+    focusSection?: string | null;
+    onFocusSectionHandled?: () => void;
 }
 
 const INFO_ICONS: Record<InfoCard['icon'], LucideIcon> = {
@@ -59,11 +62,26 @@ function jumpTo(headingId: string) {
     target.focus({ preventScroll: true });
 }
 
-export function EssentialsPage({ currency, exchangeRate }: EssentialsPageProps) {
+export function EssentialsPage({
+    currency,
+    exchangeRate,
+    focusSection = null,
+    onFocusSectionHandled,
+}: EssentialsPageProps) {
     const city = useCity();
     const copy = city.copy.essentials;
     const { tickets, freeDays, gettingAround, arrivals, phrases, touristInfo, sources } = city.essentials;
     const money = (text: string) => convertMoneyText(text, currency, exchangeRate);
+
+    useEffect(() => {
+        if (!focusSection) return undefined;
+        const timer = window.setTimeout(() => {
+            jumpTo(focusSection);
+            onFocusSectionHandled?.();
+        }, 0);
+        return () => window.clearTimeout(timer);
+    }, [focusSection, onFocusSectionHandled]);
+
     return (
         <div className="page essentials-page">
             <header className="page-head">

@@ -8,11 +8,14 @@ interface ToastProps {
     onDismiss: () => void;
 }
 
+export function toastDurationMs(toast: Pick<ToastMessage, 'action' | 'durationMs'>): number {
+    return toast.durationMs ?? (toast.action ? 7000 : 4200);
+}
+
 export function Toast({ toast, onDismiss }: ToastProps) {
     useEffect(() => {
         if (!toast || toast.persistent) return undefined;
-        const duration = toast.action ? 7000 : 4200;
-        const timer = window.setTimeout(onDismiss, duration);
+        const timer = window.setTimeout(onDismiss, toastDurationMs(toast));
         return () => window.clearTimeout(timer);
     }, [toast, onDismiss]);
 

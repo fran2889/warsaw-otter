@@ -40,6 +40,7 @@ interface PlanPageProps {
     onResetPlan: () => void;
     onEditTripDates: () => void;
     onOpenDetails: (placeId: string) => void;
+    onExploreSearch: () => void;
     navigate: (tab: TabId) => void;
 }
 
@@ -56,6 +57,7 @@ export function PlanPage({
     onResetPlan,
     onEditTripDates,
     onOpenDetails,
+    onExploreSearch,
     navigate,
 }: PlanPageProps) {
     const city = useCity();
@@ -253,7 +255,7 @@ export function PlanPage({
                         onOpenSchedule={onOpenSchedule}
                         onRemoveEntry={onRemoveEntry}
                         onOpenDetails={onOpenDetails}
-                        onExplore={() => navigate('explore')}
+                        onExplore={onExploreSearch}
                     />
                 ))}
             </div>

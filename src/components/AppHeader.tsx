@@ -101,21 +101,23 @@ export function AppHeader({
                             })}
                         </nav>
 
-                        <label className="city-switcher">
-                            <MapPin size={14} aria-hidden="true" />
-                            <span className="sr-only">Choose city guide</span>
-                            <select
-                                className="city-switcher__select"
-                                value={city.id}
-                                onChange={event => onSelectCity(event.target.value)}
-                            >
-                                {cityMetas.map(meta => (
-                                    <option key={meta.id} value={meta.id}>
-                                        {meta.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                        {cityMetas.length > 1 ? (
+                            <label className="city-switcher">
+                                <MapPin size={14} aria-hidden="true" />
+                                <span className="sr-only">Choose city guide</span>
+                                <select
+                                    className="city-switcher__select"
+                                    value={city.id}
+                                    onChange={event => onSelectCity(event.target.value)}
+                                >
+                                    {cityMetas.map(meta => (
+                                        <option key={meta.id} value={meta.id}>
+                                            {meta.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ) : null}
 
                         <div
                             className="currency-toggle"
