@@ -830,15 +830,23 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
 });
 
 test('footer: Sources & verification jumps to the sources section', async ({ page }) => {
+    // Make the jump instantaneous so the final scroll position can be asserted.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/#/warsaw/explore');
     await page.getByRole('button', { name: 'Sources & verification' }).click();
     await expect(page).toHaveURL(/#\/warsaw\/essentials$/);
 
     const sourcesHeading = page.locator('#sources-heading');
     await expect(sourcesHeading).toBeFocused();
+    const headerBottom = await page.locator('.site-header').evaluate(element => element.getBoundingClientRect().bottom);
     await expect
-        .poll(async () => sourcesHeading.evaluate(element => element.getBoundingClientRect().top))
-        .toBeLessThan(160);
+        .poll(async () =>
+            sourcesHeading.evaluate((element, minTop) => {
+                const top = element.getBoundingClientRect().top;
+                return top >= minTop && top < 160;
+            }, headerBottom)
+        )
+        .toBe(true);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
 
     // Normal Essentials navigation still starts at the top of the page.
