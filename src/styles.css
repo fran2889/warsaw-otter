@@ -3577,9 +3577,18 @@ ol {
 
 .segmented--days {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  max-height: 240px;
+  max-height: min(300px, 42dvh);
   overflow-y: auto;
   padding: 2px;
+  scroll-padding-block: 4px;
+}
+
+.segmented-days-hint {
+  margin-top: 0.4rem;
+}
+
+.add-day-btn {
+  margin-top: 0.55rem;
 }
 
 .segmented__option {
