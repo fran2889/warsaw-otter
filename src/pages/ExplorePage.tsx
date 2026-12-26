@@ -1,12 +1,16 @@
 import {
     ArrowRight,
+    BedDouble,
     BusFront,
     CalendarRange,
+    Check,
+    Circle,
     Coins,
     Footprints,
     Heart,
     Luggage,
     MapPin,
+    Plane,
     Search,
     SearchX,
     X,
@@ -15,10 +19,12 @@ import { type CSSProperties, type MouseEvent, useMemo } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { PlaceCard } from '../components/PlaceCard';
+import { usePersistentState } from '../hooks/usePersistentState';
 import { CATEGORY_LABELS, CATEGORY_LIST } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
 import { normalizeSearchText, pluralize } from '../lib/format';
 import { summarizeDay, summarizePlan } from '../lib/itinerary';
+import { cityStorageKeys } from '../lib/storage';
 import type { Currency, ExchangeRate, ExploreFilters, Hotel, ScheduleEntry, TabId, TripDates } from '../types';
 
 interface ExplorePageProps {
@@ -26,6 +32,7 @@ interface ExplorePageProps {
     schedule: ScheduleEntry[];
     tripDates: TripDates | null;
     hotel: Hotel | null;
+    flightCount: number;
     currency: Currency;
     exchangeRate: ExchangeRate;
     filters: ExploreFilters;
@@ -33,6 +40,8 @@ interface ExplorePageProps {
     onToggleFavourite: (placeId: string) => void;
     onSchedule: (placeId: string) => void;
     onOpenDetails: (placeId: string) => void;
+    onOpenTripDatesDialog: () => void;
+    onOpenHotelDialog: () => void;
     navigate: (tab: TabId) => void;
 }
 
@@ -41,6 +50,7 @@ export function ExplorePage({
     schedule,
     tripDates,
     hotel,
+    flightCount,
     currency,
     exchangeRate,
     filters,
@@ -48,10 +58,20 @@ export function ExplorePage({
     onToggleFavourite,
     onSchedule,
     onOpenDetails,
+    onOpenTripDatesDialog,
+    onOpenHotelDialog,
     navigate,
 }: ExplorePageProps) {
     const city = useCity();
+    const keys = cityStorageKeys(city.id);
+    const [setupDismissed, setSetupDismissed] = usePersistentState<boolean>(keys.setupDismissed, false, value =>
+        typeof value === 'boolean' ? value : null
+    );
     const { places, defaultSchedule, optionalIdeas, placesById } = city;
+    const hasTripDates = tripDates !== null;
+    const hasHotel = hotel !== null;
+    const hasFlights = flightCount > 0;
+    const allSetUp = hasTripDates && hasHotel && hasFlights;
     const sightsAndMuseumsCount = useMemo(
         () => places.filter(place => place.category === 'sights' || place.category === 'museums').length,
         [places]
@@ -123,13 +143,25 @@ export function ExplorePage({
                     </h1>
                     <p className="hero__lede">{city.copy.heroLede}</p>
                     <div className="hero__actions">
-                        <a className="btn btn--primary btn--lg" href={`#/${city.id}/plan`} onClick={goToPlan}>
-                            <CalendarRange size={18} aria-hidden="true" />
-                            Open my plan
-                        </a>
+                        {!hasTripDates ? (
+                            <button type="button" className="btn btn--primary btn--lg" onClick={onOpenTripDatesDialog}>
+                                <CalendarRange size={18} aria-hidden="true" />
+                                Set your trip dates
+                            </button>
+                        ) : !hasHotel ? (
+                            <button type="button" className="btn btn--primary btn--lg" onClick={onOpenHotelDialog}>
+                                <BedDouble size={18} aria-hidden="true" />
+                                Pin your hotel
+                            </button>
+                        ) : (
+                            <a className="btn btn--primary btn--lg" href={`#/${city.id}/plan`} onClick={goToPlan}>
+                                <CalendarRange size={18} aria-hidden="true" />
+                                Open my plan
+                            </a>
+                        )}
                         <button type="button" className="btn btn--secondary btn--lg" onClick={() => navigate('trip')}>
                             <Luggage size={18} aria-hidden="true" />
-                            Stay &amp; flights
+                            Trip details
                         </button>
                     </div>
                     <dl className="hero__stats" aria-label="Guide at a glance">
@@ -157,6 +189,77 @@ export function ExplorePage({
                     </div>
                 </div>
             </section>
+
+            {!allSetUp && !setupDismissed ? (
+                <section className="setup-card" aria-labelledby="setup-heading">
+                    <div className="setup-card__head">
+                        <div>
+                            <p className="eyebrow">First-run checklist</p>
+                            <h2 id="setup-heading">Set up your trip</h2>
+                            <p className="setup-card__lede">
+                                Add your dates, hotel and flights to get date-aware plans and door-to-door estimates.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            className="icon-btn icon-btn--sm setup-card__dismiss"
+                            onClick={() => setSetupDismissed(true)}
+                            aria-label="Dismiss trip setup checklist"
+                        >
+                            <X size={16} aria-hidden="true" />
+                        </button>
+                    </div>
+                    <ul className="setup-list" aria-label="Trip setup steps">
+                        <li className={`setup-item${hasTripDates ? ' is-done' : ''}`}>
+                            <span className="setup-item__icon" aria-hidden="true">
+                                {hasTripDates ? <Check size={16} /> : <Circle size={16} />}
+                            </span>
+                            <span className="setup-item__text">
+                                <strong>Trip dates</strong>
+                                <span className="setup-item__status">{hasTripDates ? 'Done' : 'Not done'}</span>
+                            </span>
+                            <button
+                                type="button"
+                                className="btn btn--secondary btn--sm"
+                                onClick={onOpenTripDatesDialog}
+                            >
+                                <CalendarRange size={14} aria-hidden="true" />
+                                {hasTripDates ? 'Edit dates' : 'Set dates'}
+                            </button>
+                        </li>
+                        <li className={`setup-item${hasHotel ? ' is-done' : ''}`}>
+                            <span className="setup-item__icon" aria-hidden="true">
+                                {hasHotel ? <Check size={16} /> : <Circle size={16} />}
+                            </span>
+                            <span className="setup-item__text">
+                                <strong>Hotel</strong>
+                                <span className="setup-item__status">{hasHotel ? 'Done' : 'Not done'}</span>
+                            </span>
+                            <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenHotelDialog}>
+                                <BedDouble size={14} aria-hidden="true" />
+                                {hasHotel ? 'Change hotel' : 'Add hotel'}
+                            </button>
+                        </li>
+                        <li className={`setup-item${hasFlights ? ' is-done' : ''}`}>
+                            <span className="setup-item__icon" aria-hidden="true">
+                                {hasFlights ? <Check size={16} /> : <Circle size={16} />}
+                            </span>
+                            <span className="setup-item__text">
+                                <strong>Flights</strong>
+                                <span className="setup-item__status">{hasFlights ? 'Done' : 'Not done'}</span>
+                            </span>
+                            <button
+                                type="button"
+                                className="btn btn--secondary btn--sm"
+                                onClick={() => navigate('trip')}
+                            >
+                                <Plane size={14} aria-hidden="true" />
+                                {hasFlights ? 'View flights' : 'Add flights'}
+                            </button>
+                        </li>
+                    </ul>
+                </section>
+            ) : null}
 
             <section className="section" aria-labelledby="shape-heading">
                 <div className="section-head">

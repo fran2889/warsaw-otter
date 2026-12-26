@@ -1069,6 +1069,117 @@ ol {
 }
 
 /* ==========================================================================
+   Explore: first-run setup checklist
+   ========================================================================== */
+
+.setup-card {
+    padding: 1.05rem 1.15rem 1.15rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--amber);
+    border-radius: 20px;
+    box-shadow: var(--shadow-soft);
+}
+
+.setup-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.setup-card__head h2 {
+    margin-top: 0.2rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+.setup-card__lede {
+    margin-top: 0.3rem;
+    max-width: 42rem;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.setup-card__dismiss {
+    margin-top: -0.15rem;
+    margin-right: -0.25rem;
+}
+
+.setup-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+}
+
+.setup-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.65rem;
+    padding: 0.65rem 0.7rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 15px;
+}
+
+.setup-item.is-done {
+    background: var(--sage-soft);
+    border-color: rgba(47, 72, 44, 0.22);
+}
+
+.setup-item__icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--muted);
+}
+
+.setup-item.is-done .setup-item__icon {
+    background: var(--sage);
+    color: var(--white);
+}
+
+.setup-item__text {
+    flex: 1 1 80px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.setup-item__text strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.setup-item__status {
+    margin-top: 2px;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--muted);
+}
+
+.setup-item.is-done .setup-item__status {
+    color: var(--sage-ink);
+}
+
+.setup-item .btn {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+/* ==========================================================================
    Explore: day cards, base banner, filters, place cards
    ========================================================================== */
 

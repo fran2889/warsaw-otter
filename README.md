@@ -24,9 +24,10 @@ dates, and the practical bits that make a stay easy.
   date visible on the timeline.
 - **Favourites** — save any place with the heart button, review them with the
   Favourites filter, and keep them across visits.
-- **Trip dates & plan** — set a first and last day in Trip (or from the Plan
-  page) and every date in between becomes a schedulable day. The curated 12-stop
-  starter itinerary maps onto the first two dates: Day 1 covers the Old Town, a
+- **Trip dates & plan** — set a first and last day in the Trip tab and every
+  date in between becomes a schedulable day. The Plan tab shows those dates
+  read-only and links back to Trip to change them. The curated 12-stop starter
+  itinerary maps onto the first two dates: Day 1 covers the Old Town, a
   vegetarian milk-bar lunch, Royal Castle, POLIN and the Vistula; Day 2 covers
   Kanonia, Saxon Garden, the Palace of Culture terrace, Blikle, Łazienki,
   Fotoplastikon and the Neon Museum. Add any place to any trip date, pick a
@@ -45,6 +46,10 @@ dates, and the practical bits that make a stay easy.
   rate refreshes at most once per day from a keyless public API (see
   [Currency conversion](#currency-conversion)) and keeps working offline from
   the last stored rate.
+- **Guided first run** — the Explore hero adapts to what is still missing,
+  prompting for trip dates, then a hotel, then opening your plan. A dismissible
+  “Set up your trip” checklist tracks dates, hotel and flights with direct
+  actions and hides itself once everything is complete.
 - **Trip tab — dates, hotel & flights** — trip dates, hotel and flight
   management live together in their own tab. Pin a hotel by searching for a
   Warsaw address, using your current location or dropping a pin on the map; see

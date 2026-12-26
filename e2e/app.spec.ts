@@ -7,6 +7,7 @@ const STORAGE = {
     hotel: 'warsaw-otter:v1:warsaw:hotel',
     flights: 'warsaw-otter:v1:warsaw:flights',
     tripDates: 'warsaw-otter:v1:warsaw:trip-dates',
+    setupDismissed: 'warsaw-otter:v1:warsaw:setup-dismissed',
 };
 
 async function readStorage<T>(page: Page, key: string): Promise<T> {
@@ -236,13 +237,33 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeDisabled();
 });
 
+test('plan: dates are read-only and hand editing to Trip', async ({ page }) => {
+    await page.goto('/#/warsaw/plan');
+    const dateCard = page.locator('.trip-date-card');
+    await expect(dateCard.locator('.trip-date-card__title')).toHaveText('No trip dates set yet');
+    await expect(dateCard.getByRole('button')).toHaveCount(1);
+    await expect(dateCard.getByRole('button', { name: 'Set dates in Trip' })).toBeVisible();
+    await expect(dateCard.getByRole('button', { name: /^(Set|Edit) dates$/ })).toHaveCount(0);
+
+    await dateCard.getByRole('button', { name: 'Set dates in Trip' }).click();
+    await expect(page.getByRole('dialog', { name: 'Trip dates' })).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/warsaw\/trip$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip details');
+    await expect(page.locator('.trip-dates-card').getByRole('button', { name: 'Set dates' })).toBeVisible();
+});
+
 test('dates: set a trip range, schedule by date, get closure hints and use extra-day ideas', async ({ page }) => {
     await page.goto('/#/warsaw/plan');
     await expect(page.locator('.trip-date-card__title')).toHaveText('No trip dates set yet');
     await expect(page.locator('.day-plan')).toHaveCount(2);
 
-    // Set an inclusive Monday-to-Thursday stay.
-    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates' }).click();
+    // Plan shows dates read-only and navigates to Trip instead of opening the dialog here.
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Set dates in Trip' }).click();
+    await expect(page.getByRole('dialog', { name: 'Trip dates' })).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/warsaw\/trip$/);
+
+    // Set an inclusive Monday-to-Thursday stay in Trip.
+    await page.locator('.trip-dates-card').getByRole('button', { name: 'Set dates' }).click();
     const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
     await expect(datesDialog).toBeVisible();
     await datesDialog.getByLabel('First day').fill('2027-01-04');
@@ -253,6 +274,12 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
 
     await expect(page.locator('.toast')).toContainText('Trip dates set: Mon 4 – Thu 7 Jan 2027');
     expect(await readStorage(page, STORAGE.tripDates)).toEqual({ startDate: '2027-01-04', endDate: '2027-01-07' });
+
+    await page
+        .locator('.primary-nav')
+        .getByRole('link', { name: /My plan/ })
+        .click();
+    await expect(page.locator('.trip-date-card__title')).toContainText('Mon 4 – Thu 7 Jan 2027');
 
     // Four dated day columns appear, with weekday-aware closure warnings.
     await expect(page.locator('.day-plan')).toHaveCount(4);
@@ -277,10 +304,18 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     await expect(page.locator('.day-plan--3 .timeline__title-btn')).toHaveText('Wilanów Palace & Gardens');
 
     // Shortening the trip never deletes stops: they move to an outside-dates tray.
-    await page.locator('.trip-date-card').getByRole('button', { name: 'Edit dates' }).click();
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Edit dates in Trip' }).click();
+    await expect(page.getByRole('dialog', { name: 'Trip dates' })).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/warsaw\/trip$/);
+    await page.locator('.trip-dates-card').getByRole('button', { name: 'Edit dates' }).click();
     const editDates = page.getByRole('dialog', { name: 'Trip dates' });
     await editDates.getByLabel('Last day').fill('2027-01-05');
     await editDates.getByRole('button', { name: 'Save dates' }).click();
+    await expect(editDates).toBeHidden();
+    await page
+        .locator('.primary-nav')
+        .getByRole('link', { name: /My plan/ })
+        .click();
     await expect(page.locator('.day-plan')).toHaveCount(2);
     await expect(page.locator('.outside-stops')).toContainText('Outside your trip dates');
     await expect(page.locator('.outside-stops')).toContainText('Wilanów Palace & Gardens');
@@ -318,7 +353,7 @@ test('trip: hotel search, door-to-door estimates, map pick and persistence', asy
     const nominatim = await mockNominatim(page);
 
     await page.goto('/#/warsaw/trip');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stay & flights');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip details');
     await page.locator('.trip-panel').first().getByRole('button', { name: 'Add hotel' }).click();
     const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
     await expect(dialog).toBeVisible();
@@ -348,7 +383,7 @@ test('trip: hotel search, door-to-door estimates, map pick and persistence', asy
     // Plan uses the hotel for estimates and points back to the Trip tab for changes.
     await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
     await expect(page.locator('.base-link-card__title')).toHaveText('Hotel Bristol');
-    await expect(page.locator('.base-link-card').getByRole('button', { name: 'Manage in Trip' })).toBeVisible();
+    await expect(page.locator('.base-link-card').getByRole('button', { name: 'Edit in Trip' })).toBeVisible();
     await expect(page.locator('.day-plan--1 .timeline__connector').first()).toContainText('From your hotel');
     await expect(page.locator('.day-plan--1 .timeline__connector').last()).toContainText('Back to your hotel');
     await expect(page.locator('.day-plan--2 .timeline__connector').first()).toContainText('From your hotel');
@@ -545,6 +580,87 @@ test('trip: add, validate, edit, persist and remove incoming and outgoing flight
     await expect(page.locator('.flight-card--outgoing')).toHaveCount(0);
     await expect(page.locator('.flight-group--outgoing .flight-empty')).toBeVisible();
     expect(await readStorage<unknown[]>(page, STORAGE.flights)).toHaveLength(1);
+});
+
+test('explore: state-aware hero CTA and dismissible setup checklist', async ({ page }) => {
+    await mockNominatim(page);
+    await page.goto('/');
+
+    const heroActions = page.locator('.hero__actions');
+    await expect(heroActions.getByRole('button', { name: 'Set your trip dates' })).toBeVisible();
+    await expect(heroActions.getByRole('button', { name: 'Trip details' })).toBeVisible();
+
+    const setup = page.locator('.setup-card');
+    await expect(setup.getByRole('heading', { name: 'Set up your trip' })).toBeVisible();
+    const datesItem = setup.locator('.setup-item').filter({ hasText: 'Trip dates' });
+    const hotelItem = setup.locator('.setup-item').filter({ hasText: 'Hotel' });
+    const flightsItem = setup.locator('.setup-item').filter({ hasText: 'Flights' });
+    await expect(datesItem.locator('.setup-item__status')).toHaveText('Not done');
+    await expect(hotelItem.locator('.setup-item__status')).toHaveText('Not done');
+    await expect(flightsItem.locator('.setup-item__status')).toHaveText('Not done');
+
+    // Primary CTA opens trip dates directly, then advances to the hotel step.
+    await heroActions.getByRole('button', { name: 'Set your trip dates' }).click();
+    const datesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await expect(datesDialog).toBeVisible();
+    await datesDialog.getByLabel('First day').fill('2027-01-04');
+    await datesDialog.getByLabel('Last day').fill('2027-01-07');
+    await datesDialog.getByRole('button', { name: 'Save dates' }).click();
+    await expect(datesDialog).toBeHidden();
+    await expect(datesItem.locator('.setup-item__status')).toHaveText('Done');
+    await expect(datesItem.getByRole('button', { name: 'Edit dates' })).toBeVisible();
+    await expect(heroActions.getByRole('button', { name: 'Pin your hotel' })).toBeVisible();
+
+    // Pin a hotel directly from the Explore hero.
+    await heroActions.getByRole('button', { name: 'Pin your hotel' }).click();
+    const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(hotelDialog).toBeVisible();
+    await hotelDialog.getByLabel('Hotel name or address').fill('Hotel Bristol');
+    await hotelDialog.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(hotelDialog.locator('.hotel-result')).toHaveCount(2);
+    await hotelDialog.locator('.hotel-result').first().click();
+    await expect(hotelDialog).toBeHidden();
+    await expect(hotelItem.locator('.setup-item__status')).toHaveText('Done');
+    await expect(hotelItem.getByRole('button', { name: 'Change hotel' })).toBeVisible();
+    await expect(heroActions.getByRole('link', { name: 'Open my plan' })).toBeVisible();
+    await expect(heroActions.getByRole('button', { name: 'Trip details' })).toBeVisible();
+
+    // The flights checklist action takes the user to Trip details.
+    await flightsItem.getByRole('button', { name: 'Add flights' }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/trip$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip details');
+
+    // Once a flight exists too, the checklist hides itself.
+    await page.evaluate(({ key, flight }) => window.localStorage.setItem(key, JSON.stringify([flight])), {
+        key: STORAGE.flights,
+        flight: {
+            id: 'flight-1',
+            direction: 'incoming',
+            flightNumber: 'LO 280',
+            airport: 'WAW',
+            city: 'London Heathrow Airport (LHR)',
+            date: '2027-01-04',
+            departureTime: '13:10',
+        },
+    });
+    await page.reload();
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+    await expect(page.locator('.setup-card')).toHaveCount(0);
+    await expect(page.locator('.hero__actions').getByRole('link', { name: 'Open my plan' })).toBeVisible();
+});
+
+test('explore: setup checklist dismissal persists on this device', async ({ page }) => {
+    await page.goto('/');
+    const setup = page.locator('.setup-card');
+    await expect(setup).toBeVisible();
+    await setup.getByRole('button', { name: 'Dismiss trip setup checklist' }).click();
+    await expect(setup).toHaveCount(0);
+    expect(await readStorage<boolean>(page, STORAGE.setupDismissed)).toBe(true);
+    await expect(page.locator('.hero__actions').getByRole('button', { name: 'Set your trip dates' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.locator('.setup-card')).toHaveCount(0);
+    await expect(page.locator('.hero__actions').getByRole('button', { name: 'Set your trip dates' })).toBeVisible();
 });
 
 test('map: clusters, list selection, details, scheduling and empty filter state', async ({ page }) => {

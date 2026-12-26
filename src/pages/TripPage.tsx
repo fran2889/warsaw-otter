@@ -59,7 +59,7 @@ export function TripPage({
                     <Luggage size={14} aria-hidden="true" />
                     Your trip
                 </p>
-                <h1>Stay &amp; flights</h1>
+                <h1>Trip details</h1>
                 <p className="page-head__lede">
                     Pin your hotel and keep your incoming and outgoing flights together — saved on this device and
                     available offline.
