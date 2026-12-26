@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, type Route, test } from '@playwright/test';
+import { devices, expect, type Page, type Route, test } from '@playwright/test';
 
 const STORAGE = {
     favourites: 'warsaw-otter:v1:warsaw:favourites',
@@ -1194,6 +1194,24 @@ test('install prompt: offers app install, handles acceptance and remembers dismi
     await page.reload();
     await emitInstallPrompt(page);
     await expect(page.locator('.install-card')).toHaveCount(0);
+});
+
+test('install prompt: shows Add to Home Screen hint on iOS', async ({ browser }) => {
+    const context = await browser.newContext({
+        userAgent: devices['iPhone 13'].userAgent,
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+
+    const installCard = page.locator('.install-card');
+    await expect(installCard).toContainText('Add to Home Screen');
+    await expect(installCard.getByRole('button', { name: 'Install app' })).toHaveCount(0);
+    await installCard.getByRole('button', { name: 'Dismiss install prompt' }).click();
+    await expect(installCard).toHaveCount(0);
+    await context.close();
 });
 
 test.describe('PWA', () => {
