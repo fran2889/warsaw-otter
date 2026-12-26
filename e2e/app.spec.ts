@@ -829,6 +829,35 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await expect(page.locator('.map-list-item')).toHaveCount(40);
 });
 
+test('footer: Sources & verification jumps to the sources section', async ({ page }) => {
+    // Make the jump instantaneous so the final scroll position can be asserted.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#/warsaw/explore');
+    await page.getByRole('button', { name: 'Sources & verification' }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/essentials$/);
+
+    const sourcesHeading = page.locator('#sources-heading');
+    await expect(sourcesHeading).toBeFocused();
+    const headerBottom = await page.locator('.site-header').evaluate(element => element.getBoundingClientRect().bottom);
+    await expect
+        .poll(async () =>
+            sourcesHeading.evaluate((element, minTop) => {
+                const top = element.getBoundingClientRect().top;
+                return top >= minTop && top < 160;
+            }, headerBottom)
+        )
+        .toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+
+    // Leaving and returning through normal navigation should not replay the jump.
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/explore$/);
+    await page.locator('.primary-nav').getByRole('link', { name: 'Essentials' }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/essentials$/);
+    await expect(sourcesHeading).not.toBeFocused();
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('map: mobile marker selection scrolls the details panel into view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/warsaw/map');
