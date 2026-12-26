@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { getModalStateId } from '../lib/modalHistory';
 import { type AppRoute, formatRoute, parseRoute } from '../lib/routing';
 import type { TabId } from '../types';
 
@@ -27,6 +28,13 @@ export function useAppRoute() {
             if (window.location.hash === nextHash) {
                 setRoute({ cityId: route.cityId, tab });
                 window.scrollTo({ top: 0, behavior: 'auto' });
+                return;
+            }
+            if (getModalStateId(window.history.state) !== null) {
+                // Leave an open dialog's history entry by replacing it, so Back does not
+                // land on a duplicate of the page the dialog was opened from.
+                window.history.replaceState(null, '', nextHash);
+                setRoute({ cityId: route.cityId, tab });
                 return;
             }
             window.location.hash = nextHash;
