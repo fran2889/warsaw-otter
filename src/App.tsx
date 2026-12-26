@@ -64,6 +64,8 @@ interface GuideAppProps {
     onSelectCity: (cityId: string) => void;
 }
 
+type ToastOptions = Pick<ToastMessage, 'persistent' | 'durationMs'>;
+
 function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const city = useCity();
     const keys = cityStorageKeys(city.id);
@@ -110,13 +112,10 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const toastCounter = useRef(0);
     const pickSessionRef = useRef(0);
 
-    const showToast = useCallback(
-        (text: string, action?: ToastMessage['action'], persistent = false, durationMs?: number) => {
-            toastCounter.current += 1;
-            setToast({ id: toastCounter.current, text, action, persistent, durationMs });
-        },
-        []
-    );
+    const showToast = useCallback((text: string, action?: ToastMessage['action'], options?: ToastOptions) => {
+        toastCounter.current += 1;
+        setToast({ id: toastCounter.current, text, action, ...options });
+    }, []);
 
     const dismissToast = useCallback(() => setToast(null), []);
 
@@ -125,15 +124,12 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     useEffect(() => {
         registerServiceWorker({
             onOfflineReady() {
-                showToast(
-                    'Offline ready — this guide and your plan now work without a signal.',
-                    undefined,
-                    false,
-                    2500
-                );
+                showToast('Offline ready — this guide and your plan now work without a signal.', undefined, {
+                    durationMs: 2500,
+                });
             },
             onUpdateAvailable(reload) {
-                showToast('A new version is available.', { label: 'Reload', onClick: reload }, true);
+                showToast('A new version is available.', { label: 'Reload', onClick: reload }, { persistent: true });
             },
         });
     }, [showToast]);
