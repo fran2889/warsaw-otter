@@ -91,6 +91,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     );
     const [filters, setFilters] = useState<ExploreFilters>(INITIAL_FILTERS);
     const [essentialsSection, setEssentialsSection] = useState<string | null>(null);
+    const [exploreSearchRequest, setExploreSearchRequest] = useState(0);
 
     const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
     const [scheduleTargetId, setScheduleTargetId] = useState<string | null>(null);
@@ -157,6 +158,11 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const openDetails = useCallback((placeId: string) => setDetailPlaceId(placeId), []);
     const closeDetails = useCallback(() => setDetailPlaceId(null), []);
     const clearEssentialsSection = useCallback(() => setEssentialsSection(null), []);
+    const openExploreSearch = useCallback(() => {
+        setExploreSearchRequest(request => request + 1);
+        navigate('explore');
+    }, [navigate]);
+    const handleExploreSearchHandled = useCallback(() => setExploreSearchRequest(0), []);
 
     const toggleFavourite = useCallback(
         (placeId: string) => {
@@ -190,7 +196,6 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     );
 
     const openSchedule = useCallback((placeId: string) => {
-        setDetailPlaceId(null);
         setScheduleTargetId(placeId);
     }, []);
 
@@ -216,6 +221,8 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 });
             }
             setScheduleTargetId(null);
+            // Return from the nested schedule dialog to the page so its toast action is reachable.
+            setDetailPlaceId(null);
         },
         [navigate, schedule, setSchedule, showToast, tripDates]
     );
@@ -420,6 +427,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                     onSchedule={openSchedule}
                     onOpenDetails={openDetails}
                     onOpenTrip={() => navigate('trip')}
+                    onOpenHotelDialog={openHotelDialog}
                     onCancelPick={cancelPickOnMap}
                     onPickCoordinate={(lat, lng) => {
                         void pickCoordinate(lat, lng);
@@ -456,6 +464,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 onResetPlan={resetPlan}
                 onEditTripDates={openTripDatesDialog}
                 onOpenDetails={openDetails}
+                onExploreSearch={openExploreSearch}
                 navigate={navigate}
             />
         );
@@ -479,6 +488,8 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 exchangeRate={exchangeRate}
                 filters={filters}
                 onFiltersChange={setFilters}
+                focusSearchRequest={exploreSearchRequest}
+                onFocusSearchHandled={handleExploreSearchHandled}
                 onToggleFavourite={toggleFavourite}
                 onSchedule={openSchedule}
                 onOpenDetails={openDetails}
