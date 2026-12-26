@@ -314,7 +314,9 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     ).toHaveCount(0);
 });
 
-test('plan: extra ideas can add a new day without trip dates and long trips show every day', async ({ page }) => {
+test('plan: extra ideas can add a new day without trip dates and long trips show every day with a scroll hint only when needed', async ({
+    page,
+}) => {
     await page.goto('/#/warsaw/plan');
     await expect(page.locator('.day-plan')).toHaveCount(2);
 
@@ -349,7 +351,27 @@ test('plan: extra ideas can add a new day without trip dates and long trips show
         scrollHeight: element.scrollHeight,
     }));
     expect(pickerOverflow.scrollHeight).toBeLessThanOrEqual(pickerOverflow.clientHeight + 2);
+    await expect(longTripDialog.locator('.segmented-days-hint')).toHaveCount(0);
     await longTripDialog.getByRole('button', { name: 'Cancel' }).click();
+
+    // Trips long enough to overflow the picker show the scroll hint.
+    await page.goto('/#/warsaw/plan');
+    await page.locator('.trip-date-card').getByRole('button', { name: 'Edit dates' }).click();
+    const longDatesDialog = page.getByRole('dialog', { name: 'Trip dates' });
+    await longDatesDialog.getByLabel('Last day').fill('2027-02-03');
+    await longDatesDialog.getByRole('button', { name: 'Save dates' }).click();
+
+    await page.goto('/#/warsaw/explore');
+    await page.getByLabel('Search places').fill('Gurudev');
+    await page
+        .locator('.place-card')
+        .first()
+        .getByRole('button', { name: /Add .* to your plan/ })
+        .click();
+    const monthTripDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
+    await expect(monthTripDialog.getByRole('radio')).toHaveCount(31);
+    await expect(monthTripDialog.locator('.segmented-days-hint')).toContainText('Scroll to see all 31 days.');
+    await monthTripDialog.getByRole('button', { name: 'Cancel' }).click();
 });
 
 test('trip: hotel search, door-to-door estimates, map pick and persistence', async ({ page }) => {

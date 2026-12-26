@@ -1,5 +1,5 @@
 import { AlertTriangle, CalendarCheck, CalendarDays, Clock, MapPin, Plus, Trash2, X } from 'lucide-react';
-import { type CSSProperties, type FormEvent, useState } from 'react';
+import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { CATEGORY_META } from '../lib/categories';
@@ -61,6 +61,8 @@ export function ScheduleDialog({
     const defaultDay = existingEntry?.day ?? pickInitialDay(allEntries, tripDates, place, city.defaultDayCount);
     const [day, setDay] = useState<DayId>(defaultDay);
     const [extraDays, setExtraDays] = useState<DayId[]>([]);
+    const [daysScrollable, setDaysScrollable] = useState(false);
+    const daysRef = useRef<HTMLDivElement>(null);
     const [time, setTime] = useState<string>(
         existingEntry?.time ??
             place.suggestedTime ??
@@ -92,6 +94,17 @@ export function ScheduleDialog({
             : combinedDays;
     const nextDayToAdd = Math.max(...dayOptions, city.defaultDayCount) + 1;
     const canAddAnotherDay = !tripDates && nextDayToAdd <= MAX_TRIP_DAYS;
+
+    useEffect(() => {
+        const picker = daysRef.current;
+        if (!picker) return undefined;
+        const update = () => setDaysScrollable(picker.scrollHeight > picker.clientHeight + 1);
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(picker);
+        return () => observer.disconnect();
+    }, [dayOptions.length]);
+
     const selectedDate = getDayDate(tripDates, day);
     const selectedAdvice = getPlaceDateStatus(place, selectedDate);
     const selectedOutOfRange = Boolean(tripDates && selectedDate === null);
@@ -170,7 +183,7 @@ export function ScheduleDialog({
             <form onSubmit={handleSubmit} noValidate>
                 <fieldset className="field-group">
                     <legend className="field-label">{tripDates ? 'Which date?' : 'Which day?'}</legend>
-                    <div className="segmented segmented--days">
+                    <div ref={daysRef} className="segmented segmented--days">
                         {dayOptions.map(option => {
                             const optionDate = getDayDate(tripDates, option);
                             const count = counts[option] ?? 0;
@@ -198,7 +211,7 @@ export function ScheduleDialog({
                             );
                         })}
                     </div>
-                    {dayOptions.length > 4 ? (
+                    {daysScrollable ? (
                         <p className="form-hint segmented-days-hint">Scroll to see all {dayOptions.length} days.</p>
                     ) : null}
                     {canAddAnotherDay ? (
