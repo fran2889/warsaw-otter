@@ -193,7 +193,6 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     );
 
     const openSchedule = useCallback((placeId: string) => {
-        setDetailPlaceId(null);
         setScheduleTargetId(placeId);
     }, []);
 
@@ -219,6 +218,8 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 });
             }
             setScheduleTargetId(null);
+            // Return from the nested schedule dialog to the page so its toast action is reachable.
+            setDetailPlaceId(null);
         },
         [navigate, schedule, setSchedule, showToast, tripDates]
     );
