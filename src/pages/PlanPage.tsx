@@ -37,7 +37,6 @@ interface PlanPageProps {
     onOpenSchedule: (placeId: string) => void;
     onRemoveEntry: (entryId: string) => void;
     onResetPlan: () => void;
-    onEditTripDates: () => void;
     onOpenDetails: (placeId: string) => void;
     navigate: (tab: TabId) => void;
 }
@@ -53,7 +52,6 @@ export function PlanPage({
     onOpenSchedule,
     onRemoveEntry,
     onResetPlan,
-    onEditTripDates,
     onOpenDetails,
     navigate,
 }: PlanPageProps) {
@@ -110,9 +108,9 @@ export function PlanPage({
                     </p>
                     <h1>Your days, your way</h1>
                     <p className="page-head__lede">
-                        Start from the curated two-day route, then shape the rest of your stay. Set your dates to see
-                        every day by calendar date, with weekday closures and free days flagged — or leave dates unset
-                        and plan by day. Everything saves automatically on this device, even offline.
+                        Start from the curated two-day route, then shape the rest of your stay. Set your dates in Trip
+                        to see every day by calendar date, with weekday closures and free days flagged — or leave dates
+                        unset and plan by day. Everything saves automatically on this device, even offline.
                     </p>
                 </div>
                 <div className="plan-head__actions">
@@ -208,9 +206,9 @@ export function PlanPage({
                                 : 'Set your first and last day to schedule by date and unlock weekday closure and free-day hints.'}
                         </p>
                     </div>
-                    <button type="button" className="btn btn--secondary btn--sm" onClick={onEditTripDates}>
+                    <button type="button" className="btn btn--secondary btn--sm" onClick={() => navigate('trip')}>
                         <CalendarRange size={15} aria-hidden="true" />
-                        {tripDates ? 'Edit dates' : 'Set dates'}
+                        {tripDates ? 'Edit dates in Trip' : 'Set dates in Trip'}
                     </button>
                 </div>
 
@@ -229,7 +227,7 @@ export function PlanPage({
                     </div>
                     <button type="button" className="btn btn--secondary btn--sm" onClick={() => navigate('trip')}>
                         <Luggage size={15} aria-hidden="true" />
-                        {hotel ? 'Manage in Trip' : 'Open Trip'}
+                        {hotel ? 'Edit in Trip' : 'Open Trip'}
                     </button>
                 </div>
             </div>

@@ -6,6 +6,7 @@ export interface CityStorageKeys {
     hotel: string;
     flights: string;
     tripDates: string;
+    setupDismissed: string;
 }
 
 /** Per-city storage namespace so favourites, plans and trip details never collide across cities. */
@@ -17,6 +18,7 @@ export function cityStorageKeys(cityId: string): CityStorageKeys {
         hotel: `${prefix}:hotel`,
         flights: `${prefix}:flights`,
         tripDates: `${prefix}:trip-dates`,
+        setupDismissed: `${prefix}:setup-dismissed`,
     };
 }
 
