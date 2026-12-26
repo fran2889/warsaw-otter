@@ -58,8 +58,32 @@ export function DayPlanColumn({
 }: DayPlanColumnProps) {
     const city = useCity();
     const meta = city.getDayMeta(day);
+    const isExtraDay = day > city.defaultDayCount;
     const dayEntries = entries.filter(entry => placesById[entry.placeId]);
     const legByTarget = new Map(summary.betweenLegs.map(item => [item.toPlaceId, item.leg]));
+    const stats = (
+        <ul className="day-plan__stats" aria-label={`${meta.label} totals`}>
+            <li>
+                <CalendarRange size={15} aria-hidden="true" />
+                {pluralize(summary.stopCount, 'stop', 'stops')}
+            </li>
+            <li>
+                <Wallet size={15} aria-hidden="true" />
+                {formatCostRange(summary.minCost, summary.maxCost, currency, exchangeRate)}
+            </li>
+            {summary.stopCount > 0 ? (
+                <li>
+                    <Footprints size={15} aria-hidden="true" />≈ {summary.walkKm.toFixed(1)} km on foot
+                </li>
+            ) : null}
+            {summary.transitHops > 0 ? (
+                <li>
+                    <BusFront size={15} aria-hidden="true" />
+                    {pluralize(summary.transitHops, 'transit hop', 'transit hops')}
+                </li>
+            ) : null}
+        </ul>
+    );
 
     return (
         <section
@@ -74,33 +98,20 @@ export function DayPlanColumn({
                     : undefined
             }
         >
-            <header className="day-plan__head">
-                <p className="eyebrow">{date ? `${meta.label} · ${formatDayDate(date)}` : meta.label}</p>
-                <h2 id={`day-${day}-heading`}>{meta.title}</h2>
-                <p className="day-plan__kicker">{meta.kicker}</p>
-                <p className="day-plan__summary">{meta.summary}</p>
-                <ul className="day-plan__stats" aria-label={`${meta.label} totals`}>
-                    <li>
-                        <CalendarRange size={15} aria-hidden="true" />
-                        {pluralize(summary.stopCount, 'stop', 'stops')}
-                    </li>
-                    <li>
-                        <Wallet size={15} aria-hidden="true" />
-                        {formatCostRange(summary.minCost, summary.maxCost, currency, exchangeRate)}
-                    </li>
-                    {summary.stopCount > 0 ? (
-                        <li>
-                            <Footprints size={15} aria-hidden="true" />≈ {summary.walkKm.toFixed(1)} km on foot
-                        </li>
-                    ) : null}
-                    {summary.transitHops > 0 ? (
-                        <li>
-                            <BusFront size={15} aria-hidden="true" />
-                            {pluralize(summary.transitHops, 'transit hop', 'transit hops')}
-                        </li>
-                    ) : null}
-                </ul>
-            </header>
+            {isExtraDay ? (
+                <header className="day-plan__head day-plan__head--compact">
+                    <h2 id={`day-${day}-heading`}>{date ? `${meta.label} · ${formatDayDate(date)}` : meta.label}</h2>
+                    {stats}
+                </header>
+            ) : (
+                <header className="day-plan__head">
+                    <p className="eyebrow">{date ? `${meta.label} · ${formatDayDate(date)}` : meta.label}</p>
+                    <h2 id={`day-${day}-heading`}>{meta.title}</h2>
+                    <p className="day-plan__kicker">{meta.kicker}</p>
+                    <p className="day-plan__summary">{meta.summary}</p>
+                    {stats}
+                </header>
+            )}
 
             {dayEntries.length === 0 ? (
                 <div className="day-empty">

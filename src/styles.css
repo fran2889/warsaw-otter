@@ -407,6 +407,14 @@ ol {
   gap: 0.65rem;
 }
 
+.currency-context {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
 .currency-toggle {
   display: inline-flex;
   flex-shrink: 0;
@@ -414,6 +422,97 @@ ol {
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--warm-white, #fbf6ec);
+}
+
+.currency-info-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--warm-white, #fbf6ec);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.currency-info-btn:hover,
+.currency-info-btn.is-open {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--warm-white, #fbf6ec);
+}
+
+.currency-info-btn.is-stale::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--paper);
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.currency-popover {
+  position: absolute;
+  top: calc(100% + 1.1rem);
+  right: 0;
+  z-index: 1200;
+  width: min(19rem, calc(100vw - 1.5rem));
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-lift);
+  font-size: 0.8rem;
+  line-height: 1.48;
+}
+
+.currency-popover__title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--terracotta-dark);
+}
+
+.currency-popover__rate {
+  margin-top: 0.25rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.currency-popover__note {
+  margin-top: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.currency-popover__stale {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 9px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.currency-popover__stale svg {
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .currency-toggle__option {
@@ -2320,6 +2419,25 @@ ol {
   font-weight: 650;
   line-height: 1.08;
   letter-spacing: -0.015em;
+}
+
+.day-plan__head--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.day-plan__head--compact h2 {
+  margin-top: 0;
+  font-size: clamp(1.25rem, 1.7vw, 1.45rem);
+}
+
+.day-plan__head--compact .day-plan__stats {
+  width: 100%;
+  margin-top: 0.3rem;
+  padding-bottom: 0.7rem;
 }
 
 .day-plan__kicker {
@@ -5079,6 +5197,14 @@ ol {
 }
 
 @media (max-width: 560px) {
+  .currency-popover {
+    position: fixed;
+    top: 68px;
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+  }
+
   .modal {
     align-items: flex-end;
     padding: 0;
@@ -5217,6 +5343,15 @@ ol {
     font-size: 12px;
   }
 
+  .currency-context {
+    gap: 0.2rem;
+  }
+
+  .currency-info-btn {
+    width: 27px;
+    height: 27px;
+  }
+
   .city-switcher {
     padding: 2px 4px;
     min-height: 30px;
@@ -5313,6 +5448,56 @@ ol {
 
   .segmented__box {
     padding: 0.5rem 0.55rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand {
+    gap: 0.3rem;
+  }
+
+  .brand__name {
+    font-size: 0.98rem;
+  }
+
+  .site-header__inner {
+    gap: 0.3rem;
+    padding-inline: 0.4rem;
+  }
+
+  .site-header__tools {
+    gap: 0.15rem;
+  }
+
+  .currency-toggle {
+    padding: 1px;
+  }
+
+  .currency-toggle__option {
+    min-width: 22px;
+    padding: 3px 4px;
+  }
+
+  .currency-context {
+    gap: 0.15rem;
+  }
+
+  .currency-info-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  .city-switcher {
+    padding: 2px 3px;
+  }
+
+  .city-switcher__select {
+    max-width: 42px;
+    font-size: 10px;
+  }
+
+  .status-chip--offline {
+    padding: 4px 5px;
   }
 }
 
