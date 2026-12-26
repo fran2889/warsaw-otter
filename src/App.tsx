@@ -7,6 +7,7 @@ import type { City, CityMeta } from './cities/types';
 import { AppHeader } from './components/AppHeader';
 import { FlightDialog } from './components/FlightDialog';
 import { HotelDialog } from './components/HotelDialog';
+import { InstallPrompt } from './components/InstallPrompt';
 import { PlaceDetailDialog } from './components/PlaceDetailDialog';
 import { ScheduleDialog } from './components/ScheduleDialog';
 import { Toast } from './components/Toast';
@@ -63,6 +64,8 @@ interface GuideAppProps {
     onSelectCity: (cityId: string) => void;
 }
 
+type ToastOptions = Pick<ToastMessage, 'persistent' | 'durationMs'>;
+
 function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const city = useCity();
     const keys = cityStorageKeys(city.id);
@@ -109,9 +112,9 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const toastCounter = useRef(0);
     const pickSessionRef = useRef(0);
 
-    const showToast = useCallback((text: string, action?: ToastMessage['action'], persistent = false) => {
+    const showToast = useCallback((text: string, action?: ToastMessage['action'], options?: ToastOptions) => {
         toastCounter.current += 1;
-        setToast({ id: toastCounter.current, text, action, persistent });
+        setToast({ id: toastCounter.current, text, action, ...options });
     }, []);
 
     const dismissToast = useCallback(() => setToast(null), []);
@@ -121,10 +124,12 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     useEffect(() => {
         registerServiceWorker({
             onOfflineReady() {
-                showToast('Offline ready — this guide and your plan now work without a signal.');
+                showToast('Offline ready — this guide and your plan now work without a signal.', undefined, {
+                    durationMs: 2500,
+                });
             },
             onUpdateAvailable(reload) {
-                showToast('A new version is available.', { label: 'Reload', onClick: reload }, true);
+                showToast('A new version is available.', { label: 'Reload', onClick: reload }, { persistent: true });
             },
         });
     }, [showToast]);
@@ -540,6 +545,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                             Sources &amp; verification
                         </button>
                     </p>
+                    <InstallPrompt />
                 </div>
             </footer>
 

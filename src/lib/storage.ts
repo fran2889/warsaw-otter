@@ -24,6 +24,7 @@ export function cityStorageKeys(cityId: string): CityStorageKeys {
 export const GLOBAL_STORAGE_KEYS = {
     currency: 'warsaw-otter:v1:currency',
     exchangeRate: 'warsaw-otter:v1:exchange-rate',
+    installDismissed: 'warsaw-otter:v1:install-dismissed',
 } as const;
 
 function getStorage(): Storage | null {

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, type Route, test } from '@playwright/test';
+import { devices, expect, type Page, type Route, test } from '@playwright/test';
 
 const STORAGE = {
     favourites: 'warsaw-otter:v1:warsaw:favourites',
@@ -7,6 +7,7 @@ const STORAGE = {
     hotel: 'warsaw-otter:v1:warsaw:hotel',
     flights: 'warsaw-otter:v1:warsaw:flights',
     tripDates: 'warsaw-otter:v1:warsaw:trip-dates',
+    installDismissed: 'warsaw-otter:v1:install-dismissed',
 };
 
 async function readStorage<T>(page: Page, key: string): Promise<T> {
@@ -28,6 +29,26 @@ async function fulfillJson(route: Route, payload: unknown, status = 200) {
         contentType: 'application/json',
         headers: { 'Access-Control-Allow-Origin': '*' },
         body: JSON.stringify(payload),
+    });
+}
+
+async function emitInstallPrompt(page: Page) {
+    await page.evaluate(() => {
+        const installWindow = window as Window & { __installPromptCalls?: number };
+        installWindow.__installPromptCalls = 0;
+        const promptEvent = new Event('beforeinstallprompt', { cancelable: true });
+        Object.defineProperties(promptEvent, {
+            prompt: {
+                value: () => {
+                    installWindow.__installPromptCalls = (installWindow.__installPromptCalls ?? 0) + 1;
+                    return Promise.resolve();
+                },
+            },
+            userChoice: {
+                value: Promise.resolve({ outcome: 'accepted', platform: 'web' }),
+            },
+        });
+        window.dispatchEvent(promptEvent);
     });
 }
 
@@ -1143,6 +1164,54 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
     await card(page, 'Royal Castle').locator('.place-card__title-btn').click();
     await page.waitForTimeout(350);
     await audit('Place detail dialog');
+});
+
+test('install prompt: offers app install, handles acceptance and remembers dismissal', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    await expect(page.locator('.install-card')).toHaveCount(0);
+    await emitInstallPrompt(page);
+
+    const installCard = page.locator('.install-card');
+    await expect(installCard).toContainText('Install Warsaw Otter');
+    await installCard.getByRole('button', { name: 'Install app' }).click();
+    await expect
+        .poll(async () =>
+            page.evaluate(() => (window as Window & { __installPromptCalls?: number }).__installPromptCalls)
+        )
+        .toBe(1);
+    await expect(installCard).toHaveCount(0);
+    await emitInstallPrompt(page);
+    await expect(installCard).toHaveCount(0);
+
+    await page.reload();
+    await emitInstallPrompt(page);
+    await expect(installCard).toContainText('Install Warsaw Otter');
+    await installCard.getByRole('button', { name: 'Dismiss install prompt' }).click();
+    await expect(installCard).toHaveCount(0);
+    expect(await readStorage<boolean>(page, STORAGE.installDismissed)).toBe(true);
+
+    await page.reload();
+    await emitInstallPrompt(page);
+    await expect(page.locator('.install-card')).toHaveCount(0);
+});
+
+test('install prompt: shows Add to Home Screen hint on iOS', async ({ browser }) => {
+    const context = await browser.newContext({
+        userAgent: devices['iPhone 13'].userAgent,
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+
+    const installCard = page.locator('.install-card');
+    await expect(installCard).toContainText('Add to Home Screen');
+    await expect(installCard.getByRole('button', { name: 'Install app' })).toHaveCount(0);
+    await installCard.getByRole('button', { name: 'Dismiss install prompt' }).click();
+    await expect(installCard).toHaveCount(0);
+    await context.close();
 });
 
 test.describe('PWA', () => {

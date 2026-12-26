@@ -69,8 +69,9 @@ dates, and the practical bits that make a stay easy.
   free-day cheat sheet, closure traps, money, Sundays and holidays, alcohol
   rules, safety, plug/water info, Polish phrases and linked sources.
 - **Installable PWA** — app manifest, icons, install screenshots, precached app
-  shell/fonts/icons and runtime-cached map tiles. The guide, favourites, hotel,
-  flights and plan all work offline after the first visit.
+  shell/fonts/icons and runtime-cached map tiles. A dismissible footer card
+  opens the native install prompt or shows the iOS Share hint; the guide,
+  favourites, hotel, flights and plan all work offline after the first visit.
 
 ## Tech stack
 
@@ -269,8 +270,9 @@ manual bump workflow.
   days / 7 days). Bump their cache names only if the response shape changes.
 - **Local data**: city-scoped `localStorage` keys use
   `warsaw-otter:v1:<cityId>:*` (favourites, plan, hotel, flights, trip dates);
-  shared currency preferences stay under `warsaw-otter:v1:*`. Keys are
-  validated/sanitised on read. A breaking schema change needs a new namespace.
+  shared preferences (currency and install dismissal) stay under
+  `warsaw-otter:v1:*`. Keys are validated/sanitised on read. A breaking schema
+  change needs a new namespace.
 - **Old clients**: open tabs keep their precached chunks until the user clicks
   **Reload** in the update toast, so a release never breaks a session that is
   already running. A rollback deploys an older tag, which the browser then
@@ -288,13 +290,17 @@ manual bump workflow.
   tiles are cached at runtime (`CacheFirst`, max 400 tiles, 30 days) as you
   browse. The daily exchange-rate response is cached at runtime (`NetworkFirst`,
   7-day fallback) on top of the rate persisted in `localStorage`.
+- The footer install card captures `beforeinstallprompt` and opens the native
+  install prompt, or shows an Add to Home Screen hint on iOS. Dismissing it
+  persists `warsaw-otter:v1:install-dismissed`, and standalone launches hide the
+  card.
 - Offline, the guide, favourites, plan, hotel and previously viewed map area
   remain available. Searching for a new hotel address and loading never-viewed
   map tiles need a connection; the UI explains this instead of failing silently.
 - User data lives in `localStorage` under city-scoped
-  `warsaw-otter:v1:<cityId>:*` keys (plus shared currency keys under
-  `warsaw-otter:v1:*`). Nothing is sent to a server. Clearing site data resets
-  the guide.
+  `warsaw-otter:v1:<cityId>:*` keys (plus shared preference keys such as
+  currency and install dismissal under `warsaw-otter:v1:*`). Nothing is sent to
+  a server. Clearing site data resets the guide.
 - The manifest uses `display: standalone`, `start_url`/`scope` set to the deploy
   base, and hash-based routing (`#/<cityId>/<tab>`, e.g. `#/warsaw/explore`,
   `#/warsaw/plan`), so deep links and offline reloads work on any static host
