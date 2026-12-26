@@ -1216,6 +1216,12 @@ test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async (
             await expect(page.locator('.mobile-nav__link')).toHaveCount(5);
             await expect(page.locator('.primary-nav')).toBeHidden();
             await expect(page.locator('.brand__name')).toBeVisible();
+            const stampLines = await page.locator('.hero__stamp strong').evaluate(el => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+            });
+            expect(stampLines, `city stamp wraps at ${width}px`).toBe(1);
 
             if (width === 320) {
                 // The compact offline chip must still fit beside the brand at 320 px.
