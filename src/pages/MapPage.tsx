@@ -168,7 +168,16 @@ export function MapPage({
             ) : null}
 
             <div className="filter-bar map-toolbar" role="group" aria-label="Filter map places">
-                <div className="filter-bar__row">
+                <div className="map-toolbar__search">
+                    <SearchField
+                        id="map-search"
+                        value={query}
+                        onChange={setQuery}
+                        ariaLabel="Search places on the map"
+                        clearLabel="Clear map search"
+                    />
+                </div>
+                <div className="filter-bar__row filter-bar__row--chips">
                     <div className="filter-chips" role="group" aria-label="Filter by category">
                         <button
                             type="button"
@@ -231,15 +240,6 @@ export function MapPage({
                             Clear map filters
                         </button>
                     ) : null}
-                </div>
-                <div className="map-toolbar__search">
-                    <SearchField
-                        id="map-search"
-                        value={query}
-                        onChange={setQuery}
-                        ariaLabel="Search places on the map"
-                        clearLabel="Clear map search"
-                    />
                 </div>
             </div>
 

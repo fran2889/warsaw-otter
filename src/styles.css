@@ -4758,7 +4758,6 @@ ol {
 }
 
 .map-toolbar__search {
-  order: -1;
   width: 100%;
 }
 
@@ -4987,7 +4986,7 @@ ol {
     margin-left: 0;
   }
 
-  .map-toolbar .filter-bar__row:first-child {
+  .map-toolbar .filter-bar__row--chips {
     flex-wrap: nowrap;
     align-items: center;
     width: 100%;
@@ -4997,7 +4996,7 @@ ol {
     -webkit-overflow-scrolling: touch;
   }
 
-  .map-toolbar .filter-bar__row:first-child::-webkit-scrollbar {
+  .map-toolbar .filter-bar__row--chips::-webkit-scrollbar {
     display: none;
   }
 
