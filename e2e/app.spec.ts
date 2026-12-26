@@ -1372,6 +1372,19 @@ test('mobile: primary touch targets are at least 44px', async ({ page }) => {
     expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('responsive: offline header fits at narrow widths', async ({ browser }) => {
+    for (const width of [320, 421, 440, 460, 461, 480]) {
+        const context = await browser.newContext({ viewport: { width, height: 800 } });
+        const page = await context.newPage();
+        await page.goto('/');
+        await context.setOffline(true);
+        await expect(page.locator('.status-chip--offline')).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `offline header overflows by ${overflow}px at ${width}px`).toBeLessThanOrEqual(1);
+        await context.close();
+    }
+});
+
 test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async ({ browser }) => {
     test.setTimeout(90_000);
 

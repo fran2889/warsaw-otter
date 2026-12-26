@@ -5363,6 +5363,28 @@ ol {
   }
 }
 
+/* Offline chip goes icon-only before the 44px currency controls crowd the header. */
+@media (max-width: 460px) {
+  .status-chip__extra {
+    display: none;
+  }
+
+  /* Icon-only offline chip on narrow screens — label stays available to AT. */
+  .status-chip > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .status-chip--offline {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 420px) {
   .brand {
     gap: 0.4rem;
@@ -5376,20 +5398,6 @@ ol {
 
   .brand__name {
     font-size: 1.02rem;
-  }
-
-  .status-chip__extra {
-    display: none;
-  }
-
-  /* Icon-only offline chip on narrow screens — label stays available to AT. */
-  .status-chip > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   .site-header__tools {
@@ -5423,11 +5431,6 @@ ol {
   .site-header__inner {
     gap: 0.4rem;
     padding-inline: 0.55rem;
-  }
-
-  .status-chip--offline {
-    padding: 5px 7px;
-    font-size: 11px;
   }
 
   .mobile-nav__link {
