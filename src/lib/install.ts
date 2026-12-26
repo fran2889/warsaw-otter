@@ -1,6 +1,4 @@
-import { readStore, writeStore } from './storage';
-
-export const INSTALL_DISMISSED_KEY = 'warsaw-otter:v1:install-dismissed';
+import { GLOBAL_STORAGE_KEYS, readStore, writeStore } from './storage';
 
 export interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
@@ -48,9 +46,9 @@ export function isStandaloneMode(): boolean {
 }
 
 export function readInstallDismissed(): boolean {
-    return readStore(INSTALL_DISMISSED_KEY, false);
+    return readStore(GLOBAL_STORAGE_KEYS.installDismissed, false);
 }
 
 export function markInstallDismissed(): void {
-    writeStore(INSTALL_DISMISSED_KEY, true);
+    writeStore(GLOBAL_STORAGE_KEYS.installDismissed, true);
 }

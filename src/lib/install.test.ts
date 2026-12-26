@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { BeforeInstallPromptEvent } from './install';
 import {
-    INSTALL_DISMISSED_KEY,
     installModeFor,
     isIosDevice,
     isStandaloneMode,
@@ -10,6 +9,7 @@ import {
     promptForInstall,
     readInstallDismissed,
 } from './install';
+import { GLOBAL_STORAGE_KEYS } from './storage';
 
 const BASE_ENVIRONMENT = {
     userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile',
@@ -91,7 +91,7 @@ describe('install helpers', () => {
 
         expect(readInstallDismissed()).toBe(false);
         markInstallDismissed();
-        expect(store.get(INSTALL_DISMISSED_KEY)).toBe('true');
+        expect(store.get(GLOBAL_STORAGE_KEYS.installDismissed)).toBe('true');
         expect(readInstallDismissed()).toBe(true);
     });
 });
