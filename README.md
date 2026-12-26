@@ -61,8 +61,9 @@ dates, and the practical bits that make a stay easy.
   kB gzip**, still precached for offline use — negligible vs. the main bundle.
 - **Interactive map** — OpenStreetMap tiles, custom category pins, marker
   clustering for the dense Old Town, a hotel pin with a permanent label,
-  filters, a synced place list and quick add-to-plan/details actions. Hotel
-  management lives in the Trip tab; the map and plan link back to it.
+  Polish-friendly search, filters, a synced place list, quick
+  add-to-plan/details actions and a “Pin your hotel” card when no base is set.
+  The map and plan link back to the Trip tab for hotel changes.
 - **Essentials** — getting around (walking, trams, buses, metro, tickets,
   Veturilo bikes, taxis), Chopin and Modlin airport arrivals, ticket prices, a
   free-day cheat sheet, closure traps, money, Sundays and holidays, alcohol
