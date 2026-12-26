@@ -5,13 +5,16 @@ import {
     LoaderCircle,
     LocateFixed,
     MapPin,
+    RefreshCw,
     Search,
     ShieldCheck,
+    WifiOff,
     X,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { type GeocodeResult, reverseGeocode, searchCity } from '../lib/geocoding';
 import type { Hotel } from '../types';
 import { Modal } from './Modal';
@@ -27,13 +30,19 @@ interface HotelDialogProps {
 
 export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMap }: HotelDialogProps) {
     const city = useCity();
+    const online = useOnlineStatus();
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<GeocodeResult[]>([]);
     const [searching, setSearching] = useState(false);
     const [searched, setSearched] = useState(false);
     const [searchError, setSearchError] = useState<string | null>(null);
+    const [canRetry, setCanRetry] = useState(false);
+    const [listOpen, setListOpen] = useState(false);
+    const [activeSuggestion, setActiveSuggestion] = useState(-1);
     const [locating, setLocating] = useState(false);
     const [geoError, setGeoError] = useState<string | null>(null);
+    const [hotelName, setHotelName] = useState(hotel?.name ?? '');
+    const [nameError, setNameError] = useState<string | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const openRef = useRef(open);
     openRef.current = open;
@@ -45,6 +54,9 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
             setSearching(false);
             setSearched(false);
             setSearchError(null);
+            setCanRetry(false);
+            setListOpen(false);
+            setActiveSuggestion(-1);
             setLocating(false);
             setGeoError(null);
         }
@@ -53,11 +65,19 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         };
     }, [open]);
 
+    useEffect(() => {
+        setHotelName(hotel?.name ?? '');
+        setNameError(null);
+    }, [hotel, open]);
+
     const runSearch = async (rawQuery: string) => {
         const trimmed = rawQuery.trim();
         if (trimmed.length < 2) {
             setResults([]);
             setSearched(false);
+            setCanRetry(false);
+            setListOpen(false);
+            setActiveSuggestion(-1);
             setSearchError('Type at least 2 characters — a hotel name or a street address.');
             return;
         }
@@ -68,17 +88,25 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         setSearching(true);
         setSearched(true);
         setSearchError(null);
+        setCanRetry(false);
+        setListOpen(false);
+        setActiveSuggestion(-1);
 
         try {
             const found = await searchCity(trimmed, city.map.bounds, controller.signal);
             if (controller.signal.aborted) return;
             setResults(found);
+            setListOpen(found.length > 0);
+            setActiveSuggestion(found.length > 0 ? 0 : -1);
         } catch {
             if (controller.signal.aborted) return;
             setResults([]);
+            setListOpen(false);
+            setActiveSuggestion(-1);
             setSearchError(
                 'Couldn’t reach the address lookup. Check your connection, or pick the spot on the map instead.'
             );
+            setCanRetry(true);
         } finally {
             if (!controller.signal.aborted) setSearching(false);
         }
@@ -92,6 +120,79 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
     const handleQuickSearch = (term: string) => {
         setQuery(term);
         void runSearch(term);
+    };
+
+    const handleQueryChange = (value: string) => {
+        setQuery(value);
+        setSearched(false);
+        setSearchError(null);
+        setCanRetry(false);
+        setListOpen(false);
+        setActiveSuggestion(-1);
+    };
+
+    const chooseResult = (result: GeocodeResult) => {
+        onSave({
+            name: result.name,
+            address: result.address,
+            lat: result.lat,
+            lng: result.lng,
+        });
+    };
+
+    const showResults = listOpen && !searching && results.length > 0;
+
+    const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Escape') {
+            if (listOpen) {
+                event.preventDefault();
+                event.stopPropagation();
+                setListOpen(false);
+            }
+            return;
+        }
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            if (results.length === 0) return;
+            event.preventDefault();
+            if (!listOpen) {
+                setListOpen(true);
+                setActiveSuggestion(event.key === 'ArrowDown' ? 0 : results.length - 1);
+                return;
+            }
+            setActiveSuggestion(previous => {
+                const current = previous < 0 ? 0 : previous;
+                return event.key === 'ArrowDown'
+                    ? (current + 1) % results.length
+                    : (current - 1 + results.length) % results.length;
+            });
+        } else if (event.key === 'Home' || event.key === 'End') {
+            if (results.length === 0) return;
+            event.preventDefault();
+            setListOpen(true);
+            setActiveSuggestion(event.key === 'Home' ? 0 : results.length - 1);
+        } else if (event.key === 'Enter') {
+            const activeResult = listOpen ? results[activeSuggestion] : undefined;
+            if (activeResult) {
+                event.preventDefault();
+                chooseResult(activeResult);
+            }
+        } else if (event.key === 'Tab') {
+            setListOpen(false);
+        }
+    };
+
+    const handleRename = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!hotel) return;
+        const trimmed = hotelName.trim();
+        if (trimmed === '') {
+            setNameError('Enter a hotel name.');
+            document.getElementById('hotel-rename-input')?.focus();
+            return;
+        }
+        if (trimmed === hotel.name) return;
+        onSave({ ...hotel, name: trimmed.slice(0, 120) });
     };
 
     const handleLocate = () => {
@@ -159,16 +260,61 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                 use it to estimate walking distances — nothing leaves this device.
             </p>
 
+            {!online ? (
+                <p className="hotel-offline-note" role="status">
+                    <WifiOff size={15} aria-hidden="true" />
+                    <span>
+                        You’re offline — address lookup needs a connection. You can still pick a spot on the map; it
+                        will save the coordinates so you can rename the hotel in Trip.
+                    </span>
+                </p>
+            ) : null}
+
             {hotel ? (
                 <div className="hotel-current">
-                    <div className="hotel-current__text">
-                        <span className="eyebrow">Currently pinned</span>
-                        <strong>{hotel.name}</strong>
-                        <small>{hotel.address}</small>
+                    <div className="hotel-current__top">
+                        <div className="hotel-current__text">
+                            <span className="eyebrow">Currently pinned</span>
+                            <strong>{hotel.name}</strong>
+                            <small>{hotel.address}</small>
+                        </div>
+                        <button type="button" className="btn btn--ghost btn--sm btn--danger" onClick={onRemove}>
+                            Remove
+                        </button>
                     </div>
-                    <button type="button" className="btn btn--ghost btn--sm btn--danger" onClick={onRemove}>
-                        Remove
-                    </button>
+                    <form className="hotel-rename" onSubmit={handleRename} noValidate>
+                        <label className="field-label" htmlFor="hotel-rename-input">
+                            Hotel name
+                        </label>
+                        <div className="hotel-rename__row">
+                            <input
+                                id="hotel-rename-input"
+                                className="text-input"
+                                type="text"
+                                value={hotelName}
+                                onChange={event => {
+                                    setHotelName(event.target.value);
+                                    if (nameError) setNameError(null);
+                                }}
+                                maxLength={120}
+                                autoComplete="off"
+                                aria-invalid={Boolean(nameError)}
+                                aria-describedby={nameError ? 'hotel-rename-error' : undefined}
+                            />
+                            <button
+                                type="submit"
+                                className="btn btn--secondary btn--sm"
+                                disabled={hotelName.trim() === hotel.name}
+                            >
+                                Save name
+                            </button>
+                        </div>
+                        {nameError ? (
+                            <p className="field-error" id="hotel-rename-error">
+                                {nameError}
+                            </p>
+                        ) : null}
+                    </form>
                 </div>
             ) : null}
 
@@ -188,11 +334,19 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                             id="hotel-search-input"
                             className="text-input"
                             type="search"
+                            role="combobox"
                             value={query}
-                            onChange={event => setQuery(event.target.value)}
+                            onChange={event => handleQueryChange(event.target.value)}
+                            onKeyDown={handleSearchKeyDown}
                             placeholder={city.copy.hotelSearchPlaceholder}
                             autoComplete="off"
                             enterKeyHint="search"
+                            aria-expanded={showResults}
+                            aria-controls={showResults ? 'hotel-search-listbox' : undefined}
+                            aria-autocomplete="list"
+                            aria-activedescendant={
+                                showResults && activeSuggestion >= 0 ? `hotel-result-${activeSuggestion}` : undefined
+                            }
                         />
                     </div>
                     <button type="submit" className="btn btn--primary" disabled={searching}>
@@ -230,10 +384,20 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                 ) : null}
 
                 {searchError ? (
-                    <p className="form-error" role="alert">
+                    <div className="form-error hotel-error" role="alert">
                         <AlertCircle size={16} aria-hidden="true" />
-                        {searchError}
-                    </p>
+                        <span className="hotel-error__text">{searchError}</span>
+                        {canRetry ? (
+                            <button
+                                type="button"
+                                className="btn btn--ghost btn--sm hotel-error__retry"
+                                onClick={() => void runSearch(query)}
+                            >
+                                <RefreshCw size={14} aria-hidden="true" />
+                                Try again
+                            </button>
+                        ) : null}
+                    </div>
                 ) : null}
 
                 {searched && !searching && !searchError && results.length === 0 ? (
@@ -242,29 +406,25 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
                     </p>
                 ) : null}
 
-                {results.length > 0 ? (
-                    <ul className="hotel-results" aria-label="Search results">
+                {showResults ? (
+                    <ul id="hotel-search-listbox" className="hotel-results" role="listbox" aria-label="Search results">
                         {results.map((result, index) => (
-                            <li key={`${result.lat}-${result.lng}-${index}`}>
-                                <button
-                                    type="button"
-                                    className="hotel-result"
-                                    onClick={() =>
-                                        onSave({
-                                            name: result.name,
-                                            address: result.address,
-                                            lat: result.lat,
-                                            lng: result.lng,
-                                        })
-                                    }
-                                >
-                                    <MapPin size={18} aria-hidden="true" />
-                                    <span className="hotel-result__text">
-                                        <strong>{result.name}</strong>
-                                        <small>{result.address}</small>
-                                    </span>
-                                    <span className="hotel-result__use">Use</span>
-                                </button>
+                            <li
+                                key={`${result.lat}-${result.lng}-${index}`}
+                                id={`hotel-result-${index}`}
+                                role="option"
+                                aria-selected={index === activeSuggestion}
+                                className={`hotel-result${index === activeSuggestion ? ' is-active' : ''}`}
+                                onMouseDown={event => event.preventDefault()}
+                                onMouseEnter={() => setActiveSuggestion(index)}
+                                onClick={() => chooseResult(result)}
+                            >
+                                <MapPin size={18} aria-hidden="true" />
+                                <span className="hotel-result__text">
+                                    <strong>{result.name}</strong>
+                                    <small>{result.address}</small>
+                                </span>
+                                <span className="hotel-result__use">Use</span>
                             </li>
                         ))}
                     </ul>

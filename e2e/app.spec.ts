@@ -381,16 +381,41 @@ test('trip: hotel search, door-to-door estimates, map pick and persistence', asy
     const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
     await hotelDialog.getByRole('button', { name: 'Pick on map' }).click();
     await expect(hotelDialog).toBeHidden();
-    await expect(page.locator('.pick-banner')).toContainText('Drop your hotel pin');
+    const pickPanel = page.locator('.map-pick-panel');
+    await expect(pickPanel).toContainText('Drop your hotel pin');
+    await expect(page.locator('.pick-banner')).toHaveCount(0);
 
-    const mapBox = await page.locator('.map-canvas').boundingBox();
+    await expect.poll(() => page.locator('.map-marker').count()).toBeGreaterThan(0);
+    let mapBox = await page.locator('.map-canvas').boundingBox();
     expect(mapBox).not.toBeNull();
     if (mapBox) {
         await page.mouse.click(mapBox.x + mapBox.width * 0.62, mapBox.y + mapBox.height * 0.42);
     }
 
+    // The first click only places a temporary pin; the existing hotel is untouched until confirmed.
+    await expect(page.locator('.map-pin--pending')).toHaveCount(1);
+    await expect(pickPanel).toContainText('Temporary pin placed');
+    await expect(pickPanel.getByRole('button', { name: 'Use this spot' })).toBeVisible();
+    await expect(pickPanel.getByRole('button', { name: 'Choose another spot' })).toBeVisible();
+    await expect(page.locator('.map-hotel-note strong')).toHaveText('Hotel Bristol');
+    expect(nominatim.reverseCalls).toBe(0);
+    expect(await readStorage<{ name: string }>(page, STORAGE.hotel)).toMatchObject({ name: 'Hotel Bristol' });
+
+    // Choosing another spot clears the temporary pin but stays in pick mode.
+    await pickPanel.getByRole('button', { name: 'Choose another spot' }).click();
+    await expect(page.locator('.map-pin--pending')).toHaveCount(0);
+    await expect(pickPanel).toContainText('Drop your hotel pin');
+
+    mapBox = await page.locator('.map-canvas').boundingBox();
+    if (mapBox) {
+        await page.mouse.click(mapBox.x + mapBox.width * 0.62, mapBox.y + mapBox.height * 0.42);
+    }
+    await expect(page.locator('.map-pin--pending')).toHaveCount(1);
+    await pickPanel.getByRole('button', { name: 'Use this spot' }).click();
+
     await expect(page.locator('.toast')).toContainText('Hotel pinned: Hotel Warszawa');
-    await expect(page.locator('.pick-banner')).toHaveCount(0);
+    await expect(page.locator('.map-pick-panel')).toHaveCount(0);
+    await expect(page.locator('.map-pin--pending')).toHaveCount(0);
     await expect(page.locator('.map-hotel-note strong')).toHaveText('Hotel Warszawa');
     // The old tooltip fades out briefly; wait until only the new hotel label remains.
     await expect(page.locator('.hotel-tooltip')).toHaveCount(1);
@@ -398,15 +423,213 @@ test('trip: hotel search, door-to-door estimates, map pick and persistence', asy
     expect(nominatim.reverseCalls).toBe(1);
     expect(await readStorage<{ name: string }>(page, STORAGE.hotel)).toMatchObject({ name: 'Hotel Warszawa' });
 
-    // Cancelling pick mode leaves the hotel untouched.
+    // Cancelling pick mode clears a pending pin and leaves the hotel untouched.
     await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
     await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
     await page.getByRole('dialog', { name: 'Pin your hotel' }).getByRole('button', { name: 'Pick on map' }).click();
-    await expect(page.locator('.pick-banner')).toBeVisible();
-    await page.locator('.pick-banner').getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.locator('.pick-banner')).toHaveCount(0);
+    await expect(pickPanel).toBeVisible();
+    mapBox = await page.locator('.map-canvas').boundingBox();
+    if (mapBox) {
+        await page.mouse.click(mapBox.x + mapBox.width * 0.5, mapBox.y + mapBox.height * 0.5);
+    }
+    await expect(page.locator('.map-pin--pending')).toHaveCount(1);
+    await pickPanel.getByRole('button', { name: 'Cancel' }).click();
+    await expect(pickPanel).toHaveCount(0);
+    await expect(page.locator('.map-pin--pending')).toHaveCount(0);
     expect(nominatim.reverseCalls).toBe(1);
     await expect(page.locator('.map-hotel-note strong')).toHaveText('Hotel Warszawa');
+});
+
+test('trip: hotel search combobox keyboard navigation, retry and quick searches', async ({ page }) => {
+    const nominatim = await mockNominatim(page);
+    await page.goto('/#/warsaw/trip');
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Add hotel' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    const search = dialog.getByRole('combobox', { name: 'Hotel name or address' });
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+
+    // Existing validation message for very short queries, with no retry action.
+    await search.fill('a');
+    await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(dialog.locator('.form-error')).toContainText('Type at least 2 characters');
+    await expect(dialog.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+
+    // Enter submits the search; results use listbox/option semantics.
+    await search.fill('Hotel');
+    await search.press('Enter');
+    const listbox = dialog.getByRole('listbox', { name: 'Search results' });
+    await expect(listbox.getByRole('option')).toHaveCount(2);
+    await expect(search).toHaveAttribute('aria-expanded', 'true');
+    await expect(search).toHaveAttribute('aria-controls', 'hotel-search-listbox');
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-0');
+    await expect(listbox.getByRole('option').nth(0)).toHaveAttribute('aria-selected', 'true');
+
+    await search.press('ArrowDown');
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-1');
+    await expect(listbox.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+    await search.press('End');
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-1');
+    await search.press('Home');
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-0');
+    await search.press('ArrowDown');
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-1');
+    await search.press('ArrowUp');
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-0');
+
+    // Escape closes the list without closing the dialog; ArrowDown reopens it.
+    await search.press('Escape');
+    await expect(listbox).toHaveCount(0);
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+    await expect(dialog).toBeVisible();
+    await search.press('ArrowDown');
+    await expect(dialog.getByRole('listbox', { name: 'Search results' })).toBeVisible();
+    await expect(search).toHaveAttribute('aria-activedescendant', 'hotel-result-0');
+    await search.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('Hotel pinned: Hotel Bristol');
+
+    // Reopen: quick search still works, and lookup errors offer a retry action.
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+    const reopen = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await reopen.getByRole('button', { name: 'Krakowskie Przedmieście 42', exact: true }).click();
+    await expect(reopen.getByRole('listbox', { name: 'Search results' }).getByRole('option')).toHaveCount(2);
+    await expect.poll(() => nominatim.searchQueries.includes('Krakowskie Przedmieście 42')).toBe(true);
+
+    const retryInput = reopen.getByRole('combobox', { name: 'Hotel name or address' });
+    await retryInput.fill('Broken');
+    await reopen.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(reopen.locator('.hotel-error')).toContainText('Couldn’t reach the address lookup');
+    const retryButton = reopen.getByRole('button', { name: 'Try again' });
+    await expect(retryButton).toBeVisible();
+    await retryButton.click();
+    await expect.poll(() => nominatim.searchQueries.filter(query => query.includes('Broken')).length).toBe(2);
+    await expect(reopen.locator('.hotel-error')).toContainText('Couldn’t reach the address lookup');
+});
+
+test('trip: hotel marker opens management, rename keeps pin, remove with undo', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.localStorage.setItem(
+            'warsaw-otter:v1:warsaw:hotel',
+            JSON.stringify({
+                name: 'Hotel Bristol',
+                address: 'Krakowskie Przedmieście 42/44, Warszawa',
+                lat: 52.2419,
+                lng: 21.0155,
+            })
+        );
+    });
+
+    await page.goto('/#/warsaw/map');
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    await expect(page.locator('.map-pin--hotel')).toHaveCount(1);
+    await expect(page.locator('.hotel-tooltip')).toHaveText('Your hotel');
+
+    // Keyboard activation of the hotel marker opens hotel management.
+    const markerButton = page.getByRole('button', { name: 'Your hotel: Hotel Bristol — open hotel settings' });
+    await markerButton.focus();
+    await expect(markerButton).toBeFocused();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.hotel-current')).toContainText('Hotel Bristol');
+    await dialog.getByRole('button', { name: 'Close hotel dialog' }).click();
+    await expect(dialog).toBeHidden();
+
+    // Clicking the marker opens the same dialog.
+    await page.locator('.map-pin--hotel').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.hotel-current')).toContainText('Hotel Bristol');
+
+    // Renaming preserves the pinned coordinates and address.
+    await dialog.getByLabel('Hotel name', { exact: true }).fill('Bristol Old Town');
+    await dialog.getByRole('button', { name: 'Save name' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('Hotel pinned: Bristol Old Town');
+    await expect(page.locator('.map-hotel-note strong')).toHaveText('Bristol Old Town');
+    expect(await readStorage(page, STORAGE.hotel)).toMatchObject({
+        name: 'Bristol Old Town',
+        address: 'Krakowskie Przedmieście 42/44, Warszawa',
+        lat: 52.2419,
+        lng: 21.0155,
+    });
+
+    // Trip page exposes a direct Remove hotel button with Undo.
+    await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
+    await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Bristol Old Town');
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Remove hotel' }).click();
+    await expect(page.locator('.toast')).toContainText('Hotel removed');
+    await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Where are you staying?');
+    expect(await readStorage(page, STORAGE.hotel)).toBeNull();
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Bristol Old Town');
+    expect(await readStorage(page, STORAGE.hotel)).toMatchObject({ name: 'Bristol Old Town' });
+
+    // Remove remains available in the dialog as well.
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+    const removeDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(removeDialog.locator('.hotel-current')).toBeVisible();
+    await removeDialog.locator('.hotel-current').getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(removeDialog).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('Hotel removed');
+    await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Where are you staying?');
+});
+
+test('map: offline pick explains connection need and saves coordinates with explicit fallback', async ({
+    page,
+    context,
+}) => {
+    await page.goto('/#/warsaw/map');
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Add hotel' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(dialog.locator('.hotel-offline-note')).toHaveCount(0);
+
+    await context.setOffline(true);
+    await expect(dialog.locator('.hotel-offline-note')).toContainText('address lookup needs a connection');
+    await dialog.getByRole('button', { name: 'Pick on map' }).click();
+    await expect(dialog).toBeHidden();
+    const pickPanel = page.locator('.map-pick-panel');
+    await expect(pickPanel).toContainText('You’re offline — address lookup needs a connection');
+    await expect.poll(() => page.locator('.map-marker').count()).toBeGreaterThan(0);
+
+    const mapBox = await page.locator('.map-canvas').boundingBox();
+    expect(mapBox).not.toBeNull();
+    if (mapBox) {
+        await page.mouse.click(mapBox.x + mapBox.width * 0.5, mapBox.y + mapBox.height * 0.45);
+    }
+    await expect(page.locator('.map-pin--pending')).toHaveCount(1);
+    await expect(pickPanel).toContainText('You’re offline — address lookup needs a connection');
+    await pickPanel.getByRole('button', { name: 'Use this spot' }).click();
+
+    const toast = page.locator('.toast');
+    await expect(toast).toContainText('Address lookup unavailable — pinned at coordinates. Rename it in Trip.');
+    await expect(page.locator('.map-pick-panel')).toHaveCount(0);
+    await expect(page.locator('.map-hotel-note strong')).toHaveText('Dropped pin');
+    const stored = await readStorage<{ name: string; address: string; lat: number; lng: number }>(page, STORAGE.hotel);
+    expect(stored).toMatchObject({ name: 'Dropped pin' });
+    expect(stored?.lat).toEqual(expect.any(Number));
+    expect(stored?.lng).toEqual(expect.any(Number));
+    expect(stored?.address).toMatch(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/);
+
+    // The toast action opens Trip, where the coordinate pin can be renamed.
+    await toast.getByRole('button', { name: 'Open Trip' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stay & flights');
+    await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Dropped pin');
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Change hotel' }).click();
+    const reopen = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await reopen.getByLabel('Hotel name', { exact: true }).fill('Old Town base');
+    await reopen.getByRole('button', { name: 'Save name' }).click();
+    await expect(reopen).toBeHidden();
+    await expect(page.locator('.trip-panel .hotel-card__name')).toHaveText('Old Town base');
+    expect(await readStorage(page, STORAGE.hotel)).toMatchObject({
+        name: 'Old Town base',
+        address: stored?.address,
+        lat: stored?.lat,
+        lng: stored?.lng,
+    });
+
+    await context.setOffline(false);
 });
 
 test('trip: add, validate, edit, persist and remove incoming and outgoing flights', async ({ page }) => {
@@ -837,6 +1060,15 @@ test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', asyn
         .getByRole('dialog', { name: 'Pin your hotel' })
         .getByRole('button', { name: 'Close hotel dialog' })
         .click();
+
+    // Map hotel pick confirmation panel.
+    await page.locator('.trip-panel .hotel-card').getByRole('button', { name: 'Add hotel' }).click();
+    await page.getByRole('dialog', { name: 'Pin your hotel' }).getByRole('button', { name: 'Pick on map' }).click();
+    await page.waitForSelector('.map-pick-panel');
+    await page.waitForTimeout(400);
+    await audit('Map hotel pick');
+    await page.locator('.map-pick-panel').getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('.primary-nav').getByRole('link', { name: 'Trip', exact: true }).click();
 
     // Flight dialog.
     await page.getByRole('button', { name: 'Add incoming' }).click();
