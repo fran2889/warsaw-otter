@@ -763,6 +763,13 @@ test('map: clusters, list selection, details, scheduling and empty filter state'
     await page.getByRole('button', { name: 'Clear map search' }).click();
     await expect(page.locator('.map-list-item')).toHaveCount(40);
 
+    // Clearing all map filters also resets the text search.
+    await page.getByLabel('Search places on the map').fill('paczki');
+    await expect(page.locator('.map-list-item')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Clear map filters' }).click();
+    await expect(page.getByLabel('Search places on the map')).toHaveValue('');
+    await expect(page.locator('.map-list-item')).toHaveCount(40);
+
     await expect.poll(async () => page.locator('.map-cluster').count()).toBeGreaterThan(0);
 
     // Selecting from the list zooms in and reveals the individual selected pin.
