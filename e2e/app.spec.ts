@@ -858,7 +858,7 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
 
     // Scheduling suggests the fixed 11:00 start and warns about clashes with the starter Day 1.
     await detailDialog.getByRole('button', { name: 'Add to my plan' }).click();
-    await expect(detailDialog).toBeHidden();
+    await expect(detailDialog).toBeVisible();
     const scheduleDialog = page.getByRole('dialog', { name: 'Pick a day & time' });
     await expect(scheduleDialog).toBeVisible();
     await expect(scheduleDialog.getByRole('radio', { name: /Day 1/ })).toBeChecked();
@@ -869,7 +869,11 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(scheduleDialog.locator('.conflict-box')).toContainText('Royal Castle: 13:30–15:00');
     await scheduleDialog.getByRole('button', { name: 'Add to plan' }).click();
     await expect(scheduleDialog).toBeHidden();
+    await expect(detailDialog).toBeVisible();
+    await expect(detailDialog.getByRole('button', { name: /Edit schedule · Day 1, 11:00/ })).toBeVisible();
     await expect(page.locator('.toast')).toContainText('added to Day 1 at 11:00');
+    await detailDialog.getByRole('button', { name: 'Close place details' }).click();
+    await expect(detailDialog).toBeHidden();
     await page.locator('.toast').getByRole('button', { name: 'View plan' }).click();
 
     // The plan shows the event’s fixed date, full time range and price tier.
