@@ -969,7 +969,6 @@ ol {
   color: var(--ink-soft);
 }
 
-.hero__search,
 .hero-search {
   display: flex;
   gap: 0.55rem;
