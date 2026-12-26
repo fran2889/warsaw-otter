@@ -212,6 +212,7 @@ test('plan: add a stop, resolve a clash, move it, persist, undo removal', async 
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('13');
     await expect(page.locator('.plan-overview .stat-card').first()).toContainText('Day 1: 5 · Day 2: 8');
     await expect(page.locator('.day-plan--2 .timeline__title-btn').last()).toHaveText('Barbican & City Walls');
+    await expect(page.getByRole('button', { name: 'Reset to curated plan' })).toBeVisible();
 
     // Move it to Day 1 at 11:45 → overlaps Wegetariański Bar Mleczny (12:00–12:45), saved as a warning.
     const day2Barbican = page.locator('.day-plan--2 .timeline__card').filter({ hasText: 'Barbican & City Walls' });
@@ -388,6 +389,7 @@ test('dates: set a trip range, schedule by date, get closure hints and use extra
     await expect(page.locator('.day-plan--1 .eyebrow')).toContainText('Day 1 · Mon 4 Jan');
     expect(await readStorage(page, STORAGE.tripDates)).toEqual({ startDate: '2027-01-04', endDate: '2027-01-05' });
     await page.getByRole('button', { name: 'Reset to curated plan' }).click();
+    await expect(page.locator('.plan-curated-note')).toContainText('Using the curated starter plan');
     await expect(page.locator('.trip-date-card__title')).toContainText('Mon 4 – Tue 5 Jan 2027');
     await expect(
         page.locator('.day-plan--2 .timeline__title-btn').filter({ hasText: 'Wilanów Palace & Gardens' })
@@ -1282,6 +1284,108 @@ test.describe('PWA', () => {
 
         await context.setOffline(false);
     });
+});
+
+test('mobile: primary touch targets are at least 44px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+
+    const expectTarget = async (selector: string) => {
+        const target = page.locator(selector).first();
+        await expect(target, `${selector} exists`).toBeVisible();
+        await expect
+            .poll(
+                async () => {
+                    const box = await target.boundingBox();
+                    return box ? Math.min(box.width, box.height) : 0;
+                },
+                { message: `${selector} should be at least 44px wide and tall` }
+            )
+            .toBeGreaterThanOrEqual(44);
+    };
+
+    for (const selector of [
+        '.currency-toggle__option',
+        '.chip',
+        '.place-card .heart-btn',
+        '.mobile-nav__link',
+        '.footer-link',
+    ]) {
+        await expectTarget(selector);
+    }
+
+    await page.getByLabel('Search places').fill('paczki');
+    await expectTarget('.search-field__clear');
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    await page.getByRole('button', { name: 'Save Royal Castle to favourites' }).click();
+    const toastClose = page.locator('.toast__close');
+    await expect(toastClose).toBeVisible();
+    const toastCloseBox = await toastClose.boundingBox();
+    expect(toastCloseBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(toastCloseBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const toastTextBox = await page.locator('.toast__text').boundingBox();
+    expect(toastTextBox).not.toBeNull();
+    if (toastTextBox && toastCloseBox) {
+        expect(toastTextBox.x + toastTextBox.width, 'toast text stays clear of close button').toBeLessThanOrEqual(
+            toastCloseBox.x
+        );
+    }
+
+    await page.goto('/#/warsaw/plan');
+    await expectTarget('.icon-btn--sm');
+
+    await page.goto('/#/warsaw/essentials');
+    await expectTarget('.chip--toc');
+
+    await page.goto('/#/warsaw/trip');
+    await page.locator('.trip-panel').first().getByRole('button', { name: 'Add hotel' }).click();
+    const hotelDialog = page.getByRole('dialog', { name: 'Pin your hotel' });
+    await expect(hotelDialog).toBeVisible();
+    await expectTarget('.modal .icon-btn');
+    await expectTarget('.modal .chip--tiny');
+
+    await page.goto('/#/warsaw/map');
+    await expect(page.locator('.map-shell .leaflet-container')).toBeVisible();
+    await expect.poll(async () => page.locator('.map-marker').count()).toBeGreaterThan(0);
+    await page.locator('.map-marker').first().click({ force: true });
+    await expect(page.locator('.map-selected')).toBeVisible();
+    await expectTarget('.map-selected .heart-btn');
+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    const desktopSizes = await page.evaluate(() => {
+        const selectors = ['.currency-toggle__option', '.chip', '.place-card .heart-btn', '.footer-link'];
+        return selectors.map(selector => {
+            const element = document.querySelector(selector);
+            return { selector, height: element?.getBoundingClientRect().height ?? 0 };
+        });
+    });
+    for (const size of desktopSizes) {
+        expect(size.height, `${size.selector} exists on desktop`).toBeGreaterThan(0);
+        expect(size.height, `${size.selector} keeps desktop sizing`).toBeLessThan(44);
+    }
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/#/warsaw/explore');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('responsive: offline header fits at narrow widths', async ({ browser }) => {
+    for (const width of [320, 421, 440, 460, 461, 480]) {
+        const context = await browser.newContext({ viewport: { width, height: 800 } });
+        const page = await context.newPage();
+        await page.goto('/', { waitUntil: 'networkidle' });
+        await expect(page.locator('main')).toBeVisible();
+        await context.setOffline(true);
+        await expect(page.locator('.status-chip--offline')).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `offline header overflows by ${overflow}px at ${width}px`).toBeLessThanOrEqual(1);
+        await context.close();
+    }
 });
 
 test('responsive: no horizontal overflow at 320, 768, 1024 and 1440 px', async ({ browser }) => {

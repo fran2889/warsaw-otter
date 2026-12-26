@@ -5113,6 +5113,24 @@ ol {
     flex-direction: column;
   }
 
+  .explore-page .filter-chips {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .explore-page .filter-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .explore-page .filter-chips .chip {
+    flex-shrink: 0;
+  }
+
   .filter-footer {
     justify-content: flex-start;
   }
@@ -5327,7 +5345,7 @@ ol {
   .toast {
     align-items: flex-start;
     flex-wrap: wrap;
-    padding: 0.7rem 0.65rem 0.7rem 0.85rem;
+    padding: 0.7rem calc(44px + 0.7rem) 0.7rem 0.85rem;
   }
 
   .toast__text {
@@ -5345,6 +5363,28 @@ ol {
   }
 }
 
+/* Offline chip goes icon-only before the 44px currency controls crowd the header. */
+@media (max-width: 460px) {
+  .status-chip__extra {
+    display: none;
+  }
+
+  /* Icon-only offline chip on narrow screens — label stays available to AT. */
+  .status-chip > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .status-chip--offline {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 420px) {
   .brand {
     gap: 0.4rem;
@@ -5358,20 +5398,6 @@ ol {
 
   .brand__name {
     font-size: 1.02rem;
-  }
-
-  .status-chip__extra {
-    display: none;
-  }
-
-  /* Icon-only offline chip on narrow screens — label stays available to AT. */
-  .status-chip > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   .site-header__tools {
@@ -5405,11 +5431,6 @@ ol {
   .site-header__inner {
     gap: 0.4rem;
     padding-inline: 0.55rem;
-  }
-
-  .status-chip--offline {
-    padding: 5px 7px;
-    font-size: 11px;
   }
 
   .mobile-nav__link {
@@ -5484,6 +5505,59 @@ ol {
 
   .segmented__box {
     padding: 0.5rem 0.55rem;
+  }
+}
+
+@media (max-width: 899px) {
+  .currency-toggle__option {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+  }
+
+  .icon-btn,
+  .icon-btn--sm,
+  .place-card .heart-btn,
+  .map-selected .heart-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .chip,
+  .chip--tiny,
+  .chip--toc {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .search-field__clear {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+
+  .search-field input {
+    padding-right: 46px;
+  }
+
+  .toast__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  /* Keep the enlarged currency controls and offline chip inside 320px headers.
+     Limitation: hides the city picker at this width; switch via a #/<cityId>/ link. */
+  .city-switcher {
+    display: none;
   }
 }
 
