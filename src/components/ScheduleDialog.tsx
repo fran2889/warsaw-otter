@@ -223,14 +223,16 @@ export function ScheduleDialog({
                 </fieldset>
 
                 {place.eventDate && !tripDates ? (
-                    <div className="conflict-box event-date-note" role="status">
+                    <div className="date-advice date-advice--warning event-date-note" role="status">
                         <AlertTriangle size={18} aria-hidden="true" />
                         <div>
-                            <strong>This event has a fixed calendar date.</strong>
-                            <span>
+                            <p>
+                                <strong>This event has a fixed calendar date.</strong>
+                            </p>
+                            <p>
                                 {place.eventDate} can’t be matched to a trip day until you set your dates. The day below
                                 is only a placeholder — set trip dates to anchor it correctly.
-                            </span>
+                            </p>
                         </div>
                     </div>
                 ) : null}
