@@ -28,6 +28,18 @@ export function installModeFor(environment: InstallEnvironment): InstallMode | n
     return isIosDevice(environment.userAgent, environment.maxTouchPoints) ? 'ios' : null;
 }
 
+/** Trigger the captured browser prompt and report whether the user accepted. */
+export async function promptForInstall(promptEvent: BeforeInstallPromptEvent): Promise<boolean> {
+    try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        return choice.outcome === 'accepted';
+    } catch {
+        // The browser can reject if the prompt was dismissed or already consumed.
+        return false;
+    }
+}
+
 export function isStandaloneMode(): boolean {
     if (typeof window === 'undefined') return false;
     if (window.matchMedia('(display-mode: standalone)').matches) return true;

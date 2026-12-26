@@ -6,6 +6,7 @@ import {
     installModeFor,
     isStandaloneMode,
     markInstallDismissed,
+    promptForInstall,
     readInstallDismissed,
 } from '../lib/install';
 
@@ -56,13 +57,7 @@ export function useInstallPrompt(): InstallPromptState {
         if (!deferredPrompt) return;
         const promptEvent = deferredPrompt;
         setDeferredPrompt(null);
-        await promptEvent.prompt();
-        try {
-            const choice = await promptEvent.userChoice;
-            if (choice.outcome === 'accepted') setStandalone(true);
-        } catch {
-            // The browser can reject if the prompt was dismissed or already consumed.
-        }
+        if (await promptForInstall(promptEvent)) setStandalone(true);
     }, [deferredPrompt]);
 
     const dismiss = useCallback(() => {

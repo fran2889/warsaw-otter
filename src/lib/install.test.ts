@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { BeforeInstallPromptEvent } from './install';
 import {
     INSTALL_DISMISSED_KEY,
     installModeFor,
     isIosDevice,
     isStandaloneMode,
     markInstallDismissed,
+    promptForInstall,
     readInstallDismissed,
 } from './install';
 
@@ -53,6 +55,29 @@ describe('install helpers', () => {
             navigator: { standalone: true },
         });
         expect(isStandaloneMode()).toBe(true);
+    });
+
+    it('reports install prompt outcomes and swallows browser rejections', async () => {
+        const promptEvent = (prompt: () => Promise<void>, userChoice: Promise<{ outcome: string }>) =>
+            ({
+                prompt,
+                userChoice,
+            }) as unknown as BeforeInstallPromptEvent;
+
+        await expect(
+            promptForInstall(promptEvent(() => Promise.resolve(), Promise.resolve({ outcome: 'accepted' })))
+        ).resolves.toBe(true);
+        await expect(
+            promptForInstall(promptEvent(() => Promise.resolve(), Promise.resolve({ outcome: 'dismissed' })))
+        ).resolves.toBe(false);
+        await expect(
+            promptForInstall(
+                promptEvent(() => Promise.reject(new Error('consumed')), Promise.resolve({ outcome: 'accepted' }))
+            )
+        ).resolves.toBe(false);
+        await expect(
+            promptForInstall(promptEvent(() => Promise.resolve(), Promise.reject(new Error('dismissed before choice'))))
+        ).resolves.toBe(false);
     });
 
     it('persists dismissal through storage', () => {
