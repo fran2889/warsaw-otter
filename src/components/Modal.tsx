@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
+import { getModalStateId, withModalStateId } from '../lib/modalHistory';
+
 interface ModalProps {
     open: boolean;
     onClose: () => void;
@@ -19,8 +21,7 @@ let modalHistoryListening = false;
 let openModalCount = 0;
 
 function currentModalStateId(): number | null {
-    const state = window.history.state as { __otterModalId?: unknown } | null;
-    return typeof state?.__otterModalId === 'number' ? state.__otterModalId : null;
+    return getModalStateId(window.history.state);
 }
 
 function handlePopState(): void {
@@ -75,7 +76,7 @@ export function Modal({ open, onClose, labelledBy, children, size = 'default' }:
         listenForModalHistory();
         const id = nextModalId;
         nextModalId += 1;
-        window.history.pushState({ ...window.history.state, __otterModalId: id }, '');
+        window.history.pushState(withModalStateId(window.history.state, id), '');
         modalHistoryStack.push({ id, onClose: () => onCloseRef.current() });
 
         // Cleanup runs both when `open` flips to false and when a conditionally rendered

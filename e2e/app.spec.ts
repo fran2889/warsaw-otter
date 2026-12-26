@@ -650,6 +650,18 @@ test('dialogs: Back closes instead of navigating, focus returns and mobile detai
     await nestedDetail.getByRole('button', { name: 'Close place details' }).click();
     await expect(nestedDetail).toBeHidden();
 
+    // Navigating away from a dialog replaces its history entry so Back skips the old tab.
+    await page.goto('/#/warsaw/explore');
+    await page.locator('.primary-nav').getByRole('link', { name: 'My plan' }).click();
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore' }).click();
+    await card(page, 'Royal Castle').getByRole('button', { name: 'Details', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Royal Castle' }).getByRole('button', { name: 'Show on map' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The map');
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Warsaw, up close');
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your days, your way');
+
     // On a phone viewport the primary detail action stays within the visible dialog area.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/#/warsaw/explore');
