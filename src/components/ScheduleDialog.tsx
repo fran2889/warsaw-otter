@@ -230,8 +230,9 @@ export function ScheduleDialog({
                                 <strong>This event has a fixed calendar date.</strong>
                             </p>
                             <p>
-                                {place.eventDate} can’t be matched to a trip day until you set your dates. The day below
-                                is only a placeholder — set trip dates to anchor it correctly.
+                                {place.eventDate} can’t be matched to a trip day until you set your dates. The day above
+                                is only a provisional choice — the stop stays on the day number you pick and won’t move
+                                automatically when you set trip dates.
                             </p>
                         </div>
                     </div>
