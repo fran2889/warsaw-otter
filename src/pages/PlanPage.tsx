@@ -3,6 +3,7 @@ import {
     BedDouble,
     CalendarDays,
     CalendarRange,
+    CheckCircle2,
     Clock,
     Coins,
     Footprints,
@@ -42,6 +43,7 @@ interface PlanPageProps {
     onResetPlan: () => void;
     onEditTripDates: () => void;
     onOpenDetails: (placeId: string) => void;
+    onExploreSearch: () => void;
     navigate: (tab: TabId) => void;
 }
 
@@ -59,6 +61,7 @@ export function PlanPage({
     onResetPlan,
     onEditTripDates,
     onOpenDetails,
+    onExploreSearch,
     navigate,
 }: PlanPageProps) {
     const city = useCity();
@@ -136,20 +139,22 @@ export function PlanPage({
                     </p>
                 </div>
                 <div className="plan-head__actions">
-                    <button
-                        type="button"
-                        className="btn btn--secondary"
-                        onClick={onResetPlan}
-                        disabled={curated}
-                        title={
-                            curated
-                                ? 'You’re already using the curated two-day starter plan'
-                                : `Restore the original ${city.defaultSchedule.length}-stop starter plan`
-                        }
-                    >
-                        <RotateCcw size={16} aria-hidden="true" />
-                        Reset to curated plan
-                    </button>
+                    {curated ? (
+                        <p className="plan-curated-note">
+                            <CheckCircle2 size={16} aria-hidden="true" />
+                            Using the curated starter plan
+                        </p>
+                    ) : (
+                        <button
+                            type="button"
+                            className="btn btn--secondary"
+                            onClick={onResetPlan}
+                            title={`Restore the original ${city.defaultSchedule.length}-stop starter plan`}
+                        >
+                            <RotateCcw size={16} aria-hidden="true" />
+                            Reset to curated plan
+                        </button>
+                    )}
                 </div>
             </header>
 
@@ -286,7 +291,7 @@ export function PlanPage({
                             onOpenSchedule={onOpenSchedule}
                             onRemoveEntry={onRemoveEntry}
                             onOpenDetails={onOpenDetails}
-                            onExplore={() => navigate('explore')}
+                            onExplore={onExploreSearch}
                         />
                     );
                 })}
