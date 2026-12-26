@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { warsaw } from '../cities/warsaw';
 import type { Flight } from '../types';
 import {
+    defaultFlightDate,
+    flightDateTripNote,
     formatFlightDate,
     formatFlightRoute,
     formatFlightTimes,
@@ -60,6 +62,43 @@ describe('flight dates & formatting', () => {
     it('formats departure and optional arrival times', () => {
         expect(formatFlightTimes(incoming)).toBe('Departs 13:10 · Arrives 16:35');
         expect(formatFlightTimes(outgoing)).toBe('Departs 18:20');
+    });
+});
+
+describe('flight trip-date guidance', () => {
+    const trip = { startDate: '2027-01-04', endDate: '2027-01-08' };
+
+    it('defaults new flight dates from the trip range', () => {
+        expect(defaultFlightDate('incoming', trip)).toBe('2027-01-04');
+        expect(defaultFlightDate('outgoing', trip)).toBe('2027-01-08');
+        expect(defaultFlightDate('incoming', null)).toBe('');
+        expect(defaultFlightDate('outgoing', { startDate: '2027-01-08', endDate: '2027-01-04' })).toBe('');
+    });
+
+    it('warns gently when a flight falls outside the trip dates', () => {
+        expect(flightDateTripNote('outgoing', '2027-01-03', trip)).toEqual({
+            status: 'warning',
+            message: 'This date is outside your trip dates (Mon 4 – Fri 8 Jan 2027). You can still save the flight.',
+        });
+        expect(flightDateTripNote('incoming', '2027-01-09', trip)?.status).toBe('warning');
+        expect(flightDateTripNote('incoming', '2027-01-04', trip)).toEqual({
+            status: 'aligned',
+            message: 'Matches your trip start date (Mon 4 – Fri 8 Jan 2027) — arrival day.',
+        });
+        expect(flightDateTripNote('outgoing', '2027-01-08', trip)).toEqual({
+            status: 'aligned',
+            message: 'Matches your trip end date (Mon 4 – Fri 8 Jan 2027) — departure day.',
+        });
+        expect(flightDateTripNote('outgoing', '2027-01-04', trip)).toEqual({
+            status: 'aligned',
+            message: 'Matches your trip start date (Mon 4 – Fri 8 Jan 2027).',
+        });
+        expect(flightDateTripNote('incoming', '2027-01-06', trip)).toEqual({
+            status: 'inside',
+            message: 'Falls within your trip dates (Mon 4 – Fri 8 Jan 2027).',
+        });
+        expect(flightDateTripNote('incoming', '2027-01-06', null)).toBeNull();
+        expect(flightDateTripNote('incoming', 'not-a-date', trip)).toBeNull();
     });
 });
 

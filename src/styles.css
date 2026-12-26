@@ -932,6 +932,20 @@ ol {
   margin-top: 1px;
 }
 
+.quick-durations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.quick-durations__label {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
 /* ==========================================================================
    Hero
    ========================================================================== */
@@ -1683,6 +1697,13 @@ ol {
 .map-toolbar {
   margin-top: 0;
   margin-bottom: 1rem;
+}
+
+.map-toolbar__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
 }
 
 .map-layout {
@@ -4553,6 +4574,38 @@ ol {
   color: #8a281b;
 }
 
+.flight-date-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.flight-date-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.flight-date-note--warning {
+  border-color: #ddb05e;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.flight-date-note--aligned,
+.flight-date-note--inside {
+  border-color: rgba(83, 114, 79, 0.45);
+  background: var(--sage-soft);
+  color: var(--sage-ink);
+}
+
 .text-input[aria-invalid="true"] {
   border-color: #b03a29;
   background: #fff8f5;
@@ -4892,32 +4945,6 @@ ol {
 
   .filter-bar__toggles {
     margin-left: 0;
-  }
-
-  .map-toolbar .filter-bar__row:first-child {
-    flex-wrap: nowrap;
-    align-items: center;
-    width: 100%;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .map-toolbar .filter-bar__row:first-child::-webkit-scrollbar {
-    display: none;
-  }
-
-  .map-toolbar .filter-chips,
-  .map-toolbar .filter-bar__toggles {
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-  }
-
-  .map-toolbar .filter-bar__row--bottom {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
   }
 }
 

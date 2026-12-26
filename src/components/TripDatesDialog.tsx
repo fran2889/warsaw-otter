@@ -1,7 +1,7 @@
 import { CalendarRange, CalendarX2, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
-import { formatTripLength, isValidIsoDate, isValidTripDates, MAX_TRIP_DAYS } from '../lib/dates';
+import { addDays, formatTripLength, isValidIsoDate, isValidTripDates, MAX_TRIP_DAYS } from '../lib/dates';
 import type { TripDates } from '../types';
 import { Modal } from './Modal';
 
@@ -13,40 +13,60 @@ interface TripDatesDialogProps {
     onClear: () => void;
 }
 
+const DEFAULT_TRIP_NIGHTS = 3;
+const QUICK_TRIP_NIGHTS = [2, 3, 5] as const;
+
+function validateDraft(startDate: string, endDate: string): string | null {
+    if (!startDate || !endDate) return 'Choose both your first and last day.';
+    if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) return 'Enter both dates as real calendar dates.';
+    if (endDate < startDate) return 'The last day can’t be before the first day.';
+    if (!isValidTripDates({ startDate, endDate })) return `Keep the trip to ${MAX_TRIP_DAYS} days or fewer.`;
+    return null;
+}
+
 export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: TripDatesDialogProps) {
     const [startDate, setStartDate] = useState(tripDates?.startDate ?? '');
     const [endDate, setEndDate] = useState(tripDates?.endDate ?? '');
-    const [error, setError] = useState<string | null>(null);
+    const [touchedStart, setTouchedStart] = useState(false);
+    const [touchedEnd, setTouchedEnd] = useState(false);
+    const [submitted, setSubmitted] = useState(false);
 
     useEffect(() => {
         if (!open) return;
         setStartDate(tripDates?.startDate ?? '');
         setEndDate(tripDates?.endDate ?? '');
-        setError(null);
+        setTouchedStart(false);
+        setTouchedEnd(false);
+        setSubmitted(false);
     }, [open, tripDates]);
 
-    const draft: TripDates | null =
-        isValidIsoDate(startDate) && isValidIsoDate(endDate) ? { startDate, endDate } : null;
-    const valid = draft !== null && isValidTripDates(draft);
+    const liveError = validateDraft(startDate, endDate);
+    const valid = liveError === null;
+    const draft: TripDates | null = valid ? { startDate, endDate } : null;
+    const showError = Boolean(liveError) && (submitted || touchedStart || touchedEnd);
+
+    const handleStartChange = (value: string) => {
+        setStartDate(value);
+        setTouchedStart(true);
+        if (isValidIsoDate(value) && (!isValidIsoDate(endDate) || endDate < value)) {
+            setEndDate(addDays(value, DEFAULT_TRIP_NIGHTS));
+        }
+    };
+
+    const handleEndChange = (value: string) => {
+        setEndDate(value);
+        setTouchedEnd(true);
+    };
+
+    const applyDuration = (nights: number) => {
+        if (!isValidIsoDate(startDate)) return;
+        setEndDate(addDays(startDate, nights));
+        setTouchedEnd(true);
+    };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!startDate || !endDate) {
-            setError('Choose both your first and last day.');
-            return;
-        }
-        if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) {
-            setError('Enter both dates as real calendar dates.');
-            return;
-        }
-        if (endDate < startDate) {
-            setError('The last day can’t be before the first day.');
-            return;
-        }
-        if (draft && !isValidTripDates(draft)) {
-            setError(`Keep the trip to ${MAX_TRIP_DAYS} days or fewer.`);
-            return;
-        }
+        setSubmitted(true);
         if (draft) onSave(draft);
     };
 
@@ -80,10 +100,9 @@ export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: T
                             className="text-input"
                             type="date"
                             value={startDate}
-                            onChange={event => {
-                                setStartDate(event.target.value);
-                                setError(null);
-                            }}
+                            onChange={event => handleStartChange(event.target.value)}
+                            aria-invalid={showError}
+                            aria-describedby={showError ? 'trip-dates-error trip-dates-hint' : 'trip-dates-hint'}
                         />
                     </div>
                     <div className="field-group">
@@ -95,15 +114,34 @@ export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: T
                             className="text-input"
                             type="date"
                             value={endDate}
-                            onChange={event => {
-                                setEndDate(event.target.value);
-                                setError(null);
-                            }}
+                            onChange={event => handleEndChange(event.target.value)}
+                            aria-invalid={showError}
+                            aria-describedby={showError ? 'trip-dates-error trip-dates-hint' : 'trip-dates-hint'}
                         />
                     </div>
                 </div>
 
-                <p className="form-hint">
+                {isValidIsoDate(startDate) ? (
+                    <div className="quick-durations" role="group" aria-label="Quick trip lengths">
+                        <span className="quick-durations__label">Quick pick</span>
+                        {QUICK_TRIP_NIGHTS.map(nights => {
+                            const active = endDate === addDays(startDate, nights);
+                            return (
+                                <button
+                                    key={nights}
+                                    type="button"
+                                    className={`chip chip--tiny${active ? ' is-active' : ''}`}
+                                    aria-pressed={active}
+                                    onClick={() => applyDuration(nights)}
+                                >
+                                    {nights} nights
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
+
+                <p className="form-hint" id="trip-dates-hint">
                     {draft && valid
                         ? `${formatTripLength(draft)} — both dates are included.`
                         : `Both dates are included. Trips can span up to ${MAX_TRIP_DAYS} days.`}
@@ -113,9 +151,9 @@ export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: T
                     trip dates” so you can move or remove them.
                 </p>
 
-                {error ? (
-                    <p className="form-error" role="alert">
-                        {error}
+                {showError && liveError ? (
+                    <p className="form-error" id="trip-dates-error" role="alert">
+                        {liveError}
                     </p>
                 ) : null}
 
@@ -132,7 +170,7 @@ export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: T
                         <button type="button" className="btn btn--secondary" onClick={onClose}>
                             Cancel
                         </button>
-                        <button type="submit" className="btn btn--primary">
+                        <button type="submit" className="btn btn--primary" disabled={!valid}>
                             <CalendarRange size={16} aria-hidden="true" />
                             Save dates
                         </button>
