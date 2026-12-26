@@ -15,6 +15,12 @@ interface ModalHistoryEntry {
     onClose: () => void;
 }
 
+interface ActiveModalEntry {
+    id: number;
+    previouslyFocused: HTMLElement | null;
+    generation: number;
+}
+
 let nextModalId = 1;
 const modalHistoryStack: ModalHistoryEntry[] = [];
 let modalHistoryListening = false;
@@ -62,39 +68,59 @@ function listenForModalHistory(): void {
 export function Modal({ open, onClose, labelledBy, children, size = 'default' }: ModalProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const onCloseRef = useRef(onClose);
+    const activeEntryRef = useRef<ActiveModalEntry | null>(null);
     onCloseRef.current = onClose;
 
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog || !open) return undefined;
 
-        const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        if (!dialog.open) dialog.showModal();
-        openModalCount += 1;
-        document.body.classList.add('modal-open');
+        let entry = activeEntryRef.current;
+        if (entry) {
+            // StrictMode replays effects on mount; reuse the registered dialog entry.
+            entry.generation += 1;
+        } else {
+            const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            if (!dialog.open) dialog.showModal();
+            openModalCount += 1;
+            document.body.classList.add('modal-open');
 
-        listenForModalHistory();
-        const id = nextModalId;
-        nextModalId += 1;
-        window.history.pushState(withModalStateId(window.history.state, id), '');
-        modalHistoryStack.push({ id, onClose: () => onCloseRef.current() });
+            listenForModalHistory();
+            const id = nextModalId;
+            nextModalId += 1;
+            window.history.pushState(withModalStateId(window.history.state, id), '');
+            modalHistoryStack.push({ id, onClose: () => onCloseRef.current() });
+            entry = { id, previouslyFocused, generation: 0 };
+            activeEntryRef.current = entry;
+        }
+
+        const generation = entry.generation;
 
         // Cleanup runs both when `open` flips to false and when a conditionally rendered
-        // dialog unmounts. Close the native dialog and release the scroll lock.
+        // dialog unmounts. Wait a microtask so StrictMode's immediate effect replay can
+        // reuse this entry instead of popping the replayed dialog's history entry.
         return () => {
-            const stackIndex = modalHistoryStack.findIndex(entry => entry.id === id);
-            if (stackIndex !== -1) modalHistoryStack.splice(stackIndex, 1);
-            // Closing from UI/Escape also removes this dialog's history entry. When the
-            // entry was already popped by Back, the stack entry is gone, so don't go back again.
-            if (stackIndex !== -1 && currentModalStateId() === id) window.history.back();
+            const active = activeEntryRef.current;
+            if (active?.generation !== generation) return;
+            queueMicrotask(() => {
+                if (activeEntryRef.current !== active || active.generation !== generation) return;
+                activeEntryRef.current = null;
 
-            if (dialog.open) dialog.close();
-            openModalCount = Math.max(0, openModalCount - 1);
-            if (openModalCount === 0) document.body.classList.remove('modal-open');
+                const stackIndex = modalHistoryStack.findIndex(item => item.id === active.id);
+                if (stackIndex !== -1) modalHistoryStack.splice(stackIndex, 1);
+                // Closing from UI/Escape also removes this dialog's history entry. When the
+                // entry was already popped by Back, the stack entry is gone, so don't go back again.
+                if (stackIndex !== -1 && currentModalStateId() === active.id) window.history.back();
 
-            if (previouslyFocused && previouslyFocused.isConnected && !dialog.contains(previouslyFocused)) {
-                previouslyFocused.focus({ preventScroll: true });
-            }
+                if (dialog.open) dialog.close();
+                openModalCount = Math.max(0, openModalCount - 1);
+                if (openModalCount === 0) document.body.classList.remove('modal-open');
+
+                const previouslyFocused = active.previouslyFocused;
+                if (previouslyFocused?.isConnected && !dialog.contains(previouslyFocused)) {
+                    previouslyFocused.focus({ preventScroll: true });
+                }
+            });
         };
     }, [open]);
 
