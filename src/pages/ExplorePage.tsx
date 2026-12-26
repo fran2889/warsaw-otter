@@ -39,6 +39,41 @@ interface ExplorePageProps {
     navigate: (tab: TabId) => void;
 }
 
+interface SearchFieldProps {
+    id: string;
+    value: string;
+    onChange: (value: string) => void;
+    ariaLabel: string;
+    clearLabel: string;
+}
+
+function SearchField({ id, value, onChange, ariaLabel, clearLabel }: SearchFieldProps) {
+    return (
+        <div className="search-field">
+            <Search size={18} aria-hidden="true" />
+            <input
+                id={id}
+                type="search"
+                value={value}
+                onChange={event => onChange(event.target.value)}
+                placeholder="Search places, food, free days…"
+                aria-label={ariaLabel}
+                autoComplete="off"
+            />
+            {value ? (
+                <button
+                    type="button"
+                    className="search-field__clear"
+                    onClick={() => onChange('')}
+                    aria-label={clearLabel}
+                >
+                    <X size={15} aria-hidden="true" />
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
 function showShortlist(focusSearch = false) {
     const target = document.querySelector('.explore-page .filter-bar');
     if (!target) return;
@@ -157,28 +192,13 @@ export function ExplorePage({
                         aria-label="Search the guide"
                         onSubmit={handleHeroSearch}
                     >
-                        <div className="search-field">
-                            <Search size={18} aria-hidden="true" />
-                            <input
-                                id="hero-search-input"
-                                type="search"
-                                value={filters.query}
-                                onChange={event => patchFilters({ query: event.target.value })}
-                                placeholder="Search places, food, free days…"
-                                aria-label="Search the guide"
-                                autoComplete="off"
-                            />
-                            {filters.query ? (
-                                <button
-                                    type="button"
-                                    className="search-field__clear"
-                                    onClick={() => patchFilters({ query: '' })}
-                                    aria-label="Clear guide search"
-                                >
-                                    <X size={15} aria-hidden="true" />
-                                </button>
-                            ) : null}
-                        </div>
+                        <SearchField
+                            id="hero-search-input"
+                            value={filters.query}
+                            onChange={query => patchFilters({ query })}
+                            ariaLabel="Search the guide"
+                            clearLabel="Clear guide search"
+                        />
                         <button type="submit" className="btn btn--primary">
                             Search
                         </button>
@@ -298,28 +318,13 @@ export function ExplorePage({
 
                 <div className="filter-bar" role="search" aria-label="Filter places">
                     <div className="filter-bar__row">
-                        <div className="search-field">
-                            <Search size={18} aria-hidden="true" />
-                            <input
-                                id="place-search"
-                                type="search"
-                                value={filters.query}
-                                onChange={event => patchFilters({ query: event.target.value })}
-                                placeholder="Search places, food, free days…"
-                                aria-label="Search places"
-                                autoComplete="off"
-                            />
-                            {filters.query ? (
-                                <button
-                                    type="button"
-                                    className="search-field__clear"
-                                    onClick={() => patchFilters({ query: '' })}
-                                    aria-label="Clear search"
-                                >
-                                    <X size={15} aria-hidden="true" />
-                                </button>
-                            ) : null}
-                        </div>
+                        <SearchField
+                            id="place-search"
+                            value={filters.query}
+                            onChange={query => patchFilters({ query })}
+                            ariaLabel="Search places"
+                            clearLabel="Clear search"
+                        />
 
                         <div className="filter-bar__toggles">
                             <button
