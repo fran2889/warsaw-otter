@@ -7,6 +7,7 @@ const STORAGE = {
     hotel: 'warsaw-otter:v1:warsaw:hotel',
     flights: 'warsaw-otter:v1:warsaw:flights',
     tripDates: 'warsaw-otter:v1:warsaw:trip-dates',
+    installDismissed: 'warsaw-otter:v1:install-dismissed',
 };
 
 async function readStorage<T>(page: Page, key: string): Promise<T> {
@@ -1180,13 +1181,15 @@ test('install prompt: offers app install, handles acceptance and remembers dismi
         )
         .toBe(1);
     await expect(installCard).toHaveCount(0);
+    await emitInstallPrompt(page);
+    await expect(installCard).toHaveCount(0);
 
     await page.reload();
     await emitInstallPrompt(page);
     await expect(installCard).toContainText('Install Warsaw Otter');
     await installCard.getByRole('button', { name: 'Dismiss install prompt' }).click();
     await expect(installCard).toHaveCount(0);
-    expect(await page.evaluate(() => window.localStorage.getItem('warsaw-otter:v1:install-dismissed'))).toBe('true');
+    expect(await readStorage<boolean>(page, STORAGE.installDismissed)).toBe(true);
 
     await page.reload();
     await emitInstallPrompt(page);
