@@ -849,8 +849,12 @@ test('footer: Sources & verification jumps to the sources section', async ({ pag
         .toBe(true);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
 
-    // Normal Essentials navigation still starts at the top of the page.
+    // Leaving and returning through normal navigation should not replay the jump.
+    await page.locator('.primary-nav').getByRole('link', { name: 'Explore', exact: true }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/explore$/);
     await page.locator('.primary-nav').getByRole('link', { name: 'Essentials' }).click();
+    await expect(page).toHaveURL(/#\/warsaw\/essentials$/);
+    await expect(sourcesHeading).not.toBeFocused();
     await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
