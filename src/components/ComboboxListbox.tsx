@@ -32,7 +32,7 @@ export function ComboboxListbox<T>({
     onActiveIndexChange,
     onSelect,
     renderOption,
-}: ComboboxListboxProps<T>) {
+}: ComboboxListboxProps<T>): ReactNode {
     return (
         <ul id={id} className={className} role="listbox" aria-label={label}>
             {options.map((option, index) => {

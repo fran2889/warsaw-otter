@@ -4,6 +4,7 @@
  */
 
 import { BedDouble, MapPin, Pencil, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import type { Hotel } from '../types';
 
@@ -15,7 +16,7 @@ interface HotelCardProps {
     onShowOnMap?: (() => void) | undefined;
 }
 
-export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onRemove, onShowOnMap }: HotelCardProps) {
+export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onRemove, onShowOnMap }: HotelCardProps): ReactNode {
     if (!hotel) {
         return (
             <div className="hotel-card hotel-card--empty">

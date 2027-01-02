@@ -4,7 +4,7 @@
  */
 
 import { CalendarRange, Info, Luggage, PlaneLanding, PlaneTakeoff } from 'lucide-react';
-import { type CSSProperties, useMemo } from 'react';
+import { type CSSProperties, type ReactNode, useMemo } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { City } from '../cities/types';
@@ -44,7 +44,7 @@ function TripSummary({
     outgoingCount: number;
     hotel: Hotel | null;
     tripDates: TripDates | null;
-}) {
+}): ReactNode {
     return (
         <div className="trip-summary" aria-label="Trip at a glance">
             <div className="trip-summary__item">
@@ -108,7 +108,7 @@ function TripDatesCard({
     flightDateSuggestion,
     onUseFlightDates,
     onEditTripDates,
-}: TripDatesCardProps) {
+}: TripDatesCardProps): ReactNode {
     const datesMatchFlights = flightDatesMatchTrip(tripDates, flightDateSuggestion);
     return (
         <div className="trip-dates-card">
@@ -160,7 +160,7 @@ interface NearbyPlacesOrTipProps {
     hotelTip: string;
 }
 
-function NearbyPlacesOrTip({ hotel, nearPlaces, onOpenPlaceDetails, hotelTip }: NearbyPlacesOrTipProps) {
+function NearbyPlacesOrTip({ hotel, nearPlaces, onOpenPlaceDetails, hotelTip }: NearbyPlacesOrTipProps): ReactNode {
     if (hotel && nearPlaces.length > 0) {
         return (
             <div className="nearby-card">
@@ -222,7 +222,7 @@ function HotelSection({
     onOpenPlaceDetails,
     navigate,
     hotelTip,
-}: HotelSectionProps) {
+}: HotelSectionProps): ReactNode {
     return (
         <section className="trip-panel" aria-labelledby="trip-hotel-heading">
             <div className="trip-panel__head">
@@ -237,7 +237,7 @@ function HotelSection({
                 onOpenDialog={onOpenHotelDialog}
                 onPickOnMap={onPickOnMap}
                 onRemove={hotel ? onRemoveHotel : undefined}
-                onShowOnMap={hotel ? () => navigate('map') : undefined}
+                onShowOnMap={hotel ? (): void => navigate('map') : undefined}
             />
 
             <NearbyPlacesOrTip
@@ -250,7 +250,7 @@ function HotelSection({
     );
 }
 
-function TripAirportNote({ city, navigate }: { city: City; navigate: (tab: TabId) => void }) {
+function TripAirportNote({ city, navigate }: { city: City; navigate: (tab: TabId) => void }): ReactNode {
     return (
         <p className="trip-flight-note">
             <Info size={15} aria-hidden="true" />
@@ -285,7 +285,7 @@ export function TripPage({
     onRemoveFlight,
     onOpenPlaceDetails,
     navigate,
-}: TripPageProps) {
+}: TripPageProps): ReactNode {
     const city = useCity();
     const nearPlaces = useMemo(() => {
         if (!hotel) return [];

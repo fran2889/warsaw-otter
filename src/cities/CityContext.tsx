@@ -9,7 +9,7 @@ import type { City } from './types';
 
 const CityContext = createContext<City | null>(null);
 
-export function CityProvider({ city, children }: { city: City; children: ReactNode }) {
+export function CityProvider({ city, children }: { city: City; children: ReactNode }): ReactNode {
     return <CityContext.Provider value={city}>{children}</CityContext.Provider>;
 }
 

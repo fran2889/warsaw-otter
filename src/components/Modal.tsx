@@ -88,7 +88,7 @@ function queueModalHistoryBack(): void {
  * Each open dialog also owns a history entry so browser/device Back closes it
  * instead of navigating the page underneath, and focus returns to its trigger.
  */
-export function Modal({ open, onClose, labelledBy, children, size = 'default' }: ModalProps) {
+export function Modal({ open, onClose, labelledBy, children, size = 'default' }: ModalProps): ReactNode {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const onCloseRef = useRef(onClose);
     const activeEntryRef = useRef<ActiveModalEntry | null>(null);
@@ -122,7 +122,7 @@ export function Modal({ open, onClose, labelledBy, children, size = 'default' }:
         // Cleanup runs both when `open` flips to false and when a conditionally rendered
         // dialog unmounts. Wait a microtask so StrictMode's immediate effect replay can
         // reuse this entry instead of popping the replayed dialog's history entry.
-        return () => {
+        return (): void => {
             const active = activeEntryRef.current;
             if (active?.generation !== generation) return;
             queueMicrotask(() => {
@@ -154,12 +154,12 @@ export function Modal({ open, onClose, labelledBy, children, size = 'default' }:
         const dialog = dialogRef.current;
         if (!dialog) return undefined;
 
-        const handleCancel = (event: Event) => {
+        const handleCancel = (event: Event): void => {
             event.preventDefault();
             onCloseRef.current();
         };
         dialog.addEventListener('cancel', handleCancel);
-        return () => dialog.removeEventListener('cancel', handleCancel);
+        return (): void => dialog.removeEventListener('cancel', handleCancel);
     }, []);
 
     return (

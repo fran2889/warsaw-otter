@@ -4,6 +4,7 @@
  */
 
 import { CalendarDays, Clock, Info, Pencil, PlaneLanding, PlaneTakeoff, Plus, StickyNote, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { formatFlightDate } from '../lib/dates';
@@ -19,7 +20,7 @@ interface FlightGroupProps {
     onRemove: (flightId: string) => void;
 }
 
-export function FlightGroup({ direction, flights, onAdd, onEdit, onRemove }: FlightGroupProps) {
+export function FlightGroup({ direction, flights, onAdd, onEdit, onRemove }: FlightGroupProps): ReactNode {
     const city = useCity();
     const isIncoming = direction === 'incoming';
     const Icon = isIncoming ? PlaneLanding : PlaneTakeoff;

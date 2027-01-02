@@ -21,7 +21,7 @@ import {
     Wallet,
     Wine,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { InfoCard } from '../cities/types';
@@ -60,7 +60,7 @@ const TOC = [
     { label: 'Sources', target: 'sources-heading' },
 ];
 
-function jumpTo(headingId: string) {
+function jumpTo(headingId: string): void {
     const target = document.getElementById(headingId);
     if (!target) return;
     target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
@@ -72,7 +72,7 @@ interface InfoCardsProps {
     money: (text: string) => string;
 }
 
-function InfoCards({ cards, money }: InfoCardsProps) {
+function InfoCards({ cards, money }: InfoCardsProps): ReactNode {
     return (
         <div className="info-grid">
             {cards.map(card => {
@@ -102,11 +102,11 @@ export function EssentialsPage({
     exchangeRate,
     focusSection = null,
     onFocusSectionHandled,
-}: EssentialsPageProps) {
+}: EssentialsPageProps): ReactNode {
     const city = useCity();
     const copy = city.copy.essentials;
     const { tickets, freeDays, gettingAround, arrivals, phrases, touristInfo, sources } = city.essentials;
-    const money = (text: string) => convertMoneyText(text, currency, exchangeRate);
+    const money = (text: string): string => convertMoneyText(text, currency, exchangeRate);
 
     useEffect(() => {
         if (!focusSection) return undefined;
@@ -114,7 +114,7 @@ export function EssentialsPage({
             jumpTo(focusSection);
             onFocusSectionHandled?.();
         }, 0);
-        return () => window.clearTimeout(timer);
+        return (): void => window.clearTimeout(timer);
     }, [focusSection, onFocusSectionHandled]);
 
     return (

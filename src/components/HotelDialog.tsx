@@ -16,7 +16,7 @@ import {
     WifiOff,
     X,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { useListboxNavigation } from '../hooks/useListboxNavigation';
@@ -43,7 +43,7 @@ function activeResultId(showResults: boolean, activeSuggestion: number): string 
     return showResults && activeSuggestion >= 0 ? `hotel-result-${activeSuggestion}` : undefined;
 }
 
-function OfflineHotelNote({ online }: { online: boolean }) {
+function OfflineHotelNote({ online }: { online: boolean }): ReactNode {
     if (online) return null;
     return (
         <p className="hotel-offline-note" role="status">
@@ -65,7 +65,14 @@ interface PinnedHotelCardProps {
     onNameChange: (value: string) => void;
 }
 
-function PinnedHotelCard({ hotel, hotelName, nameError, onRemove, onRename, onNameChange }: PinnedHotelCardProps) {
+function PinnedHotelCard({
+    hotel,
+    hotelName,
+    nameError,
+    onRemove,
+    onRename,
+    onNameChange,
+}: PinnedHotelCardProps): ReactNode {
     if (!hotel) return null;
     return (
         <div className="hotel-current">
@@ -113,7 +120,7 @@ function PinnedHotelCard({ hotel, hotelName, nameError, onRemove, onRename, onNa
     );
 }
 
-function SearchSubmitButton({ searching }: { searching: boolean }) {
+function SearchSubmitButton({ searching }: { searching: boolean }): ReactNode {
     return (
         <button type="submit" className="btn btn--primary" disabled={searching}>
             {searching ? (
@@ -126,7 +133,7 @@ function SearchSubmitButton({ searching }: { searching: boolean }) {
     );
 }
 
-function HotelSearchStatus({ searching, cityName }: { searching: boolean; cityName: string }) {
+function HotelSearchStatus({ searching, cityName }: { searching: boolean; cityName: string }): ReactNode {
     if (!searching) return null;
     return (
         <p className="hotel-status" role="status">
@@ -142,7 +149,7 @@ interface HotelSearchErrorProps {
     onRetry: () => void;
 }
 
-function HotelSearchError({ searchError, canRetry, onRetry }: HotelSearchErrorProps) {
+function HotelSearchError({ searchError, canRetry, onRetry }: HotelSearchErrorProps): ReactNode {
     if (!searchError) return null;
     return (
         <div className="form-error hotel-error" role="alert">
@@ -166,7 +173,7 @@ interface HotelNoResultsProps {
     cityName: string;
 }
 
-function HotelNoResults({ searched, searching, searchError, resultCount, cityName }: HotelNoResultsProps) {
+function HotelNoResults({ searched, searching, searchError, resultCount, cityName }: HotelNoResultsProps): ReactNode {
     if (!searched || searching || searchError || resultCount > 0) return null;
     return (
         <p className="hotel-empty" role="status">
@@ -189,7 +196,7 @@ function HotelResultList({
     activeSuggestion,
     onActiveIndexChange,
     onSelect,
-}: HotelResultListProps) {
+}: HotelResultListProps): ReactNode {
     if (!showResults) return null;
     return (
         <ComboboxListbox
@@ -217,7 +224,7 @@ function HotelResultList({
     );
 }
 
-function HotelGeoError({ geoError }: { geoError: string | null }) {
+function HotelGeoError({ geoError }: { geoError: string | null }): ReactNode {
     if (!geoError) return null;
     return (
         <p className="form-error" role="alert">
@@ -227,7 +234,7 @@ function HotelGeoError({ geoError }: { geoError: string | null }) {
     );
 }
 
-function LocateButton({ locating, onClick }: { locating: boolean; onClick: () => void }) {
+function LocateButton({ locating, onClick }: { locating: boolean; onClick: () => void }): ReactNode {
     return (
         <button type="button" className="btn btn--secondary" onClick={onClick} disabled={locating}>
             {locating ? (
@@ -240,7 +247,7 @@ function LocateButton({ locating, onClick }: { locating: boolean; onClick: () =>
     );
 }
 
-export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMap }: HotelDialogProps) {
+export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMap }: HotelDialogProps): ReactNode {
     const city = useCity();
     const online = useOnlineStatus();
     const [query, setQuery] = useState('');
@@ -272,7 +279,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
             setLocating(false);
             setGeoError(null);
         }
-        return () => {
+        return (): void => {
             abortRef.current?.abort();
         };
     }, [open]);
@@ -282,7 +289,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         setNameError(null);
     }, [hotel, open]);
 
-    const runSearch = async (rawQuery: string) => {
+    const runSearch = async (rawQuery: string): Promise<void> => {
         abortRef.current?.abort();
         const trimmed = rawQuery.trim();
         if (trimmed.length < 2) {
@@ -326,17 +333,17 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         }
     };
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         void runSearch(query);
     };
 
-    const handleQuickSearch = (term: string) => {
+    const handleQuickSearch = (term: string): void => {
         setQuery(term);
         void runSearch(term);
     };
 
-    const handleQueryChange = (value: string) => {
+    const handleQueryChange = (value: string): void => {
         abortRef.current?.abort();
         setQuery(value);
         setResults([]);
@@ -348,7 +355,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         setActiveSuggestion(-1);
     };
 
-    const chooseResult = (result: GeocodeResult) => {
+    const chooseResult = (result: GeocodeResult): void => {
         onSave({
             name: result.name,
             address: result.address,
@@ -368,7 +375,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         onSelect: chooseResult,
     });
 
-    const handleRename = (event: FormEvent<HTMLFormElement>) => {
+    const handleRename = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         if (!hotel) return;
         const trimmed = hotelName.trim();
@@ -381,12 +388,12 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         onSave({ ...hotel, name: trimmed.slice(0, 120) });
     };
 
-    const handleNameChange = (value: string) => {
+    const handleNameChange = (value: string): void => {
         setHotelName(value);
         if (nameError) setNameError(null);
     };
 
-    const handleLocate = () => {
+    const handleLocate = (): void => {
         setGeoError(null);
         if (!('geolocation' in navigator)) {
             setGeoError('Location is not available in this browser. Search for your hotel or pick it on the map.');
@@ -395,7 +402,7 @@ export function HotelDialog({ open, hotel, onClose, onSave, onRemove, onPickOnMa
         setLocating(true);
         navigator.geolocation.getCurrentPosition(
             position => {
-                void (async () => {
+                void (async (): Promise<void> => {
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
                     try {
