@@ -19,7 +19,7 @@ import {
     Wallet,
     X,
 } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { CityAirport } from '../cities/types';
@@ -58,7 +58,7 @@ interface HotelLegConnectorProps {
     leg: LegInfo;
 }
 
-function HotelLegConnector({ label, leg }: HotelLegConnectorProps) {
+function HotelLegConnector({ label, leg }: HotelLegConnectorProps): ReactNode {
     return (
         <li className="timeline__connector-item">
             <div className="timeline__connector">
@@ -81,7 +81,7 @@ interface DayStatsProps {
     label: string;
 }
 
-function DayStats({ summary, currency, exchangeRate, label }: DayStatsProps) {
+function DayStats({ summary, currency, exchangeRate, label }: DayStatsProps): ReactNode {
     return (
         <ul className="day-plan__stats" aria-label={label}>
             <li>
@@ -117,7 +117,7 @@ interface DayPlanHeaderProps {
     exchangeRate: ExchangeRate;
 }
 
-function DayPlanHeader({ day, date, meta, compact, summary, currency, exchangeRate }: DayPlanHeaderProps) {
+function DayPlanHeader({ day, date, meta, compact, summary, currency, exchangeRate }: DayPlanHeaderProps): ReactNode {
     const dateLabel = date ? `${meta.label} · ${formatDayDate(date)}` : meta.label;
     const stats = (
         <DayStats summary={summary} currency={currency} exchangeRate={exchangeRate} label={`${meta.label} totals`} />
@@ -148,7 +148,7 @@ interface DayFlightsProps {
     airports: CityAirport[];
 }
 
-function DayFlights({ day, date, flights, airports }: DayFlightsProps) {
+function DayFlights({ day, date, flights, airports }: DayFlightsProps): ReactNode {
     if (flights.length === 0) return null;
     const flightDayLabel = date ? formatDayDate(date) : `Day ${day}`;
     return (
@@ -172,7 +172,7 @@ function DayFlights({ day, date, flights, airports }: DayFlightsProps) {
     );
 }
 
-function TimelineLeg({ leg }: { leg: LegInfo }) {
+function TimelineLeg({ leg }: { leg: LegInfo }): ReactNode {
     return (
         <div className={`timeline__connector${leg.walkable ? '' : ' timeline__connector--transit'}`}>
             {leg.walkable ? <Footprints size={14} aria-hidden="true" /> : <BusFront size={14} aria-hidden="true" />}
@@ -185,7 +185,7 @@ function TimelineLeg({ leg }: { leg: LegInfo }) {
     );
 }
 
-function DateAdviceMessages({ advice }: { advice: PlaceDateAdvice }) {
+function DateAdviceMessages({ advice }: { advice: PlaceDateAdvice }): ReactNode {
     return (
         <>
             {advice.messages.map(message => (
@@ -226,7 +226,7 @@ function TimelineEntry({
     onOpenSchedule,
     onRemoveEntry,
     onOpenDetails,
-}: TimelineEntryProps) {
+}: TimelineEntryProps): ReactNode {
     const catMeta = CATEGORY_META[place.category];
     const CatIcon = catMeta.icon;
     const style = categoryStyle(catMeta);
@@ -310,7 +310,15 @@ function TimelineEntry({
     );
 }
 
-function DayEmptyState({ day, date, onExplore }: { day: DayId; date: string | null; onExplore: () => void }) {
+function DayEmptyState({
+    day,
+    date,
+    onExplore,
+}: {
+    day: DayId;
+    date: string | null;
+    onExplore: () => void;
+}): ReactNode {
     return (
         <div className="day-empty">
             <div className="day-empty__icon" aria-hidden="true">
@@ -340,7 +348,7 @@ export function DayPlanColumn({
     onRemoveEntry,
     onOpenDetails,
     onExplore,
-}: DayPlanColumnProps) {
+}: DayPlanColumnProps): ReactNode {
     const city = useCity();
     const meta = city.getDayMeta(day);
     const isExtraDay = day > city.defaultDayCount;

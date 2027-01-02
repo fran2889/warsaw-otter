@@ -14,17 +14,22 @@ function routeFromLocation(): AppRoute {
     return parseRoute(window.location.hash);
 }
 
+interface UseAppRouteResult extends AppRoute {
+    navigate: (tab: TabId) => void;
+    selectCity: (cityId: string) => void;
+}
+
 /**
  * Hash router: #/<cityId>/<tab> (e.g. #/warsaw/plan).
  * Hash routing keeps deep links working on static hosts and inside the installed PWA.
  */
-export function useAppRoute() {
+export function useAppRoute(): UseAppRouteResult {
     const [route, setRoute] = useState<AppRoute>(routeFromLocation);
 
     useEffect(() => {
-        const handleHashChange = () => setRoute(routeFromLocation());
+        const handleHashChange = (): void => setRoute(routeFromLocation());
         window.addEventListener('hashchange', handleHashChange);
-        return () => window.removeEventListener('hashchange', handleHashChange);
+        return (): void => window.removeEventListener('hashchange', handleHashChange);
     }, []);
 
     const navigate = useCallback(

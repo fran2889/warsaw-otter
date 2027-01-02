@@ -8,7 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import * as L from 'leaflet';
 import { MarkerClusterGroup } from 'leaflet.markercluster';
 import { Crosshair, LoaderCircle, LocateFixed, Maximize2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -142,7 +142,7 @@ function MapPickPanel({
     onConfirmPick,
     onChooseAnotherSpot,
     onCancelPick,
-}: MapPickPanelProps) {
+}: MapPickPanelProps): ReactNode {
     return (
         <div className="map-pick-panel" role="region" aria-label="Choose hotel location">
             <span className="map-pick-panel__icon" aria-hidden="true">
@@ -182,7 +182,7 @@ function MapPickPanel({
     );
 }
 
-function MapLoadingNote() {
+function MapLoadingNote(): ReactNode {
     return (
         <div className="map-loading" role="status">
             <LoaderCircle size={17} className="spin" aria-hidden="true" />
@@ -191,7 +191,7 @@ function MapLoadingNote() {
     );
 }
 
-function MapTileNote({ tileIssue, pinning }: { tileIssue: boolean; pinning: boolean }) {
+function MapTileNote({ tileIssue, pinning }: { tileIssue: boolean; pinning: boolean }): ReactNode {
     if (!tileIssue || pinning) return null;
     return (
         <div className="map-tile-note" role="status">
@@ -214,7 +214,7 @@ export function MapView({
     onChooseAnotherSpot,
     onCancelPick,
     onHotelClick,
-}: MapViewProps) {
+}: MapViewProps): ReactNode {
     const city = useCity();
     const online = useOnlineStatus();
     const mapConfig = city.map;
@@ -270,8 +270,8 @@ export function MapView({
             zoomToBoundsOnClick: true,
             disableClusteringAtZoom: 17,
             spiderfyDistanceMultiplier: 1.35,
-            iconCreateFunction: cluster => clusterIcon(cluster.getChildCount()),
-            clusterLabel: cluster => `${cluster.getChildCount()} places`,
+            iconCreateFunction: (cluster): L.DivIcon => clusterIcon(cluster.getChildCount()),
+            clusterLabel: (cluster): string => `${cluster.getChildCount()} places`,
         });
         if (!(clusterGroup instanceof L.Layer)) {
             throw new Error('Marker cluster group is not a Leaflet layer.');
@@ -293,7 +293,7 @@ export function MapView({
         resizeObserver.observe(container);
         const timer = window.setTimeout(() => map.invalidateSize(), 80);
 
-        return () => {
+        return (): void => {
             window.clearTimeout(timer);
             resizeObserver.disconnect();
             map.remove();
@@ -390,7 +390,7 @@ export function MapView({
         const iconElement = marker.getElement();
         if (iconElement) {
             iconElement.setAttribute('aria-label', `Your hotel: ${hotel.name} — open hotel settings`);
-            const handleKeyDown = (event: KeyboardEvent) => {
+            const handleKeyDown = (event: KeyboardEvent): void => {
                 if (event.key !== 'Enter' && event.key !== ' ') return;
                 event.preventDefault();
                 event.stopPropagation();
@@ -442,7 +442,7 @@ export function MapView({
         }
     }, [selectedId, places, pickMode]);
 
-    const fitAllPlaces = () => {
+    const fitAllPlaces = (): void => {
         const map = mapRef.current;
         if (!map) return;
         const reducedMotion = prefersReducedMotion();
@@ -456,7 +456,7 @@ export function MapView({
         fitMapPoints(map, points, 48, !reducedMotion);
     };
 
-    const handleRecenter = () => {
+    const handleRecenter = (): void => {
         lastFlownIdRef.current = null;
         onSelectRef.current(null);
         const map = mapRef.current;

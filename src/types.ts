@@ -61,7 +61,7 @@ export interface Flight {
     /** Local departure time, HH:MM. */
     departureTime: string;
     /** Local arrival time, HH:MM (optional). */
-    arrivalTime?: string | undefined;
+    arrivalTime?: string;
     notes?: string;
 }
 

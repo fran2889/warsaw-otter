@@ -95,7 +95,7 @@ export function useListboxNavigation<T>({
     setActiveIndex,
     onSelect,
     resolveArrowItems,
-}: UseListboxNavigationOptions<T>) {
+}: UseListboxNavigationOptions<T>): (event: KeyboardEvent<HTMLInputElement>) => void {
     return useCallback(
         (event: KeyboardEvent<HTMLInputElement>) => {
             switch (event.key) {
