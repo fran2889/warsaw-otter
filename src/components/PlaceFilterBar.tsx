@@ -4,7 +4,7 @@
  */
 
 import { CalendarCheck, Coins, Heart } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { CATEGORY_LIST } from '../lib/categories';
 import type { ExploreFilters, Place } from '../types';
@@ -32,7 +32,7 @@ interface FilterTogglesProps {
     patchFilters: (patch: Partial<ExploreFilters>) => void;
 }
 
-function FilterToggles({ filters, favouritesCount, plannedCount, patchFilters }: FilterTogglesProps) {
+function FilterToggles({ filters, favouritesCount, plannedCount, patchFilters }: FilterTogglesProps): ReactNode {
     return (
         <div className="filter-bar__toggles">
             <button
@@ -74,7 +74,7 @@ interface FilterCategoryChipsProps {
     patchFilters: (patch: Partial<ExploreFilters>) => void;
 }
 
-function FilterCategoryChips({ filters, places, patchFilters }: FilterCategoryChipsProps) {
+function FilterCategoryChips({ filters, places, patchFilters }: FilterCategoryChipsProps): ReactNode {
     return (
         <div className="filter-chips" role="group" aria-label="Filter by category">
             <button
@@ -118,7 +118,7 @@ function FilterCount({
     filteredCount: number;
     totalCount: number;
     isMap: boolean;
-}) {
+}): ReactNode {
     return (
         <p className="filter-count" role="status" aria-live="polite">
             Showing <strong>{filteredCount}</strong> of {totalCount} {isMap ? 'places on the map' : 'places'}
@@ -126,7 +126,13 @@ function FilterCount({
     );
 }
 
-function ClearMapFiltersButton({ show, onClearFilters }: { show: boolean; onClearFilters?: (() => void) | undefined }) {
+function ClearMapFiltersButton({
+    show,
+    onClearFilters,
+}: {
+    show: boolean;
+    onClearFilters?: (() => void) | undefined;
+}): ReactNode {
     if (!show || !onClearFilters) return null;
     return (
         <button type="button" className="text-link" onClick={onClearFilters}>
@@ -148,7 +154,7 @@ export function PlaceFilterBar({
     activeFilterCount,
     patchFilters,
     onClearFilters,
-}: PlaceFilterBarProps) {
+}: PlaceFilterBarProps): ReactNode {
     const isMap = variant === 'map';
 
     const search = (

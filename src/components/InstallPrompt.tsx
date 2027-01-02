@@ -4,11 +4,12 @@
  */
 
 import { Download, Share, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 
 /** Dismissible footer card that installs the PWA or explains the iOS Share menu path. */
-export function InstallPrompt() {
+export function InstallPrompt(): ReactNode {
     const { mode, promptInstall, dismiss } = useInstallPrompt();
     if (!mode) return null;
 

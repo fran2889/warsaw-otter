@@ -4,6 +4,7 @@
  */
 
 import { CalendarCheck, Clock, MapPin, Navigation } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { CATEGORY_META, categoryStyle } from '../lib/categories';
 import { distanceFromHotel, formatHotelDistance } from '../lib/itinerary';
@@ -36,7 +37,7 @@ export function PlaceCard({
     onQuickAdd,
     onSchedule,
     onOpenDetails,
-}: PlaceCardProps) {
+}: PlaceCardProps): ReactNode {
     const meta = CATEGORY_META[place.category];
     const fromHotel = distanceFromHotel(hotel, place);
 

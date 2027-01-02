@@ -129,7 +129,7 @@ function DetailDialogOverlay({
     onQuickAdd,
     onSchedule,
     onShowOnMap,
-}: DetailDialogOverlayProps) {
+}: DetailDialogOverlayProps): ReactNode {
     if (!place) return null;
     return (
         <PlaceDetailDialog
@@ -170,7 +170,7 @@ function ScheduleDialogOverlay({
     onClose,
     onSave,
     onRemoveEntry,
-}: ScheduleDialogOverlayProps) {
+}: ScheduleDialogOverlayProps): ReactNode {
     if (!place) return null;
     const entry = schedule.find(item => item.placeId === place.id) ?? null;
     return (
@@ -207,7 +207,7 @@ function FlightDialogOverlay({
     onClose,
     onSave,
     onDelete,
-}: FlightDialogOverlayProps) {
+}: FlightDialogOverlayProps): ReactNode {
     if (!flightDialog) return null;
     const editingFlight = flightDialog.flightId ? findFlightById(flights, flightDialog.flightId) : null;
     return (
@@ -223,7 +223,7 @@ function FlightDialogOverlay({
     );
 }
 
-function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
+function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps): ReactNode {
     const city = useCity();
     const keys = cityStorageKeys(city.id);
     const online = useOnlineStatus();
@@ -332,7 +332,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
             .catch(() => {
                 // fetchLatestExchangeRate already swallows source failures.
             });
-        return () => {
+        return (): void => {
             cancelled = true;
         };
     }, [currency, exchangeRate, setExchangeRate]);
@@ -419,9 +419,10 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 actions: newEntry => [
                     {
                         label: 'Undo',
-                        onClick: () => setSchedule(previous => previous.filter(entry => entry.id !== newEntry.id)),
+                        onClick: (): void =>
+                            setSchedule(previous => previous.filter(entry => entry.id !== newEntry.id)),
                     },
-                    { label: 'Edit', onClick: () => openSchedule(placeId) },
+                    { label: 'Edit', onClick: (): void => openSchedule(placeId) },
                 ],
             });
             setDetailPlaceId(null);
@@ -442,14 +443,14 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 );
                 showToast(`${place.name} moved to ${dayReference} at ${time}`, {
                     label: 'View plan',
-                    onClick: () => navigate('plan'),
+                    onClick: (): void => navigate('plan'),
                 });
             } else {
                 addScheduleEntry(place, day, time, {
                     toastText: reference => `${place.name} added to ${reference} at ${time}`,
                     actions: () => ({
                         label: 'View plan',
-                        onClick: () => navigate('plan'),
+                        onClick: (): void => navigate('plan'),
                     }),
                 });
             }
@@ -524,7 +525,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         setTripDatesDialogOpen(false);
         showToast(
             'Trip dates cleared',
-            previous ? { label: 'Undo', onClick: () => setTripDates(previous) } : undefined
+            previous ? { label: 'Undo', onClick: (): void => setTripDates(previous) } : undefined
         );
     }, [setTripDates, showToast, tripDates]);
 
@@ -552,7 +553,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
                 options?.toastText ?? `Hotel pinned: ${nextHotel.name}`,
                 options?.toastAction ?? {
                     label: 'Open map',
-                    onClick: () => navigate('map'),
+                    onClick: (): void => navigate('map'),
                 }
             );
         },
@@ -563,7 +564,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
         const previous = hotel;
         setHotel(null);
         setHotelDialogOpen(false);
-        showToast('Hotel removed', previous ? { label: 'Undo', onClick: () => setHotel(previous) } : undefined);
+        showToast('Hotel removed', previous ? { label: 'Undo', onClick: (): void => setHotel(previous) } : undefined);
     }, [hotel, setHotel, showToast]);
 
     const openFlightDialog = useCallback((direction: FlightDirection, flightId?: string) => {
@@ -670,7 +671,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     const scheduleTarget = findPlaceById(city.placesById, scheduleTargetId);
     const toastKey = toastIdentity(toast);
 
-    const skipToContent = (event: MouseEvent<HTMLAnchorElement>) => {
+    const skipToContent = (event: MouseEvent<HTMLAnchorElement>): void => {
         event.preventDefault();
         const main = document.getElementById('main-content');
         if (!main) return;
@@ -891,7 +892,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps) {
     );
 }
 
-export default function App() {
+export default function App(): ReactNode {
     const { cityId, tab, navigate, selectCity } = useAppRoute();
     const [city, setCity] = useState<City | null>(null);
     const [failed, setFailed] = useState(false);
@@ -907,7 +908,7 @@ export default function App() {
             .catch(() => {
                 if (!cancelled) setFailed(true);
             });
-        return () => {
+        return (): void => {
             cancelled = true;
         };
     }, [cityId]);

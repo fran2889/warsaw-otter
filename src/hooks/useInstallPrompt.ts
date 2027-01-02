@@ -29,11 +29,11 @@ export function useInstallPrompt(): InstallPromptState {
     const [standalone, setStandalone] = useState(() => isStandaloneMode());
 
     useEffect(() => {
-        const handleBeforeInstallPrompt = (event: Event) => {
+        const handleBeforeInstallPrompt = (event: Event): void => {
             event.preventDefault();
             if (isBeforeInstallPromptEvent(event)) setDeferredPrompt(event);
         };
-        const handleInstalled = () => {
+        const handleInstalled = (): void => {
             setStandalone(true);
             setDeferredPrompt(null);
         };
@@ -41,10 +41,10 @@ export function useInstallPrompt(): InstallPromptState {
         window.addEventListener('appinstalled', handleInstalled);
 
         const mediaQuery = window.matchMedia('(display-mode: standalone)');
-        const handleDisplayModeChange = () => setStandalone(isStandaloneMode());
+        const handleDisplayModeChange = (): void => setStandalone(isStandaloneMode());
         mediaQuery.addEventListener?.('change', handleDisplayModeChange);
 
-        return () => {
+        return (): void => {
             window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
             window.removeEventListener('appinstalled', handleInstalled);
             mediaQuery.removeEventListener?.('change', handleDisplayModeChange);

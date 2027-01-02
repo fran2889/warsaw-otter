@@ -4,7 +4,7 @@
  */
 
 import { ArrowLeft, BedDouble, CalendarCheck, Heart, Info, MapPin, Navigation } from 'lucide-react';
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import { MapView } from '../components/MapView';
@@ -53,7 +53,7 @@ function HotelMapNote({
     hotel: Hotel | null;
     onOpenTrip: () => void;
     onOpenHotelDialog: () => void;
-}) {
+}): ReactNode {
     if (!hotel) {
         return (
             <div className="map-hotel-note map-hotel-note--empty">
@@ -118,7 +118,7 @@ function SelectedPlacePanel({
     onSchedule,
     onOpenDetails,
     onBack,
-}: SelectedPlacePanelProps) {
+}: SelectedPlacePanelProps): ReactNode {
     const entry = scheduleByPlace.get(place.id);
     const fromHotel = distanceFromHotel(hotel, place);
     const style = categoryStyle(meta);
@@ -204,7 +204,7 @@ function MapListCard({
     exchangeRate,
     onSelect,
     onClearFilters,
-}: MapListCardProps) {
+}: MapListCardProps): ReactNode {
     return (
         <section className="map-list-card" aria-labelledby="map-list-heading">
             <div className="map-list-card__head">
@@ -301,7 +301,7 @@ function MapSidePanel({
     onOpenDetails,
     onSelect,
     onClearFilters,
-}: MapSidePanelProps) {
+}: MapSidePanelProps): ReactNode {
     if (selectedPlace) {
         return (
             <SelectedPlacePanel
@@ -359,7 +359,7 @@ export function MapPage({
     onPickCoordinate,
     onConfirmPick,
     onChooseAnotherSpot,
-}: MapPageProps) {
+}: MapPageProps): ReactNode {
     const city = useCity();
     const places = city.places;
     const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);

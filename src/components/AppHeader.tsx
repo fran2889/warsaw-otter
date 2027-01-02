@@ -4,7 +4,7 @@
  */
 
 import { Info, MapPin, TriangleAlert, WifiOff } from 'lucide-react';
-import { type MouseEvent, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { CityMeta } from '../cities/types';
@@ -41,13 +41,13 @@ export function AppHeader({
     onCurrencyChange,
     cityMetas,
     onSelectCity,
-}: AppHeaderProps) {
+}: AppHeaderProps): ReactNode {
     const city = useCity();
     const [rateOpen, setRateOpen] = useState(false);
     const rateContextRef = useRef<HTMLDivElement>(null);
     const rateButtonRef = useRef<HTMLButtonElement>(null);
     const rateStale = isExchangeRateStale(exchangeRate);
-    const handleNav = (event: MouseEvent<HTMLAnchorElement>, target: TabId) => {
+    const handleNav = (event: MouseEvent<HTMLAnchorElement>, target: TabId): void => {
         event.preventDefault();
         navigate(target);
     };
@@ -58,18 +58,18 @@ export function AppHeader({
 
     useEffect(() => {
         if (!rateOpen) return undefined;
-        const handlePointerDown = (event: PointerEvent) => {
+        const handlePointerDown = (event: PointerEvent): void => {
             const target = event.target;
             if (!(target instanceof Node) || !rateContextRef.current?.contains(target)) setRateOpen(false);
         };
-        const handleKeyDown = (event: KeyboardEvent) => {
+        const handleKeyDown = (event: KeyboardEvent): void => {
             if (event.key !== 'Escape') return;
             setRateOpen(false);
             rateButtonRef.current?.focus();
         };
         document.addEventListener('pointerdown', handlePointerDown);
         document.addEventListener('keydown', handleKeyDown);
-        return () => {
+        return (): void => {
             document.removeEventListener('pointerdown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
         };

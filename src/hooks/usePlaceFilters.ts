@@ -18,6 +18,16 @@ interface UsePlaceFiltersOptions {
     onFiltersChange: (next: ExploreFilters) => void;
 }
 
+interface UsePlaceFiltersResult {
+    favouriteSet: Set<string>;
+    scheduleByPlace: Map<string, ScheduleEntry>;
+    plannedIds: Set<string>;
+    filteredPlaces: Place[];
+    activeFilterCount: number;
+    patchFilters: (patch: Partial<ExploreFilters>) => void;
+    clearFilters: () => void;
+}
+
 export function usePlaceFilters({
     places,
     favourites,
@@ -26,7 +36,7 @@ export function usePlaceFilters({
     currency,
     exchangeRate,
     onFiltersChange,
-}: UsePlaceFiltersOptions) {
+}: UsePlaceFiltersOptions): UsePlaceFiltersResult {
     const favouriteSet = useMemo(() => new Set(favourites), [favourites]);
     const scheduleByPlace = useMemo(() => new Map(schedule.map(entry => [entry.placeId, entry])), [schedule]);
     const plannedIds = useMemo(() => new Set(scheduleByPlace.keys()), [scheduleByPlace]);
@@ -36,11 +46,11 @@ export function usePlaceFilters({
     );
     const activeFilterCount = countActiveFilters(filters);
 
-    const patchFilters = (patch: Partial<ExploreFilters>) => {
+    const patchFilters = (patch: Partial<ExploreFilters>): void => {
         onFiltersChange({ ...filters, ...patch });
     };
 
-    const clearFilters = () => {
+    const clearFilters = (): void => {
         onFiltersChange({ ...DEFAULT_EXPLORE_FILTERS });
     };
 

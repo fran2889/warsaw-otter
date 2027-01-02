@@ -4,7 +4,7 @@
  */
 
 import { CalendarRange, CalendarX2, X } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { addDays, formatTripLength, isValidIsoDate, isValidTripDates, MAX_TRIP_DAYS } from '../lib/dates';
 import type { TripDates } from '../types';
@@ -48,7 +48,7 @@ interface QuickDurationPickerProps {
     onApplyDuration: (nights: number) => void;
 }
 
-function QuickDurationPicker({ startDate, endDate, onApplyDuration }: QuickDurationPickerProps) {
+function QuickDurationPicker({ startDate, endDate, onApplyDuration }: QuickDurationPickerProps): ReactNode {
     if (!isValidIsoDate(startDate)) return null;
     return (
         <div className="quick-durations" role="group" aria-label="Quick trip lengths">
@@ -71,7 +71,7 @@ function QuickDurationPicker({ startDate, endDate, onApplyDuration }: QuickDurat
     );
 }
 
-export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: TripDatesDialogProps) {
+export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: TripDatesDialogProps): ReactNode {
     const [startDate, setStartDate] = useState(tripDates?.startDate ?? '');
     const [endDate, setEndDate] = useState(tripDates?.endDate ?? '');
     const [touchedStart, setTouchedStart] = useState(false);
@@ -94,7 +94,7 @@ export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: T
     const errorMessage = showError ? liveError : null;
     const describedBy = datesDescriptionIds(showError);
 
-    const handleStartChange = (value: string) => {
+    const handleStartChange = (value: string): void => {
         setStartDate(value);
         setTouchedStart(true);
         if (isValidIsoDate(value) && (!isValidIsoDate(endDate) || endDate < value)) {
@@ -102,18 +102,18 @@ export function TripDatesDialog({ open, tripDates, onClose, onSave, onClear }: T
         }
     };
 
-    const handleEndChange = (value: string) => {
+    const handleEndChange = (value: string): void => {
         setEndDate(value);
         setTouchedEnd(true);
     };
 
-    const applyDuration = (nights: number) => {
+    const applyDuration = (nights: number): void => {
         if (!isValidIsoDate(startDate)) return;
         setEndDate(addDays(startDate, nights));
         setTouchedEnd(true);
     };
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         setSubmitted(true);
         if (draft) onSave(draft);

@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
+import type { ReactNode } from 'react';
+
 /**
  * Hand-drawn vector scene: the Palace of Culture on the horizon, the rebuilt Royal Castle,
  * Old Town burgher houses and an otter bobbing in the Vistula. Vector = crisp offline at any size.
  */
-export function HeroIllustration({ label }: { label: string }) {
+export function HeroIllustration({ label }: { label: string }): ReactNode {
     return (
         <svg viewBox="0 0 600 480" role="img" aria-label={label}>
             <defs>

@@ -4,6 +4,7 @@
  */
 
 import { CalendarCheck, CalendarDays, CalendarPlus, Clock, Heart, Pencil } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import type { CategoryMeta } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
@@ -15,7 +16,7 @@ interface CategoryBadgeProps {
     meta: CategoryMeta;
 }
 
-export function CategoryBadge({ meta }: CategoryBadgeProps) {
+export function CategoryBadge({ meta }: CategoryBadgeProps): ReactNode {
     const Icon = meta.icon;
     return (
         <span className="badge badge--category">
@@ -32,7 +33,7 @@ interface FavouriteButtonProps {
     size?: number;
 }
 
-export function FavouriteButton({ place, isFavourite, onToggle, size = 19 }: FavouriteButtonProps) {
+export function FavouriteButton({ place, isFavourite, onToggle, size = 19 }: FavouriteButtonProps): ReactNode {
     return (
         <button
             type="button"
@@ -53,7 +54,7 @@ interface CostBadgeProps {
     small?: boolean;
 }
 
-export function CostBadge({ place, currency, exchangeRate, small = false }: CostBadgeProps) {
+export function CostBadge({ place, currency, exchangeRate, small = false }: CostBadgeProps): ReactNode {
     return (
         <span className={`cost-badge cost-badge--${place.costKind}${small ? ' cost-badge--small' : ''}`}>
             {convertMoneyText(place.costLabel, currency, exchangeRate)}
@@ -67,7 +68,7 @@ interface PlaceTimingMetaProps {
     eventClassName?: string;
 }
 
-export function PlaceTimingMeta({ place, className, eventClassName }: PlaceTimingMetaProps) {
+export function PlaceTimingMeta({ place, className, eventClassName }: PlaceTimingMetaProps): ReactNode {
     if (place.eventDate) {
         const classes = [className, eventClassName].filter(Boolean).join(' ');
         return (
@@ -134,7 +135,13 @@ interface CardPlanActionsProps {
     onSchedule: (placeId: string) => void;
 }
 
-function CardPlanActions({ place, scheduleEntry, dayReference, onQuickAdd, onSchedule }: CardPlanActionsProps) {
+function CardPlanActions({
+    place,
+    scheduleEntry,
+    dayReference,
+    onQuickAdd,
+    onSchedule,
+}: CardPlanActionsProps): ReactNode {
     if (scheduleEntry) {
         return (
             <button
@@ -191,7 +198,7 @@ function NonCardPlanActions({
     dayReference,
     onQuickAdd,
     onSchedule,
-}: NonCardPlanActionsProps) {
+}: NonCardPlanActionsProps): ReactNode {
     const layout = PLAN_ACTION_LAYOUT[variant === 'map' ? 'map' : 'detail'];
     const primaryLabel = planActionLabel(variant, dayReference, scheduleEntry);
     return (
@@ -224,7 +231,14 @@ function NonCardPlanActions({
     );
 }
 
-export function PlanActions({ variant, place, scheduleEntry, tripDates, onQuickAdd, onSchedule }: PlanActionsProps) {
+export function PlanActions({
+    variant,
+    place,
+    scheduleEntry,
+    tripDates,
+    onQuickAdd,
+    onSchedule,
+}: PlanActionsProps): ReactNode {
     const dayReference = scheduleEntry ? formatDayReference(scheduleEntry.day, tripDates) : '';
 
     if (variant === 'card') {

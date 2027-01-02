@@ -9,11 +9,11 @@ export function useOnlineStatus(): boolean {
     const [online, setOnline] = useState<boolean>(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
 
     useEffect(() => {
-        const handleOnline = () => setOnline(true);
-        const handleOffline = () => setOnline(false);
+        const handleOnline = (): void => setOnline(true);
+        const handleOffline = (): void => setOnline(false);
         window.addEventListener('online', handleOnline);
         window.addEventListener('offline', handleOffline);
-        return () => {
+        return (): void => {
             window.removeEventListener('online', handleOnline);
             window.removeEventListener('offline', handleOffline);
         };
