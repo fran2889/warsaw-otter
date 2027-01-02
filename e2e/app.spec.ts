@@ -2152,6 +2152,183 @@ test('events: Gurudev’s 6 Jan masterclass has location, schedule and can be pl
     await expect(page.locator('.map-selected')).toContainText('Planned for Day 1 at 11:00');
 });
 
+test('share: build a compact link, open it read-only, import, undo and resolve conflicts', async ({
+    page,
+    browser,
+}) => {
+    await page.goto('/');
+    await page.evaluate(
+        ({ keys, schedule, tripDates, hotel, flights }) => {
+            window.localStorage.setItem(keys.schedule, JSON.stringify(schedule));
+            window.localStorage.setItem(keys.tripDates, JSON.stringify(tripDates));
+            window.localStorage.setItem(keys.hotel, JSON.stringify(hotel));
+            window.localStorage.setItem(keys.flights, JSON.stringify(flights));
+        },
+        {
+            keys: STORAGE,
+            schedule: [
+                { id: 'seed-kanonia', placeId: 'kanonia', day: 1, time: '09:00' },
+                { id: 'seed-castle', placeId: 'royal-castle', day: 1, time: '10:30' },
+            ],
+            tripDates: { startDate: '2027-04-10', endDate: '2027-04-12' },
+            hotel: {
+                name: 'Hotel Bristol Warsaw',
+                address: 'Krakowskie Przedmieście 42/44, 00-325 Warszawa, Poland',
+                lat: 52.2427,
+                lng: 21.0157,
+            },
+            flights: [
+                {
+                    id: 'seed-flight',
+                    direction: 'incoming',
+                    flightNumber: 'LO 280',
+                    airport: 'WAW',
+                    city: 'London Heathrow (LHR)',
+                    date: '2027-04-10',
+                    departureTime: '08:15',
+                    arrivalTime: '11:35',
+                },
+            ],
+        }
+    );
+    await page.goto('/#/warsaw/plan');
+    await page.reload();
+    await expect(page.locator('.timeline__item')).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Share plan' }).click();
+    const shareDialog = page.getByRole('dialog', { name: 'Share your plan' });
+    await expect(shareDialog).toBeVisible();
+    await expect(shareDialog).toContainText('not encrypted');
+    const includeHotel = shareDialog.getByRole('checkbox', { name: /Include hotel/ });
+    const includeFlights = shareDialog.getByRole('checkbox', { name: /Include flights/ });
+    await expect(includeHotel).not.toBeChecked();
+    await expect(includeFlights).not.toBeChecked();
+
+    const shareInput = shareDialog.getByLabel('Share link');
+    expect(await shareInput.evaluate(element => (element as HTMLInputElement).readOnly)).toBe(true);
+    await expect.poll(async () => shareInput.inputValue()).toMatch(/#\/warsaw\/share\/[A-Za-z0-9_-]+$/);
+    const planOnlyLink = await shareInput.inputValue();
+    await expect(shareDialog.locator('#share-link-hint')).toContainText('Self-contained link');
+    await page.waitForTimeout(300);
+    await expectNoAccessibilityViolations(page, 'Share dialog');
+
+    await includeHotel.check();
+    await includeFlights.check();
+    await expect.poll(async () => shareInput.inputValue()).not.toBe(planOnlyLink);
+    const sharedLink = await shareInput.inputValue();
+    expect(sharedLink.length).toBeGreaterThan(planOnlyLink.length);
+    await expect(shareDialog.locator('#share-link-hint')).toContainText('Self-contained link');
+    await shareDialog.getByRole('button', { name: 'Done' }).click();
+    await expect(shareDialog).toBeHidden();
+
+    const recipientContext = await browser.newContext();
+    const recipient = await recipientContext.newPage();
+    await recipient.goto(sharedLink);
+    await expect(recipient.getByRole('heading', { level: 1 })).toHaveText('Shared trip');
+    await expect(recipient.locator('.shared-banner__note')).toContainText(
+        'Read-only — nothing is saved on this device yet'
+    );
+    await expect(recipient.locator('.nav-link.is-active')).toHaveCount(0);
+    await expect(recipient.locator('.plan-overview')).toContainText('2');
+    await expect(recipient.locator('.timeline__item')).toHaveCount(2);
+    await expect(recipient.locator('.timeline__tools')).toHaveCount(0);
+    await expect(recipient.getByRole('button', { name: 'Find places to add' })).toHaveCount(0);
+    await expect(recipient.locator('.day-empty--readonly')).toHaveCount(2);
+    await expect(recipient.locator('.day-empty--readonly').first()).toContainText('Nothing is planned for this day');
+    const sharedMeta = recipient.locator('.shared-meta');
+    await expect(sharedMeta).toContainText('Sat 10 – Mon 12 Apr 2027');
+    await expect(sharedMeta).toContainText('Hotel Bristol Warsaw');
+    await expect(sharedMeta).toContainText('LO 280');
+    await expect(sharedMeta.getByRole('button')).toHaveCount(0);
+    await expect(recipient.locator('.flight-card__tools')).toHaveCount(0);
+
+    const beforeDetail = await recipient.evaluate(() => ({ ...window.localStorage }));
+    await recipient.locator('.timeline__title-btn').filter({ hasText: 'Royal Castle' }).click();
+    const detailDialog = recipient.getByRole('dialog', { name: 'Royal Castle' });
+    await expect(detailDialog).toBeVisible();
+    await expect(detailDialog.getByRole('button', { name: /favourites/ })).toHaveCount(0);
+    await expect(detailDialog.getByRole('button', { name: 'Add Royal Castle to your plan' })).toHaveCount(0);
+    await expect(detailDialog.getByRole('button', { name: 'Show on map' })).toHaveCount(0);
+    await detailDialog.getByRole('button', { name: 'Close place details' }).click();
+    await expect(detailDialog).toBeHidden();
+    expect(await recipient.evaluate(() => ({ ...window.localStorage }))).toEqual(beforeDetail);
+    await recipient.waitForTimeout(300);
+    await expectNoAccessibilityViolations(recipient, 'Shared trip page');
+
+    await recipient.getByRole('button', { name: 'Import to my trip' }).click();
+    await expect(recipient).toHaveURL(/#\/warsaw\/plan$/);
+    await expect(recipient.locator('.toast')).toContainText('Imported shared trip (2 stops)');
+    await expect(recipient.locator('.timeline__item')).toHaveCount(2);
+    expect(await readStorage<Array<{ placeId: string }>>(recipient, STORAGE.schedule)).toHaveLength(2);
+    expect(await readStorage(recipient, STORAGE.tripDates)).toEqual({
+        startDate: '2027-04-10',
+        endDate: '2027-04-12',
+    });
+    expect(await readStorage(recipient, STORAGE.hotel)).toMatchObject({ name: 'Hotel Bristol Warsaw' });
+    expect(await readStorage<unknown[]>(recipient, STORAGE.flights)).toHaveLength(1);
+
+    await recipient.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+    await expect(recipient.locator('.timeline__item')).toHaveCount(0);
+    expect(await readStorage<unknown[]>(recipient, STORAGE.schedule)).toEqual([]);
+
+    const badPage = await recipientContext.newPage();
+    await badPage.goto('/#/warsaw/share/A');
+    await expect(badPage.getByRole('heading', { level: 1 })).toHaveText('This shared link can’t be opened');
+    await expect(badPage.getByRole('alert')).toContainText('damaged or incomplete');
+    await recipientContext.close();
+
+    const conflictContext = await browser.newContext();
+    const conflict = await conflictContext.newPage();
+    await conflict.goto(sharedLink);
+    await conflict.evaluate(key => {
+        window.localStorage.setItem(
+            key,
+            JSON.stringify([{ id: 'local-castle', placeId: 'royal-castle', day: 1, time: '13:30' }])
+        );
+    }, STORAGE.schedule);
+    await conflict.reload();
+    await expect(conflict.getByRole('heading', { level: 1 })).toHaveText('Shared trip');
+    await conflict.getByRole('button', { name: 'Import to my trip' }).click();
+    const importDialog = conflict.getByRole('dialog', { name: 'Import shared trip' });
+    await expect(importDialog).toBeVisible();
+    await expect(importDialog).toContainText('On this device');
+    await expect(importDialog).toContainText('Hotel Bristol Warsaw');
+    await conflict.waitForTimeout(300);
+    await expectNoAccessibilityViolations(conflict, 'Shared import dialog');
+    await importDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(importDialog).toBeHidden();
+    expect(await readStorage<Array<{ id: string }>>(conflict, STORAGE.schedule)).toEqual([
+        expect.objectContaining({ id: 'local-castle', placeId: 'royal-castle', day: 1, time: '13:30' }),
+    ]);
+
+    await conflict.getByRole('button', { name: 'Import to my trip' }).click();
+    await conflict.getByRole('button', { name: 'Add missing stops' }).click();
+    await expect(conflict).toHaveURL(/#\/warsaw\/plan$/);
+    await expect(conflict.locator('.toast')).toContainText('Added 1 missing stop from the shared trip');
+    await expect(conflict.locator('.timeline__item')).toHaveCount(2);
+    await expect(conflict.locator('.day-plan--1 .timeline__card').filter({ hasText: 'Royal Castle' })).toContainText(
+        '13:30'
+    );
+    await expect(conflict.locator('.day-plan--1 .timeline__title-btn').filter({ hasText: 'Kanonia' })).toBeVisible();
+    const mergedSchedule = await readStorage<Array<{ id: string; placeId: string; time: string }>>(
+        conflict,
+        STORAGE.schedule
+    );
+    expect(mergedSchedule).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({ id: 'local-castle', placeId: 'royal-castle', time: '13:30' }),
+            expect.objectContaining({ placeId: 'kanonia', time: '09:00' }),
+        ])
+    );
+    expect(await readStorage(conflict, STORAGE.tripDates)).toEqual({
+        startDate: '2027-04-10',
+        endDate: '2027-04-12',
+    });
+    expect(await readStorage(conflict, STORAGE.hotel)).toMatchObject({ name: 'Hotel Bristol Warsaw' });
+    expect(await readStorage<unknown[]>(conflict, STORAGE.flights)).toHaveLength(1);
+    await conflictContext.close();
+});
+
 test('accessibility: no automated WCAG A/AA violations on tabs or dialogs', async ({ page }) => {
     test.setTimeout(90_000);
     const audit = (label: string) => expectNoAccessibilityViolations(page, label);

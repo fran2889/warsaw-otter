@@ -139,6 +139,8 @@ export interface City {
     heroArtAlt: string;
     places: Place[];
     placesById: Record<string, Place>;
+    /** Stable one-byte codes for shared links, including retired places. */
+    shareCodes: Record<string, number>;
     dayMeta: Record<number, DayMeta>;
     getDayMeta: (day: number) => DayMeta;
     defaultSchedule: ScheduleEntry[];

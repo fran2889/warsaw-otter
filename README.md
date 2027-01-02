@@ -60,6 +60,13 @@ to fit your dates, and the practical bits that make a stay easy.
   flight number, Warsaw airport (Chopin WAW / Modlin WMI), the other city or
   airport, date, local departure/arrival times and optional notes. Edit, delete
   (with Undo) and everything persists locally.
+- **Shareable trip links** — share the current plan as a compact, self-contained
+  link. The link opens a read-only shared trip (no local data is changed); the
+  recipient can import it with **Add missing stops** or **Replace my trip**,
+  both undoable. Trip dates are included automatically, while hotel and flights
+  are opt-in checkboxes; the link lives in the URL fragment, travels as a
+  compressed binary payload, and is never uploaded to a server. Anyone holding a
+  link can decode what it includes — it is not encrypted.
 - **Airport autocomplete** — the From/To field suggests from **622 European
   airports** (including Cyprus and Turkey) with IATA code, airport name, city
   and country. It is keyboard-navigable (arrow keys, Enter, Escape closes just
@@ -122,9 +129,9 @@ npm run check:full     # adds repo/audit/build/coverage/e2e checks
 npm run format         # apply Prettier formatting
 npm run lint:fix       # apply ESLint fixes
 npm run type-check     # tsc --noEmit
-npm test               # 65 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps, PWA)
+npm test               # 171 unit tests (schedule, cost totals, walking, flights, airports, geocoding, currency, maps, PWA, sharing)
 npm run test:coverage  # unit tests with coverage thresholds
-npm run test:e2e       # 11 Playwright tests (Chromium)
+npm run test:e2e       # 41 Playwright tests (Chromium)
 npm run audit          # fail on moderate or higher npm advisories
 ```
 
@@ -157,6 +164,9 @@ The Playwright suite covers:
 11. Currency toggle: switching to EUR converts badges, plan totals and fares
     from the one stored rate, persists across reloads, and switching back
     restores PLN
+12. Shareable trip links: build a link with opt-in hotel/flights, open it in a
+    fresh context as a read-only shared trip with no local writes, import with
+    Undo, resolve an existing-trip conflict, and check share/import axe audits
 
 `npm run test:e2e` builds and previews the app automatically. If a preview
 server is already running on port 4173 it is reused.
@@ -343,8 +353,8 @@ assets are already attached. Publish the draft from the Releases page, or run
   a server. Clearing site data resets the guide.
 - The manifest uses `display: standalone`, `start_url`/`scope` set to the deploy
   base, and hash-based routing (`#/<cityId>/<tab>`, e.g. `#/warsaw/explore`,
-  `#/warsaw/plan`), so deep links and offline reloads work on any static host
-  without rewrite rules.
+  `#/warsaw/plan`, plus `#/<cityId>/share/<payload>` for shared trips), so deep
+  links and offline reloads work on any static host without rewrite rules.
 - Deploy the contents of `dist/` to any HTTPS static host. Set `VITE_BASE_PATH`
   when building for a sub-path (see
   [Deploying to GitHub Pages](#deploying-to-github-pages)); the default `/`
@@ -506,7 +516,7 @@ travel-otter/
 │  │  ├─ registry.ts            # city metadata + lazy loaders for the picker
 │  │  ├─ CityContext.tsx        # CityProvider / useCity
 │  │  └─ warsaw/                # Warsaw pack: places, defaultPlan, essentials, dayMeta,
-│  │                            # copy, airports, HeroIllustration
+│  │                            # copy, airports, shareCodes, HeroIllustration
 │  ├─ data/
 │  │  └─ airports.ts            # generated: 622 European airports (OurAirports, public domain)
 │  ├─ lib/
@@ -523,14 +533,15 @@ travel-otter/
 │  │  ├─ currency.ts            # PLN↔EUR display conversion, stored rate, daily NBP/ECB refresh
 │  │  ├─ maps.ts                # platform-aware navigation links (Google Maps / Apple Maps / geo:)
 │  │  ├─ categories.ts          # category metadata and colours
-│  │  ├─ routing.ts             # #/<cityId>/<tab> parsing and formatting
+│  │  ├─ routing.ts             # #/<cityId>/<tab> and #/<cityId>/share/<payload> parsing
+│  │  ├─ share.ts               # compact binary share codec, validation, merge helpers
 │  │  └─ pwa.ts                 # service-worker registration
 │  ├─ hooks/                    # usePersistentState, useOnlineStatus, useAppRoute
 │  ├─ components/               # Header, PlaceCard, HotelCard,
 │  │                            # ScheduleDialog, HotelDialog, TripDatesDialog, PlaceDetailDialog,
-│  │                            # FlightDialog, FlightGroup, MapView (Leaflet + clusters),
-│  │                            # DayPlanColumn, Modal, Toast
-│  ├─ pages/                    # Explore, Map, Trip, Plan, Essentials
+│  │                            # ShareDialog, FlightDialog, FlightGroup, MapView (Leaflet + clusters),
+│  │                            # DayPlanColumn, PlanStatCards, Modal, Toast
+│  ├─ pages/                    # Explore, Map, Trip, Plan, SharedTrip, Essentials
 │  ├─ App.tsx                   # state, handlers, dialogs and page switching
 │  ├─ styles.css                # design tokens + responsive UI
 │  └─ main.tsx
@@ -576,9 +587,11 @@ price fields, `minCost`/`maxCost`, `durationMin`, copy, `address`, `hours`,
 `freeDay`,
 `eventDate`/`eventIsoDate`/`eventSchedule`/`eventNote`/`suggestedTime` for
 events, optional `closedWeekdays`/`closedNote`/`freeWeekdays`/`closedRanges` for
-date-aware warnings, `lat`/`lng`, `tags` and optional `website`. The Explore
-counts, filters, map pins, plan summaries and tests read from that list. Detail
-views build their navigation link for the current platform in `src/lib/maps.ts`
+date-aware warnings, `lat`/`lng`, `tags` and optional `website`. Each place also
+needs a stable one-byte code in the city pack’s `shareCodes` map (never reuse or
+renumber a retired code) so old shared links keep working. The Explore counts,
+filters, map pins, plan summaries and tests read from that list. Detail views
+build their navigation link for the current platform in `src/lib/maps.ts`
 (Google Maps on desktop, Apple Maps on iOS, `geo:` on Android).
 
 To add another city, create `src/cities/<cityId>/index.ts` exporting a pack
@@ -645,6 +658,34 @@ fallback rate (NBP, 18 Dec 2026) covers a first visit that starts offline.
 Publishers only update on business days, so a Friday rate correctly serves the
 weekend.
 
+## Shareable trip links
+
+Plans can be shared without a backend:
+
+- The link shape is `#/<cityId>/share/<payload>`. The payload is base64url (no
+  padding) and stays in the URL fragment, so browsers never send it to the
+  static host.
+- `src/lib/share.ts` encodes a versioned binary body: one-byte place codes,
+  packed day + start time per stop, trip start day + length, fixed-point hotel
+  coordinates with length-prefixed UTF-8 strings, and flights referencing the
+  city’s airport list by index. It uses native `CompressionStream` /
+  `DecompressionStream` (`deflate-raw`) only when that makes the payload
+  smaller; no dependency is added.
+- Decoding treats the payload as untrusted: strict encoded/decoded size caps,
+  schema version check, truncated/unknown-field rejection, UTF-8 validation and
+  the existing schedule/flight/hotel sanitisers. Unknown or retired place codes
+  are skipped with a notice; entry and flight IDs are regenerated.
+- Opening a share link always renders a read-only `SharedTripPage` first. Local
+  data changes only after **Import to my trip**. With an empty local trip the
+  plan imports directly with an Undo toast; with existing local data a summary
+  dialog offers **Add missing stops** (keeps existing stops/dates/hotel, appends
+  non-duplicate flights) or **Replace my trip** (replaces plan and dates, and
+  replaces hotel/flights only when those sections were included); both actions
+  keep an Undo action in the toast.
+- Links are self-contained and not encrypted: anyone holding a link can decode
+  the plan and any included hotel/flight details. Favourites, currency and other
+  preferences are never included.
+
 ## Privacy & third parties
 
 - **OpenStreetMap tiles** (`tile.openstreetmap.org`) render the map. Attribution
@@ -659,7 +700,8 @@ weekend.
   and its source/date are shown in the plan summary and the header toggle's
   tooltip.
 - Your hotel label, favourites and plan are stored only on your device in this
-  browser.
+  browser. Shared links carry only what the sharer chooses to include, inside
+  the URL fragment; they are not uploaded or encrypted.
 - When adding a new place, check that coordinates are accurate: the map is ©
   OpenStreetMap contributors (ODbL).
 
