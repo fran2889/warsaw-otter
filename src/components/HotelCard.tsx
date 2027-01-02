@@ -10,14 +10,23 @@ import type { Hotel } from '../types';
 
 interface HotelCardProps {
     hotel: Hotel | null;
+    readOnly?: boolean;
     onOpenDialog: () => void;
     onPickOnMap: () => void;
     onRemove?: (() => void) | undefined;
     onShowOnMap?: (() => void) | undefined;
 }
 
-export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onRemove, onShowOnMap }: HotelCardProps): ReactNode {
+export function HotelCard({
+    hotel,
+    readOnly = false,
+    onOpenDialog,
+    onPickOnMap,
+    onRemove,
+    onShowOnMap,
+}: HotelCardProps): ReactNode {
     if (!hotel) {
+        if (readOnly) return null;
         return (
             <div className="hotel-card hotel-card--empty">
                 <div className="hotel-card__icon hotel-card__icon--soft" aria-hidden="true">
@@ -54,24 +63,26 @@ export function HotelCard({ hotel, onOpenDialog, onPickOnMap, onRemove, onShowOn
                 <p className="eyebrow">Your base</p>
                 <h3 className="hotel-card__name">{hotel.name}</h3>
                 <p className="hotel-card__address">{hotel.address}</p>
-                <div className="hotel-card__actions">
-                    <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenDialog}>
-                        <Pencil size={14} aria-hidden="true" />
-                        Change hotel
-                    </button>
-                    {onShowOnMap ? (
-                        <button type="button" className="btn btn--ghost btn--sm" onClick={onShowOnMap}>
-                            <MapPin size={14} aria-hidden="true" />
-                            View on map
+                {readOnly ? null : (
+                    <div className="hotel-card__actions">
+                        <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenDialog}>
+                            <Pencil size={14} aria-hidden="true" />
+                            Change hotel
                         </button>
-                    ) : null}
-                    {onRemove ? (
-                        <button type="button" className="btn btn--ghost btn--sm btn--danger" onClick={onRemove}>
-                            <Trash2 size={14} aria-hidden="true" />
-                            Remove hotel
-                        </button>
-                    ) : null}
-                </div>
+                        {onShowOnMap ? (
+                            <button type="button" className="btn btn--ghost btn--sm" onClick={onShowOnMap}>
+                                <MapPin size={14} aria-hidden="true" />
+                                View on map
+                            </button>
+                        ) : null}
+                        {onRemove ? (
+                            <button type="button" className="btn btn--ghost btn--sm btn--danger" onClick={onRemove}>
+                                <Trash2 size={14} aria-hidden="true" />
+                                Remove hotel
+                            </button>
+                        ) : null}
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -11,7 +11,6 @@ import {
     CalendarRange,
     CheckCircle2,
     Clock,
-    Coins,
     Footprints,
     Info,
     Luggage,
@@ -20,21 +19,23 @@ import {
     PlaneLanding,
     Plus,
     RotateCcw,
+    Share2,
     Sparkles,
     TriangleAlert,
-    Wallet,
     X,
 } from 'lucide-react';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { City } from '../cities/types';
 import { DayPlanColumn } from '../components/DayPlanColumn';
-import { convertMoneyText, formatCostRange, formatExchangeRateDescription } from '../lib/currency';
+import { PlanStatCards } from '../components/PlanStatCards';
+import { ShareDialog } from '../components/ShareDialog';
+import { convertMoneyText } from '../lib/currency';
 import { formatFlightDate, formatTripDateRange, formatTripLength, getDayDate, getDayIds } from '../lib/dates';
 import { getFlightPlanDate, sortFlights } from '../lib/flights';
 import { formatDuration, pluralize } from '../lib/format';
-import type { DaySummary, PlanSummary } from '../lib/itinerary';
+import type { DaySummary } from '../lib/itinerary';
 import { summarizeDay, summarizePlan } from '../lib/itinerary';
 import { findOverlappingEntryIds, matchedRecommendedDays, recommendedDayIds, sortSchedule } from '../lib/schedule';
 import type {
@@ -75,11 +76,24 @@ interface PlanHeaderActionsProps {
     nextRecommendedDay: DayId | undefined;
     defaultDayCount: number;
     defaultScheduleLength: number;
+    canShare: boolean;
+    onApplyRecommendedDays: (days: number) => void;
+    onResetPlan: () => void;
+    onShare: () => void;
+}
+
+interface PlanCuratedActionProps {
+    hasPlan: boolean;
+    matchedDays: number;
+    recommendedDays: DayId[];
+    nextRecommendedDay: DayId | undefined;
+    defaultDayCount: number;
+    defaultScheduleLength: number;
     onApplyRecommendedDays: (days: number) => void;
     onResetPlan: () => void;
 }
 
-function PlanHeaderActions({
+function PlanCuratedAction({
     hasPlan,
     matchedDays,
     recommendedDays,
@@ -88,7 +102,7 @@ function PlanHeaderActions({
     defaultScheduleLength,
     onApplyRecommendedDays,
     onResetPlan,
-}: PlanHeaderActionsProps): ReactNode {
+}: PlanCuratedActionProps): ReactNode {
     if (!hasPlan) return null;
     if (matchedDays === recommendedDays.length && matchedDays > 0) {
         return (
@@ -129,61 +143,41 @@ function PlanHeaderActions({
     );
 }
 
-interface PlanStatCardsProps {
-    summary: PlanSummary;
-    perDayHint: string;
-    currency: Currency;
-    exchangeRate: ExchangeRate;
-    hotel: Hotel | null;
-}
-
-function PlanStatCards({ summary, perDayHint, currency, exchangeRate, hotel }: PlanStatCardsProps): ReactNode {
+function PlanHeaderActions({
+    hasPlan,
+    matchedDays,
+    recommendedDays,
+    nextRecommendedDay,
+    defaultDayCount,
+    defaultScheduleLength,
+    canShare,
+    onApplyRecommendedDays,
+    onResetPlan,
+    onShare,
+}: PlanHeaderActionsProps): ReactNode {
     return (
-        <section className="plan-overview" aria-label="Plan summary">
-            <div className="stat-card">
-                <p className="stat-card__label">
-                    <CalendarDays size={15} aria-hidden="true" />
-                    Stops planned
-                </p>
-                <p className="stat-card__value">{summary.stopCount}</p>
-                <p className="stat-card__hint">{perDayHint}</p>
-            </div>
-            <div className="stat-card">
-                <p className="stat-card__label">
-                    <Wallet size={15} aria-hidden="true" />
-                    Food &amp; entries
-                </p>
-                <p className="stat-card__value">
-                    {formatCostRange(summary.minCost, summary.maxCost, currency, exchangeRate)}
-                </p>
-                <p className="stat-card__hint">
-                    per person · excludes transport
-                    {currency === 'EUR' ? ` · converted at ${formatExchangeRateDescription(exchangeRate)}` : ''}
-                </p>
-            </div>
-            <div className="stat-card">
-                <p className="stat-card__label">
-                    <Footprints size={15} aria-hidden="true" />
-                    On foot
-                </p>
-                <p className="stat-card__value">{summary.stopCount > 0 ? `≈ ${summary.walkKm.toFixed(1)} km` : '—'}</p>
-                <p className="stat-card__hint">
-                    {summary.walkMin > 0 ? `≈ ${formatDuration(summary.walkMin)} ` : ''}
-                    nearby legs{hotel ? ' + hotel' : ''}
-                </p>
-            </div>
-            <div className="stat-card">
-                <p className="stat-card__label">
-                    <Coins size={15} aria-hidden="true" />
-                    Free stops
-                </p>
-                <p className="stat-card__value">{summary.freeAlwaysCount}</p>
-                <p className="stat-card__hint">
-                    of {summary.stopCount} stops · {summary.freeDayCount} free-day{' '}
-                    {summary.freeDayCount === 1 ? 'pick' : 'picks'}
-                </p>
-            </div>
-        </section>
+        <>
+            <PlanCuratedAction
+                hasPlan={hasPlan}
+                matchedDays={matchedDays}
+                recommendedDays={recommendedDays}
+                nextRecommendedDay={nextRecommendedDay}
+                defaultDayCount={defaultDayCount}
+                defaultScheduleLength={defaultScheduleLength}
+                onApplyRecommendedDays={onApplyRecommendedDays}
+                onResetPlan={onResetPlan}
+            />
+            <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={onShare}
+                disabled={!canShare}
+                title={canShare ? undefined : 'Add stops or trip details to share'}
+            >
+                <Share2 size={16} aria-hidden="true" />
+                Share plan
+            </button>
+        </>
     );
 }
 
@@ -559,6 +553,7 @@ export function PlanPage({
 }: PlanPageProps): ReactNode {
     const city = useCity();
     const placesById = city.placesById;
+    const [shareOpen, setShareOpen] = useState(false);
     const dayIds = useMemo(
         () => getDayIds(tripDates, schedule, city.defaultDayCount),
         [tripDates, schedule, city.defaultDayCount]
@@ -571,6 +566,7 @@ export function PlanPage({
     const matchedDays = matchedRecommendedDays(schedule, city.defaultSchedule);
     const nextRecommendedDay = recommendedDays[matchedDays];
     const hasPlan = schedule.length > 0;
+    const canShare = hasPlan || tripDates !== null || hotel !== null || flights.length > 0;
     const recommended = useMemo(
         () =>
             recommendedDays.map(day => ({
@@ -657,8 +653,10 @@ export function PlanPage({
                         nextRecommendedDay={nextRecommendedDay}
                         defaultDayCount={city.defaultDayCount}
                         defaultScheduleLength={city.defaultSchedule.length}
+                        canShare={canShare}
                         onApplyRecommendedDays={onApplyRecommendedDays}
                         onResetPlan={onResetPlan}
+                        onShare={() => setShareOpen(true)}
                     />
                 </div>
             </header>
@@ -736,6 +734,16 @@ export function PlanPage({
             />
 
             <PlanNotesSection city={city} navigate={navigate} />
+
+            {shareOpen ? (
+                <ShareDialog
+                    schedule={schedule}
+                    tripDates={tripDates}
+                    hotel={hotel}
+                    flights={flights}
+                    onClose={() => setShareOpen(false)}
+                />
+            ) : null}
         </div>
     );
 }

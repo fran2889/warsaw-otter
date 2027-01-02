@@ -47,6 +47,7 @@ interface DayPlanColumnProps {
     currency: Currency;
     exchangeRate: ExchangeRate;
     overlapIds: Set<string>;
+    readOnly?: boolean;
     onOpenSchedule: (placeId: string) => void;
     onRemoveEntry: (entryId: string) => void;
     onOpenDetails: (placeId: string) => void;
@@ -207,6 +208,7 @@ interface TimelineEntryProps {
     place: Place;
     leg: LegInfo | undefined;
     isOverlap: boolean;
+    readOnly?: boolean;
     date: string | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
@@ -220,6 +222,7 @@ function TimelineEntry({
     place,
     leg,
     isOverlap,
+    readOnly = false,
     date,
     currency,
     exchangeRate,
@@ -252,26 +255,28 @@ function TimelineEntry({
                             <CatIcon size={13} strokeWidth={2.2} aria-hidden="true" />
                             {catMeta.label} · {place.area}
                         </span>
-                        <div className="timeline__tools">
-                            <button
-                                type="button"
-                                className="icon-btn icon-btn--sm"
-                                onClick={() => onOpenSchedule(place.id)}
-                                aria-label={`Edit day and time for ${place.name}`}
-                                title="Edit day & time"
-                            >
-                                <Pencil size={15} aria-hidden="true" />
-                            </button>
-                            <button
-                                type="button"
-                                className="icon-btn icon-btn--sm"
-                                onClick={() => onRemoveEntry(entry.id)}
-                                aria-label={`Remove ${place.name} from your plan`}
-                                title="Remove from plan"
-                            >
-                                <X size={16} aria-hidden="true" />
-                            </button>
-                        </div>
+                        {readOnly ? null : (
+                            <div className="timeline__tools">
+                                <button
+                                    type="button"
+                                    className="icon-btn icon-btn--sm"
+                                    onClick={() => onOpenSchedule(place.id)}
+                                    aria-label={`Edit day and time for ${place.name}`}
+                                    title="Edit day & time"
+                                >
+                                    <Pencil size={15} aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="icon-btn icon-btn--sm"
+                                    onClick={() => onRemoveEntry(entry.id)}
+                                    aria-label={`Remove ${place.name} from your plan`}
+                                    title="Remove from plan"
+                                >
+                                    <X size={16} aria-hidden="true" />
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <h3 className="timeline__title">
@@ -301,7 +306,7 @@ function TimelineEntry({
                     {isOverlap ? (
                         <p className="timeline__warning">
                             <TriangleAlert size={13} aria-hidden="true" />
-                            Overlaps another stop — tap the pencil to move it.
+                            {readOnly ? 'Overlaps another stop.' : 'Overlaps another stop — tap the pencil to move it.'}
                         </p>
                     ) : null}
                 </div>
@@ -313,18 +318,29 @@ function TimelineEntry({
 function DayEmptyState({
     day,
     date,
+    readOnly = false,
     onExplore,
 }: {
     day: DayId;
     date: string | null;
+    readOnly?: boolean;
     onExplore: () => void;
 }): ReactNode {
+    const title = date ? `${formatDayDate(date)} is wide open` : `Day ${day} is wide open`;
+    if (readOnly) {
+        return (
+            <div className="day-empty day-empty--readonly">
+                <h3>{title}</h3>
+                <p>Nothing is planned for this day in the shared trip.</p>
+            </div>
+        );
+    }
     return (
         <div className="day-empty">
             <div className="day-empty__icon" aria-hidden="true">
                 <Plus size={22} />
             </div>
-            <h3>{date ? `${formatDayDate(date)} is wide open` : `Day ${day} is wide open`}</h3>
+            <h3>{title}</h3>
             <p>Add a stop from the shortlist or move something over from another day.</p>
             <button type="button" className="btn btn--primary btn--sm" onClick={onExplore}>
                 Find places to add
@@ -344,6 +360,7 @@ export function DayPlanColumn({
     currency,
     exchangeRate,
     overlapIds,
+    readOnly = false,
     onOpenSchedule,
     onRemoveEntry,
     onOpenDetails,
@@ -380,7 +397,7 @@ export function DayPlanColumn({
             <DayFlights day={day} date={date} flights={flights} airports={city.airports} />
 
             {dayEntries.length === 0 ? (
-                <DayEmptyState day={day} date={date} onExplore={onExplore} />
+                <DayEmptyState day={day} date={date} readOnly={readOnly} onExplore={onExplore} />
             ) : (
                 <ol className="timeline">
                     {hotel && summary.startLeg ? (
@@ -397,6 +414,7 @@ export function DayPlanColumn({
                                 place={place}
                                 leg={legByTarget.get(place.id)}
                                 isOverlap={overlapIds.has(entry.id)}
+                                readOnly={readOnly}
                                 date={date}
                                 currency={currency}
                                 exchangeRate={exchangeRate}

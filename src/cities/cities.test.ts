@@ -75,6 +75,74 @@ describe('city registry', () => {
         ).toThrow(/contiguous starting at Day 1/);
     });
 
+    it('pins Warsaw share codes so existing links stay valid', () => {
+        expect(warsaw.shareCodes).toEqual({
+            'old-town-market': 0,
+            'royal-castle': 1,
+            kanonia: 2,
+            barbican: 3,
+            'royal-route': 4,
+            'palace-of-culture': 5,
+            'highline-warsaw': 6,
+            'wilanow-palace': 7,
+            walks: 8,
+            'orange-umbrella-old-town': 9,
+            'museum-of-warsaw': 10,
+            fotoplastikon: 11,
+            'neon-museum': 12,
+            'uprising-museum': 13,
+            polin: 14,
+            'national-museum': 15,
+            copernicus: 16,
+            'msn-museum-modern-art': 17,
+            'gurudev-masterclass': 18,
+            'warszawska-orkiestra-sentymentalna': 19,
+            'meskie-brzmienia': 20,
+            'orszak-trzech-kroli': 21,
+            'wegetarianski-bar-mleczny': 22,
+            blikle: 23,
+            'manna-2': 24,
+            'lokal-vegan-bistro': 25,
+            'vege-kitchen': 26,
+            'vege-miasto': 27,
+            veganda: 28,
+            'rau-la-vegan': 29,
+            'hala-mirowska': 30,
+            'nocny-market': 31,
+            lazienki: 32,
+            'buw-garden': 33,
+            'magiczny-botaniczny': 34,
+            vistula: 35,
+            'poniatowka-beach': 36,
+            'saxon-garden': 37,
+            'krasinski-garden': 38,
+            'praga-wander': 39,
+        });
+    });
+
+    it('rejects missing, duplicate or out-of-range share codes', () => {
+        expect(() =>
+            defineCity({
+                ...warsaw,
+                shareCodes: Object.fromEntries(
+                    Object.entries(warsaw.shareCodes).filter(([placeId]) => placeId !== 'barbican')
+                ),
+            })
+        ).toThrow(/missing a share code/);
+        expect(() =>
+            defineCity({
+                ...warsaw,
+                shareCodes: { ...warsaw.shareCodes, barbican: warsaw.shareCodes['royal-castle'] ?? 0 },
+            })
+        ).toThrow(/reuses share code/);
+        expect(() =>
+            defineCity({
+                ...warsaw,
+                shareCodes: { ...warsaw.shareCodes, barbican: 256 },
+            })
+        ).toThrow(/integer from 0 to 255/);
+    });
+
     it('rejects a pack whose schedule points at a missing place', () => {
         expect(() =>
             defineCity({
@@ -91,6 +159,7 @@ describe('city registry', () => {
                 heroArt: () => null,
                 heroArtAlt: 'Nothing',
                 places: [],
+                shareCodes: {},
                 dayMeta: {},
                 defaultSchedule: [{ id: 'seed', placeId: 'missing', day: 1, time: '09:00' }],
                 optionalIdeas: [],

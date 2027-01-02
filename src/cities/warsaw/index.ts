@@ -12,6 +12,7 @@ import { DEFAULT_SCHEDULE, OPTIONAL_IDEAS } from './defaultPlan';
 import { WARSAW_ESSENTIALS } from './essentials';
 import { HeroIllustration } from './HeroIllustration';
 import { PLACES } from './places';
+import { WARSAW_SHARE_CODES } from './shareCodes';
 
 export const warsaw: City = defineCity({
     id: 'warsaw',
@@ -28,6 +29,7 @@ export const warsaw: City = defineCity({
     heroArtAlt:
         'Illustration of Warsaw’s Old Town skyline with the Royal Castle, Palace of Culture and an otter swimming in the Vistula.',
     places: PLACES,
+    shareCodes: WARSAW_SHARE_CODES,
     dayMeta: DAY_META,
     defaultSchedule: DEFAULT_SCHEDULE,
     optionalIdeas: OPTIONAL_IDEAS,

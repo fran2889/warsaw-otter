@@ -15,7 +15,7 @@ import type { Currency, ExchangeRate, TabId } from '../types';
 const BASE_URL = import.meta.env.BASE_URL;
 
 interface AppHeaderProps {
-    tab: TabId;
+    tab: TabId | null;
     navigate: (tab: TabId) => void;
     plannedCount: number;
     online: boolean;

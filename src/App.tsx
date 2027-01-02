@@ -7,7 +7,7 @@ import { LoaderCircle } from 'lucide-react';
 import { lazy, type MouseEvent, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import { CityProvider, useCity } from './cities/CityContext';
-import { CITY_META, loadCity } from './cities/registry';
+import { CITY_META, DEFAULT_CITY_ID, isKnownCityId, loadCity } from './cities/registry';
 import type { City, CityMeta } from './cities/types';
 import { AppHeader } from './components/AppHeader';
 import { FlightDialog } from './components/FlightDialog';
@@ -49,12 +49,14 @@ import {
     scheduleForDays,
     sortSchedule,
 } from './lib/schedule';
+import { mergeSharedTrip, type SharedTripData, type ShareMergeMode, type TripSnapshot } from './lib/share';
 import { cityStorageKeys, GLOBAL_STORAGE_KEYS, sanitizeHotel } from './lib/storage';
 import { getTabDocumentTitle } from './lib/tabs';
 import { APP_VERSION } from './lib/version';
 import { EssentialsPage } from './pages/EssentialsPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { PlanPage } from './pages/PlanPage';
+import { SharedTripPage } from './pages/SharedTripPage';
 import { TripPage } from './pages/TripPage';
 import type {
     Currency,
@@ -76,7 +78,8 @@ import type {
 const MapPage = lazy(async () => import('./pages/MapPage').then(module => ({ default: module.MapPage })));
 
 interface GuideAppProps {
-    tab: TabId;
+    tab: TabId | null;
+    sharePayload: string | null;
     navigate: (tab: TabId) => void;
     cityMetas: CityMeta[];
     onSelectCity: (cityId: string) => void;
@@ -99,6 +102,35 @@ function findFlightById(flights: Flight[], flightId: string | null): Flight | nu
 
 function toastIdentity(toast: ToastMessage | null): number | string {
     return toast ? toast.id : 'dismissed';
+}
+
+function pageDocumentTitle(sharePayload: string | null, detailPlace: Place | undefined, tab: TabId | null): string {
+    if (sharePayload !== null) return 'Shared trip';
+    if (detailPlace) return detailPlace.name;
+    return tab ? getTabDocumentTitle(tab) : 'Explore';
+}
+
+function UnknownShareCityPage(): ReactNode {
+    return (
+        <div className="app-shell">
+            <main id="main-content" className="site-main">
+                <div className="page shared-page">
+                    <header className="page-head shared-head">
+                        <p className="eyebrow">Shared trip</p>
+                        <h1>This shared link can’t be opened</h1>
+                        <p className="page-head__lede" role="alert">
+                            This shared link is for a city that isn’t available in this version of Travel Otter.
+                        </p>
+                        <div className="shared-banner">
+                            <a className="btn btn--primary" href={`#/${DEFAULT_CITY_ID}/explore`}>
+                                Open the guide
+                            </a>
+                        </div>
+                    </header>
+                </div>
+            </main>
+        </div>
+    );
 }
 
 interface DetailDialogOverlayProps {
@@ -223,7 +255,7 @@ function FlightDialogOverlay({
     );
 }
 
-function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps): ReactNode {
+function GuideApp({ tab, sharePayload, navigate, cityMetas, onSelectCity }: GuideAppProps): ReactNode {
     const city = useCity();
     const keys = cityStorageKeys(city.id);
     const online = useOnlineStatus();
@@ -304,11 +336,11 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps): Re
         window.scrollTo({ top: 0, behavior: 'auto' });
     }, [tab]);
 
-    // Reflect both the active tab and any open place detail in the document title.
+    // Reflect the shared view, active tab and any open place detail in the document title.
     useEffect(() => {
-        const pageTitle = detailPlace ? detailPlace.name : getTabDocumentTitle(tab);
-        document.title = `${pageTitle} · ${city.name} guide · Travel Otter`;
-    }, [city.name, detailPlace, tab]);
+        const title = pageDocumentTitle(sharePayload, detailPlace, tab);
+        document.title = `${title} · ${city.name} guide · Travel Otter`;
+    }, [city.name, detailPlace, sharePayload, tab]);
 
     // Move focus to the main content after a user-driven tab change, but never
     // on first load (so screen readers aren't interrupted before reading the page).
@@ -671,6 +703,38 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps): Re
     const scheduleTarget = findPlaceById(city.placesById, scheduleTargetId);
     const toastKey = toastIdentity(toast);
 
+    const importSharedTrip = useCallback(
+        (shared: SharedTripData, mode: ShareMergeMode) => {
+            const previous: TripSnapshot = { schedule, tripDates, hotel, flights };
+            const merged = mergeSharedTrip(previous, shared, mode);
+            setSchedule(merged.schedule);
+            setTripDates(merged.tripDates);
+            setHotel(merged.hotel);
+            setFlights(merged.flights);
+            const addedStops = merged.schedule.length - previous.schedule.length;
+            let message = `Imported shared trip (${merged.schedule.length} ${
+                merged.schedule.length === 1 ? 'stop' : 'stops'
+            })`;
+            if (mode === 'add') {
+                message =
+                    addedStops > 0
+                        ? `Added ${addedStops} missing ${addedStops === 1 ? 'stop' : 'stops'} from the shared trip`
+                        : 'Merged shared trip details';
+            }
+            showToast(message, {
+                label: 'Undo',
+                onClick: (): void => {
+                    setSchedule(previous.schedule);
+                    setTripDates(previous.tripDates);
+                    setHotel(previous.hotel);
+                    setFlights(previous.flights);
+                },
+            });
+            navigate('plan');
+        },
+        [flights, hotel, navigate, schedule, setFlights, setHotel, setSchedule, setTripDates, showToast, tripDates]
+    );
+
     const skipToContent = (event: MouseEvent<HTMLAnchorElement>): void => {
         event.preventDefault();
         const main = document.getElementById('main-content');
@@ -680,7 +744,18 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps): Re
     };
 
     let page: ReactNode;
-    if (tab === 'map') {
+    if (sharePayload !== null) {
+        page = (
+            <SharedTripPage
+                payload={sharePayload}
+                localTrip={{ schedule, tripDates, hotel, flights }}
+                currency={currency}
+                exchangeRate={exchangeRate}
+                navigate={navigate}
+                onImport={importSharedTrip}
+            />
+        );
+    } else if (tab === 'map') {
         page = (
             <Suspense
                 fallback={
@@ -893,7 +968,7 @@ function GuideApp({ tab, navigate, cityMetas, onSelectCity }: GuideAppProps): Re
 }
 
 export default function App(): ReactNode {
-    const { cityId, tab, navigate, selectCity } = useAppRoute();
+    const { cityId, tab, sharePayload, navigate, selectCity } = useAppRoute();
     const [city, setCity] = useState<City | null>(null);
     const [failed, setFailed] = useState(false);
 
@@ -912,6 +987,8 @@ export default function App(): ReactNode {
             cancelled = true;
         };
     }, [cityId]);
+
+    if (sharePayload !== null && !isKnownCityId(cityId)) return <UnknownShareCityPage />;
 
     if (failed) {
         return (
@@ -932,7 +1009,14 @@ export default function App(): ReactNode {
 
     return (
         <CityProvider city={city}>
-            <GuideApp key={city.id} tab={tab} navigate={navigate} cityMetas={CITY_META} onSelectCity={selectCity} />
+            <GuideApp
+                key={city.id}
+                tab={tab}
+                sharePayload={sharePayload}
+                navigate={navigate}
+                cityMetas={CITY_META}
+                onSelectCity={selectCity}
+            />
         </CityProvider>
     );
 }

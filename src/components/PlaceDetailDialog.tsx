@@ -22,6 +22,7 @@ interface PlaceDetailDialogProps {
     hotel: Hotel | null;
     currency: Currency;
     exchangeRate: ExchangeRate;
+    readOnly?: boolean;
     onClose: () => void;
     onToggleFavourite: (placeId: string) => void;
     onQuickAdd: (placeId: string) => void;
@@ -37,6 +38,7 @@ export function PlaceDetailDialog({
     hotel,
     currency,
     exchangeRate,
+    readOnly = false,
     onClose,
     onToggleFavourite,
     onQuickAdd,
@@ -55,7 +57,9 @@ export function PlaceDetailDialog({
                     <CostBadge place={place} currency={currency} exchangeRate={exchangeRate} />
                 </div>
                 <div className="detail-topbar__actions">
-                    <FavouriteButton place={place} isFavourite={isFavourite} onToggle={onToggleFavourite} />
+                    {readOnly ? null : (
+                        <FavouriteButton place={place} isFavourite={isFavourite} onToggle={onToggleFavourite} />
+                    )}
                     <button type="button" className="icon-btn" onClick={onClose} aria-label="Close place details">
                         <X size={19} aria-hidden="true" />
                     </button>
@@ -171,20 +175,22 @@ export function PlaceDetailDialog({
                 </dl>
             </section>
 
-            <div className="detail-actions">
-                <PlanActions
-                    variant="detail"
-                    place={place}
-                    scheduleEntry={scheduleEntry}
-                    tripDates={tripDates}
-                    onQuickAdd={onQuickAdd}
-                    onSchedule={onSchedule}
-                />
-                <button type="button" className="btn btn--ghost" onClick={() => onShowOnMap(place.id)}>
-                    <MapPin size={16} aria-hidden="true" />
-                    Show on map
-                </button>
-            </div>
+            {readOnly ? null : (
+                <div className="detail-actions">
+                    <PlanActions
+                        variant="detail"
+                        place={place}
+                        scheduleEntry={scheduleEntry}
+                        tripDates={tripDates}
+                        onQuickAdd={onQuickAdd}
+                        onSchedule={onSchedule}
+                    />
+                    <button type="button" className="btn btn--ghost" onClick={() => onShowOnMap(place.id)}>
+                        <MapPin size={16} aria-hidden="true" />
+                        Show on map
+                    </button>
+                </div>
+            )}
         </Modal>
     );
 }

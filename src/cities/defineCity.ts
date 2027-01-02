@@ -19,6 +19,25 @@ function buildPlacesById(places: Place[]): Record<string, Place> {
     return Object.fromEntries(places.map(place => [place.id, place]));
 }
 
+function validateShareCodes(places: Place[], shareCodes: Record<string, number>): void {
+    const usedCodes = new Map<number, string>();
+    for (const [placeId, code] of Object.entries(shareCodes)) {
+        if (!Number.isInteger(code) || code < 0 || code > 255) {
+            throw new Error(`City share code for "${placeId}" must be an integer from 0 to 255`);
+        }
+        const existing = usedCodes.get(code);
+        if (existing !== undefined) {
+            throw new Error(`City place "${placeId}" reuses share code ${code} already used by "${existing}"`);
+        }
+        usedCodes.set(code, placeId);
+    }
+    for (const place of places) {
+        if (!Object.hasOwn(shareCodes, place.id)) {
+            throw new Error(`City place "${place.id}" is missing a share code`);
+        }
+    }
+}
+
 /** Add derived lookups and validate the invariants every city pack must satisfy. */
 export function defineCity(data: CityData): City {
     const placesById = buildPlacesById(data.places);
@@ -35,6 +54,8 @@ export function defineCity(data: CityData): City {
             throw new Error(`City "${data.id}" recommended days must be contiguous starting at Day 1`);
         }
     });
+
+    validateShareCodes(data.places, data.shareCodes);
 
     const defaultDayCount = Math.max(2, ...data.defaultSchedule.map(entry => entry.day));
 
