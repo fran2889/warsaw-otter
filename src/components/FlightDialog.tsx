@@ -4,7 +4,7 @@
  */
 
 import { AlertTriangle, CalendarCheck, PlaneLanding, PlaneTakeoff, Trash2, X } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { CityAirport } from '../cities/types';
@@ -145,7 +145,7 @@ function flightDateDescriptionIds(dateErrorMessage: string | undefined, tripNote
         .join(' ');
 }
 
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
+function FieldError({ id, message }: { id: string; message: string | undefined }): ReactNode {
     if (!message) return null;
     return (
         <p className="field-error" id={id}>
@@ -154,7 +154,7 @@ function FieldError({ id, message }: { id: string; message: string | undefined }
     );
 }
 
-function DateTripNote({ note }: { note: FlightDateTripNote | null }) {
+function DateTripNote({ note }: { note: FlightDateTripNote | null }): ReactNode {
     if (!note) return null;
     return (
         <p id="flight-date-trip-hint" className={`flight-date-note flight-date-note--${note.status}`} role="status">
@@ -186,7 +186,7 @@ function CitySuggestions({
     activeSuggestion,
     onActiveIndexChange,
     onSelect,
-}: CitySuggestionsProps) {
+}: CitySuggestionsProps): ReactNode {
     if (showSuggestions) {
         return (
             <ComboboxListbox
@@ -252,7 +252,7 @@ function CityComboboxField({
     onCityKeyDown,
     onActiveIndexChange,
     onSelect,
-}: CityComboboxFieldProps) {
+}: CityComboboxFieldProps): ReactNode {
     const showSuggestions = cityListOpen && citySuggestions.length > 0;
     const activeAirport = showSuggestions ? citySuggestions[activeSuggestion] : undefined;
     return (
@@ -300,7 +300,14 @@ function CityComboboxField({
     );
 }
 
-export function FlightDialog({ initialDirection, tripDates, flight, onClose, onSave, onDelete }: FlightDialogProps) {
+export function FlightDialog({
+    initialDirection,
+    tripDates,
+    flight,
+    onClose,
+    onSave,
+    onDelete,
+}: FlightDialogProps): ReactNode {
     const activeCity = useCity();
     const initial = initialFlightState(flight, initialDirection, tripDates, activeCity.airports);
     const [direction, setDirection] = useState<FlightDirection>(initial.direction);
@@ -329,7 +336,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
             .catch(() => {
                 // Autocomplete is an enhancement; manual typing still works if the chunk cannot load.
             });
-        return () => {
+        return (): void => {
             cancelled = true;
         };
     }, []);
@@ -340,7 +347,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
     const dateTripNote = flightDateTripNote(direction, date, tripDates);
     const dateDescriptionIds = flightDateDescriptionIds(errors.date, dateTripNote);
 
-    const clearError = (key: FieldKey) => {
+    const clearError = (key: FieldKey): void => {
         setErrors(previous => {
             if (!previous[key]) return previous;
             const next = { ...previous };
@@ -349,7 +356,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
         });
     };
 
-    const handleDirectionChange = (nextDirection: FlightDirection) => {
+    const handleDirectionChange = (nextDirection: FlightDirection): void => {
         setDirection(nextDirection);
         clearError('city');
         if (!flight && !dateEdited) {
@@ -358,7 +365,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
         }
     };
 
-    const handleCityFocus = () => {
+    const handleCityFocus = (): void => {
         if (!airportSearch) return;
         const results = airportSearch.searchAirports(city);
         setCitySuggestions(results);
@@ -366,7 +373,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
         setCityListOpen(results.length > 0);
     };
 
-    const handleCityChange = (value: string) => {
+    const handleCityChange = (value: string): void => {
         setCity(value);
         clearError('city');
         if (!airportSearch) return;
@@ -376,7 +383,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
         setCityListOpen(true);
     };
 
-    const selectAirport = (option: AirportOption) => {
+    const selectAirport = (option: AirportOption): void => {
         setCity(option.label);
         clearError('city');
         setCityListOpen(false);
@@ -401,7 +408,7 @@ export function FlightDialog({ initialDirection, tripDates, flight, onClose, onS
         },
     });
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         const nextErrors = validateFlightInput({
             direction,

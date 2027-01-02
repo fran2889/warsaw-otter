@@ -4,6 +4,7 @@
  */
 
 import { Search, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 interface SearchFieldProps {
     id: string;
@@ -13,7 +14,7 @@ interface SearchFieldProps {
     clearLabel: string;
 }
 
-export function SearchField({ id, value, onChange, ariaLabel, clearLabel }: SearchFieldProps) {
+export function SearchField({ id, value, onChange, ariaLabel, clearLabel }: SearchFieldProps): ReactNode {
     return (
         <div className="search-field">
             <Search size={18} aria-hidden="true" />

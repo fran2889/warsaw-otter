@@ -4,6 +4,7 @@
  */
 
 import { ArrowUpRight, Clock, ExternalLink, Lightbulb, MapPin, Navigation, Ticket, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { CATEGORY_META, categoryStyle } from '../lib/categories';
 import { convertMoneyText } from '../lib/currency';
@@ -41,7 +42,7 @@ export function PlaceDetailDialog({
     onQuickAdd,
     onSchedule,
     onShowOnMap,
-}: PlaceDetailDialogProps) {
+}: PlaceDetailDialogProps): ReactNode {
     const meta = CATEGORY_META[place.category];
     const fromHotel = distanceFromHotel(hotel, place);
     const mapLink = getPlaceMapLink(place, detectMapPlatform());

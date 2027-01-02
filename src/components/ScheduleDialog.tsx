@@ -4,7 +4,7 @@
  */
 
 import { AlertTriangle, CalendarCheck, Clock, MapPin, Plus, Trash2, X } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { City } from '../cities/types';
@@ -106,7 +106,7 @@ interface DayOptionProps {
     onSelect: (day: DayId) => void;
 }
 
-function DayOption({ option, selected, tripDates, count, place, city, onSelect }: DayOptionProps) {
+function DayOption({ option, selected, tripDates, count, place, city, onSelect }: DayOptionProps): ReactNode {
     const optionDate = getDayDate(tripDates, option);
     const outsideTrip = Boolean(tripDates && optionDate === null);
     const optionAdvice = getPlaceDateStatus(place, optionDate);
@@ -167,18 +167,18 @@ function ScheduleDayPicker({
     nextDayToAdd,
     onDayChange,
     onAddAnotherDay,
-}: ScheduleDayPickerProps) {
+}: ScheduleDayPickerProps): ReactNode {
     const [daysScrollable, setDaysScrollable] = useState(false);
     const daysRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const picker = daysRef.current;
         if (!picker) return undefined;
-        const update = () => setDaysScrollable(picker.scrollHeight > picker.clientHeight + 1);
+        const update = (): void => setDaysScrollable(picker.scrollHeight > picker.clientHeight + 1);
         update();
         const observer = new ResizeObserver(update);
         observer.observe(picker);
-        return () => observer.disconnect();
+        return (): void => observer.disconnect();
     }, [dayOptions.length]);
 
     return (
@@ -221,7 +221,13 @@ interface SelectedDayStopsProps {
     placesById: Record<string, Place>;
 }
 
-function SelectedDayStops({ day, selectedDate, existingEntry, allEntries, placesById }: SelectedDayStopsProps) {
+function SelectedDayStops({
+    day,
+    selectedDate,
+    existingEntry,
+    allEntries,
+    placesById,
+}: SelectedDayStopsProps): ReactNode {
     const entries = entriesForDay(allEntries, day).filter(
         entry => entry.id !== existingEntry?.id && Boolean(placesById[entry.placeId])
     );
@@ -251,7 +257,7 @@ function SelectedDayStops({ day, selectedDate, existingEntry, allEntries, places
     );
 }
 
-function EventDateNote({ place, tripDates }: { place: Place; tripDates: TripDates | null }) {
+function EventDateNote({ place, tripDates }: { place: Place; tripDates: TripDates | null }): ReactNode {
     if (!place.eventDate || tripDates) return null;
     return (
         <div className="date-advice date-advice--warning event-date-note" role="status">
@@ -270,7 +276,13 @@ function EventDateNote({ place, tripDates }: { place: Place; tripDates: TripDate
     );
 }
 
-function OutOfRangeNotice({ tripDates, selectedDate }: { tripDates: TripDates | null; selectedDate: string | null }) {
+function OutOfRangeNotice({
+    tripDates,
+    selectedDate,
+}: {
+    tripDates: TripDates | null;
+    selectedDate: string | null;
+}): ReactNode {
     if (!tripDates || selectedDate !== null) return null;
     return (
         <div className="conflict-box" role="status">
@@ -283,7 +295,7 @@ function OutOfRangeNotice({ tripDates, selectedDate }: { tripDates: TripDates | 
     );
 }
 
-function DateAdviceBox({ advice }: { advice: ReturnType<typeof getPlaceDateStatus> }) {
+function DateAdviceBox({ advice }: { advice: ReturnType<typeof getPlaceDateStatus> }): ReactNode {
     if (advice.messages.length === 0) return null;
     return (
         <div className={`date-advice date-advice--${advice.status}`} role="status">
@@ -308,7 +320,7 @@ interface ConflictBoxProps {
     onUseTime: (time: string) => void;
 }
 
-function ConflictBox({ conflicts, placesById, nextFreeTime, onUseTime }: ConflictBoxProps) {
+function ConflictBox({ conflicts, placesById, nextFreeTime, onUseTime }: ConflictBoxProps): ReactNode {
     if (conflicts.length === 0) return null;
     const conflictLabel = conflicts.length === 1 ? 'another stop' : `${conflicts.length} other stops`;
     return (
@@ -352,7 +364,7 @@ interface ScheduleTimeFieldProps {
     onTimeChange: (time: string) => void;
 }
 
-function ScheduleTimeField({ valid, place, range, time, onTimeChange }: ScheduleTimeFieldProps) {
+function ScheduleTimeField({ valid, place, range, time, onTimeChange }: ScheduleTimeFieldProps): ReactNode {
     return (
         <div className="field-group">
             <label htmlFor="schedule-time" className="field-label">
@@ -392,7 +404,7 @@ export function ScheduleDialog({
     onClose,
     onSave,
     onRemove,
-}: ScheduleDialogProps) {
+}: ScheduleDialogProps): ReactNode {
     const city = useCity();
     const { placesById } = city;
     const existingId = existingEntry?.id;
@@ -440,18 +452,18 @@ export function ScheduleDialog({
     const previewEntry = previewScheduleEntry({ existingEntry, place, day, valid, time });
     const range = formatTimeRange(previewEntry, place);
 
-    const handleDayChange = (nextDay: DayId) => {
+    const handleDayChange = (nextDay: DayId): void => {
         setDay(nextDay);
         setTime(place.suggestedTime ?? getSuggestedTime(allEntries, nextDay, placesById, existingEntry?.id));
     };
 
-    const addAnotherDay = () => {
+    const addAnotherDay = (): void => {
         if (!canAddAnotherDay) return;
         setExtraDays(days => [...days, nextDayToAdd]);
         handleDayChange(nextDayToAdd);
     };
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         if (!valid) return;
         onSave(day, time);

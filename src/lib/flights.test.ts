@@ -90,10 +90,9 @@ describe('flight dates & formatting', () => {
         ).toBe('2027-01-06');
         expect(
             getFlightPlanDate({
-                ...incoming,
+                direction: 'incoming',
                 date: '2027-01-06',
                 departureTime: '23:10',
-                arrivalTime: undefined,
             })
         ).toBe('2027-01-06');
         // Month, year and leap-day rollovers use UTC-safe date arithmetic.

@@ -4,7 +4,7 @@
  */
 
 import { X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import type { ToastMessage } from '../types';
 
@@ -24,7 +24,7 @@ export function toastDurationMs(toast: Pick<ToastMessage, 'actions' | 'durationM
     return actionCount > 0 ? ACTION_DURATION_MS : DEFAULT_DURATION_MS;
 }
 
-export function Toast({ toast, onDismiss }: ToastProps) {
+export function Toast({ toast, onDismiss }: ToastProps): ReactNode {
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
     const paused = hovered || focused;
@@ -47,7 +47,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
         const wait = remainingRef.current;
         const startedAt = Date.now();
         const timer = window.setTimeout(onDismiss, wait);
-        return () => {
+        return (): void => {
             window.clearTimeout(timer);
             remainingRef.current = Math.max(0, wait - (Date.now() - startedAt));
         };

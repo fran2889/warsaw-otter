@@ -57,7 +57,7 @@ interface ExplorePageProps {
     navigate: (tab: TabId) => void;
 }
 
-function showShortlist(focusSearch = false) {
+function showShortlist(focusSearch = false): void {
     const target = document.querySelector('.explore-page .filter-bar');
     if (!target) return;
     target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
@@ -86,7 +86,7 @@ function HeroAction({
     onOpenTripDatesDialog,
     onOpenHotelDialog,
     onGoToPlan,
-}: HeroActionProps) {
+}: HeroActionProps): ReactNode {
     if (!hasTripDates) {
         return (
             <button type="button" className="btn btn--primary btn--lg" onClick={onOpenTripDatesDialog}>
@@ -111,7 +111,7 @@ function HeroAction({
     );
 }
 
-function SetupRow({ done, title, children }: { done: boolean; title: string; children: ReactNode }) {
+function SetupRow({ done, title, children }: { done: boolean; title: string; children: ReactNode }): ReactNode {
     return (
         <li className={`setup-item${done ? ' is-done' : ''}`}>
             <span className="setup-item__icon" aria-hidden="true">
@@ -133,7 +133,12 @@ interface StarterPlanActionProps {
     onApplyRecommendedDays: (days: number) => void;
 }
 
-function StarterPlanAction({ hasPlan, recommendedDayCount, navigate, onApplyRecommendedDays }: StarterPlanActionProps) {
+function StarterPlanAction({
+    hasPlan,
+    recommendedDayCount,
+    navigate,
+    onApplyRecommendedDays,
+}: StarterPlanActionProps): ReactNode {
     if (hasPlan) {
         return (
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => navigate('plan')}>
@@ -190,7 +195,7 @@ function SetupChecklist({
     onOpenHotelDialog,
     navigate,
     onApplyRecommendedDays,
-}: SetupChecklistProps) {
+}: SetupChecklistProps): ReactNode {
     if (allSetUp || setupDismissed) return null;
     return (
         <section className="setup-card" aria-labelledby="setup-heading">
@@ -251,7 +256,7 @@ interface ShapeSectionProps {
     onGoToPlan: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-function ShapeSection({ city, starterDays, curated, onGoToPlan }: ShapeSectionProps) {
+function ShapeSection({ city, starterDays, curated, onGoToPlan }: ShapeSectionProps): ReactNode {
     return (
         <section className="section" aria-labelledby="shape-heading">
             <div className="section-head">
@@ -330,7 +335,7 @@ function EmptyPlacesState({
     favouritesOnly: boolean;
     favouritesCount: number;
     onClearFilters: () => void;
-}) {
+}): ReactNode {
     const noFavourites = favouritesOnly && favouritesCount === 0;
     return (
         <div className="empty-state">
@@ -358,7 +363,7 @@ function FilterFooter({
     activeFilterCount: number;
     hasResults: boolean;
     onClearFilters: () => void;
-}) {
+}): ReactNode {
     if (activeFilterCount === 0 || !hasResults) return null;
     return (
         <div className="filter-footer">
@@ -390,7 +395,7 @@ export function ExplorePage({
     onOpenTripDatesDialog,
     onOpenHotelDialog,
     navigate,
-}: ExplorePageProps) {
+}: ExplorePageProps): ReactNode {
     const city = useCity();
     const keys = cityStorageKeys(city.id);
     const [setupDismissed, setSetupDismissed] = usePersistentState<boolean>(keys.setupDismissed, false, value =>
@@ -424,7 +429,7 @@ export function ExplorePage({
             onFiltersChange,
         });
 
-    const handleHeroSearch = (event: FormEvent<HTMLFormElement>) => {
+    const handleHeroSearch = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
         showShortlist(true);
     };
@@ -435,10 +440,10 @@ export function ExplorePage({
             showShortlist(true);
             onFocusSearchHandled();
         }, 0);
-        return () => window.clearTimeout(timer);
+        return (): void => window.clearTimeout(timer);
     }, [focusSearchRequest, onFocusSearchHandled]);
 
-    const goToPlan = (event: MouseEvent<HTMLAnchorElement>) => {
+    const goToPlan = (event: MouseEvent<HTMLAnchorElement>): void => {
         event.preventDefault();
         navigate('plan');
     };

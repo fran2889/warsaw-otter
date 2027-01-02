@@ -25,7 +25,7 @@ import {
     Wallet,
     X,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import { useCity } from '../cities/CityContext';
 import type { City } from '../cities/types';
@@ -88,7 +88,7 @@ function PlanHeaderActions({
     defaultScheduleLength,
     onApplyRecommendedDays,
     onResetPlan,
-}: PlanHeaderActionsProps) {
+}: PlanHeaderActionsProps): ReactNode {
     if (!hasPlan) return null;
     if (matchedDays === recommendedDays.length && matchedDays > 0) {
         return (
@@ -137,7 +137,7 @@ interface PlanStatCardsProps {
     hotel: Hotel | null;
 }
 
-function PlanStatCards({ summary, perDayHint, currency, exchangeRate, hotel }: PlanStatCardsProps) {
+function PlanStatCards({ summary, perDayHint, currency, exchangeRate, hotel }: PlanStatCardsProps): ReactNode {
     return (
         <section className="plan-overview" aria-label="Plan summary">
             <div className="stat-card">
@@ -195,7 +195,7 @@ function PlanBaseCards({
     tripDates: TripDates | null;
     hotel: Hotel | null;
     navigate: (tab: TabId) => void;
-}) {
+}): ReactNode {
     return (
         <div className="plan-base">
             <div className="trip-date-card">
@@ -261,7 +261,7 @@ function StarterPlanSection({
     recommendedDays,
     recommended,
     onApplyRecommendedDays,
-}: StarterPlanSectionProps) {
+}: StarterPlanSectionProps): ReactNode {
     if (hasPlan) return null;
     return (
         <section className="starter-plan" aria-labelledby="starter-plan-heading">
@@ -321,7 +321,7 @@ function PlanFlightsHint({
     flightCount: number;
     tripDates: TripDates | null;
     navigate: (tab: TabId) => void;
-}) {
+}): ReactNode {
     if (flightCount === 0 || tripDates) return null;
     return (
         <div className="plan-flights-hint">
@@ -345,7 +345,7 @@ function FlightsOutsideNotice({
     flightsOutsideRange: Flight[];
     tripDates: TripDates | null;
     navigate: (tab: TabId) => void;
-}) {
+}): ReactNode {
     if (!tripDates || flightsOutsideRange.length === 0) return null;
     return (
         <div className="plan-flights-hint plan-flights-hint--outside">
@@ -379,7 +379,7 @@ function OutOfRangeStops({
     placesById,
     onOpenSchedule,
     onRemoveEntry,
-}: OutOfRangeStopsProps) {
+}: OutOfRangeStopsProps): ReactNode {
     if (!tripDates || outOfRangeEntries.length === 0) return null;
     return (
         <section className="outside-stops" aria-labelledby="outside-stops-heading">
@@ -448,7 +448,7 @@ function ExtraIdeasSection({
     exchangeRate,
     defaultDayCount,
     onOpenSchedule,
-}: ExtraIdeasSectionProps) {
+}: ExtraIdeasSectionProps): ReactNode {
     return (
         <section className="extra-ideas" aria-labelledby="extra-ideas-heading">
             <div className="section-head section-head--compact">
@@ -499,7 +499,7 @@ function ExtraIdeasSection({
     );
 }
 
-function PlanNotesSection({ city, navigate }: { city: City; navigate: (tab: TabId) => void }) {
+function PlanNotesSection({ city, navigate }: { city: City; navigate: (tab: TabId) => void }): ReactNode {
     return (
         <section className="plan-notes" aria-labelledby="plan-notes-heading">
             <div className="section-head section-head--compact">
@@ -556,7 +556,7 @@ export function PlanPage({
     onOpenDetails,
     onExploreSearch,
     navigate,
-}: PlanPageProps) {
+}: PlanPageProps): ReactNode {
     const city = useCity();
     const placesById = city.placesById;
     const dayIds = useMemo(
